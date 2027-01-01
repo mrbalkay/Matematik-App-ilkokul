@@ -1,0 +1,35 @@
+name: TestFlight test grubu
+
+# Yüklenmiş bir build'i yeniden derlemeden iç test grubuna açar. Çalıştırmak için
+# .github/testflight-build.txt içine build numarasını yazıp gönderin (ana daldaysa Run workflow da olur).
+on:
+  push:
+    branches: ['**']
+    paths: ['.github/testflight-build.txt']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dagit:
+    name: Test grubu ve davet
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apple anahtarları
+        env:
+          APPLE_DEVELOPER: ${{ secrets.APPLE_DEVELOPER }}
+          S_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          S_ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          S_ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          S_ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: python3 .github/scripts/apple-anahtar.py
+      - run: python3 -m venv "$RUNNER_TEMP/v" && "$RUNNER_TEMP/v/bin/pip" install --quiet 'pyjwt[crypto]' requests
+      - env:
+          TESTER_EMAIL: ${{ secrets.TESTER_EMAIL }}
+        run: |
+          NO="$(tr -cd '0-9' < .github/testflight-build.txt)"
+          "$RUNNER_TEMP/v/bin/python" .github/scripts/testflight.py hazirla
+          "$RUNNER_TEMP/v/bin/python" .github/scripts/testflight.py bekle "$NO"
