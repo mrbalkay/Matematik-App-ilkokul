@@ -1,6 +1,6 @@
 # Matematik Macerası
 
-İlkokul çocukları (6-10 yaş) için oyunlarla matematik. Tek Flutter kodundan Android, iOS ve deneme amaçlı web çıkar. Bu sürüm tamamen cihazda çalışır; hesap, reklam ve internet izni yoktur.
+İlkokul çocukları (6-10 yaş) için oyunlarla matematik. Tek Flutter kodundan Android, iOS ve deneme amaçlı web çıkar. Bu sürüm tamamen cihazda çalışır; hesap, reklam ve internet izni yoktur. Web çıktısı da sunulduğu adres dışında bir yere bağlanmaz; yalnızca konuşmayı tarayıcının kendi ses hizmeti okur.
 
 ## Klasörler
 
@@ -36,4 +36,12 @@ Testler ekran görüntülerini `app/build/goruntu/` altına yazar.
 
 ## Derlemeler
 
-Her gönderimde GitHub Actions'taki "Uygulama" iş akışı test eder ve iki çıktı üretir: `android-demo-apk` ve `web`. iOS derlemesi yalnızca elle ya da `v*` etiketiyle denetlenir. Telefona kurulum: [docs/KURULUM.md](docs/KURULUM.md).
+`app/` klasörünü ya da iş akışını değiştiren her gönderimde GitHub Actions'taki "Uygulama" iş akışı test eder ve iki çıktı üretir: `android-demo-apk` ve `web`. iOS derlemesi yalnızca elle ya da `v*` etiketiyle denetlenir. Telefona kurulum: [docs/KURULUM.md](docs/KURULUM.md).
+
+`web` çıktısı bir web sunucusundan, alan adının kökünde sunulmalıdır; dosyaya çift tıklayarak açılmaz. Alt klasörde sunmak için:
+
+```bash
+flutter build web --release --no-web-resources-cdn --base-href /klasor/
+```
+
+Çıktıyı bilgisayarda denemek için klasöründe `python3 -m http.server` çalıştırıp `http://localhost:8000` açılır.

@@ -3,6 +3,7 @@
     <application
         android:label="@string/uygulama_adi"
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/veri_aktarimi"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:supportsRtl="false">

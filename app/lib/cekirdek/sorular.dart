@@ -51,8 +51,16 @@ class Soru {
   final bool topla;
 
   bool get bolme => konu == Konu.bolme;
-  String get imza => '$yazi|$a|$b|$dizi|$topla';
+
+  /// Çocuğun gözünde sorunun kendisi. Ağaçtaki toplam elma, satılan ürün, pizza çeşidi gibi süsler sayılmaz.
+  String get gorev => '$yazi|$a|${oyun == OyunTuru.pizza ? b : ''}|${oyun == OyunTuru.tren ? dizi : ''}|$topla#';
+  String get imza => oyun == OyunTuru.pizza ? '$gorev$dizi' : gorev;
 }
+
+/// Üleştirme sayısı, ekranda rakamla: 2’şer, 6’şar, 9’ar
+String ulestirme(int n) => '$n’${const ['', 'er', 'şer', 'er', 'er', 'er', 'şar', 'şer', 'er', 'ar', 'ar'][n]}';
+
+const _tamam = 'Bitince Tamam’a dokun.';
 
 const pizzaCesitleri = ['domatesli', 'mantarlı', 'mısırlı', 'zeytinli'];
 
@@ -78,23 +86,33 @@ class SoruUretici {
         OyunTuru.pizza => _pizza(ada, s),
         OyunTuru.dukkan => _dukkan(ada, s),
       };
-      if (!oncekiler.contains(soru.imza)) return soru;
+      // Önce bambaşka bir görev aranır; kalmadıysa yalnızca süsü farklı olan da olur
+      if (i < 25 ? !oncekiler.any((o) => o.startsWith(soru.gorev)) : !oncekiler.contains(soru.imza)) return soru;
     }
     return soru;
   }
 
-  /// Cevap ve ona yakın, birbirinden farklı, negatif olmayan yanlışlar; karışık sırada
-  List<int> _secenek(int cevap, int adet, {List<int> yakin = const [], int adim = 1, int enAz = 0}) {
-    final k = <int>{cevap};
-    for (final y in yakin) {
-      if (k.length < adet && y >= enAz) k.add(y);
+  /// Cevap ve ona yakın, birbirinden farklı yanlışlar; karışık sırada.
+  /// Cevabın büyüklük sırası da rastgeledir: "hep ortadaki sayı" kestirmesi işe yaramaz.
+  /// [yakin]: tipik hataların sonuçları, önce bunlar kullanılır.
+  List<int> _secenek(int cevap, int adet, {List<int> yakin = const [], int adim = 1, int enAz = 0, int? enCok}) {
+    bool uygun(int y) => y != cevap && y >= enAz && (enCok == null || y <= enCok);
+    final aday = yakin.where(uygun).toSet().toList()..shuffle(_r);
+    int yer(int yon) {
+      if (yon > 0 && enCok == null) return adet;
+      return max((yon > 0 ? enCok! - cevap : cevap - enAz) ~/ adim, aday.where((y) => (y - cevap).sign == yon).length);
     }
-    var tur = 0;
-    while (k.length < adet) {
-      final genis = 3 + tur ~/ 6;
-      final y = cevap + (_ara(1, genis) * adim) * (_r.nextBool() ? 1 : -1);
-      if (y >= enAz) k.add(y);
-      tur++;
+
+    final kucuk = _ara(max(0, adet - 1 - yer(1)), min(adet - 1, yer(-1)));
+    final k = <int>{cevap};
+    for (final (yon, hedef) in [(-1, kucuk + 1), (1, adet)]) {
+      for (final y in aday.where((y) => (y - cevap).sign == yon)) {
+        if (k.length < hedef) k.add(y);
+      }
+      for (var tur = 0; k.length < hedef; tur++) {
+        final y = cevap + yon * adim * _ara(1, 3 + tur ~/ 6);
+        if (uygun(y)) k.add(y);
+      }
     }
     return k.toList()..shuffle(_r);
   }
@@ -107,11 +125,13 @@ class SoruUretici {
       3 => const [100, 200, 400, 700, 1000][s],
       _ => const [1000, 2000, 4000, 7000, 10000][s],
     };
-    final yuvarla = switch (ada.sinif) { 3 => s < 2 ? 10 : 1, 4 => s < 2 ? 100 : 10, _ => 1 };
+    final yuvarla = switch (ada.sinif) { 3 => s < 2 ? 10 : 1, _ => 1 };
     final birim = enCok ~/ yuvarla;
-    final adim = switch (ada.sinif) { 1 => 1, 2 => s < 2 ? 1 : 10, _ => yuvarla == 1 ? 10 : yuvarla };
+    final adim = ada.sinif == 1 || (ada.sinif == 2 && s < 2) ? 1 : 10;
+    // 4. sınıfta iki sayı da en az üç basamaklıdır
+    final enAzParca = ada.sinif == 4 ? 100 : 1;
     final sonuc = _ara(max(2, birim ~/ 3), birim) * yuvarla;
-    final parca = _ara(1, max(1, sonuc ~/ yuvarla - 1)) * yuvarla;
+    final parca = _ara(enAzParca, max(enAzParca, sonuc ~/ yuvarla - enAzParca)) * yuvarla;
     if (ada.konu == Konu.toplama) {
       final x = sonuc - parca, y = parca;
       final buyuk = max(x, y), kucuk = min(x, y);
@@ -123,8 +143,8 @@ class SoruUretici {
         cevap: sonuc,
         yazi: '$x + $y',
         okunus: '$x artı $y kaç eder? Doğru balona dokun.',
-        ipucu: kucuk <= 5 ? 'Büyük sayıdan başla: $buyuk. Sonra $kucuk tane daha say.' : _basamakIpucu(buyuk, kucuk, true),
-        secenekler: _secenek(sonuc, 4, adim: adim, yakin: [if (sonuc > 20) sonuc + 10 * (_r.nextBool() ? 1 : -1)]),
+        ipucu: _toplamaIpucu(buyuk, kucuk),
+        secenekler: _secenek(sonuc, 4, adim: adim, yakin: [if (sonuc > 20) ...[sonuc + 10, sonuc - 10], if (sonuc > 200) ...[sonuc + 100, sonuc - 100]]),
       );
     }
     final kalan = sonuc - parca;
@@ -136,17 +156,40 @@ class SoruUretici {
       cevap: kalan,
       yazi: '$sonuc − $parca',
       okunus: '$sonuc eksi $parca kaç eder? Doğru balona dokun.',
-      ipucu: parca <= 5 ? '$sonuc sayısından geriye $parca adım say.' : _basamakIpucu(sonuc, parca, false),
-      secenekler: _secenek(kalan, 4, adim: adim),
+      ipucu: _cikarmaIpucu(sonuc, parca),
+      secenekler: _secenek(kalan, 4, adim: adim, yakin: [if (kalan > 200) ...[kalan + 100, kalan - 100]]),
     );
   }
 
-  String _basamakIpucu(int x, int y, bool arti) {
-    final buyukluk = y >= 1000 ? 1000 : (y >= 100 ? 100 : 10);
-    final bas = y ~/ buyukluk * buyukluk, son = y - bas;
-    final eylem = arti ? 'ekle' : 'çıkar';
-    if (bas == 0) return '$x sayısına önce birkaç tane $eylem, sonra kalanı.';
-    return son == 0 ? 'Önce $x, sonra $bas $eylem.' : 'Önce $bas $eylem, sonra $son $eylem.';
+  /// Sayının en büyük basamağı ve adı: 348 -> (100, yüzlük)
+  (int, String) _basamak(int n) => n >= 1000 ? (1000, 'binlik') : (n >= 100 ? (100, 'yüzlük') : (10, 'onluk'));
+
+  String _toplamaIpucu(int x, int y) {
+    if (y < 10) {
+      // Onluğa tamamlama: 8 + 7 -> önce 2, sonra 5
+      final u = 10 - x % 10;
+      if (y > 5 && u < y) return 'Önce $u ekle, ${x + u} olsun. Sonra ${y - u} ekle.';
+      return 'Büyük sayıdan başla: $x. Sonra $y tane daha say.';
+    }
+    final (b, ad) = _basamak(y);
+    final n = y ~/ b, son = y % b;
+    if (son != 0) return '$x sayısına önce ${n * b} ekle, sonra $son ekle.';
+    if (x % b == 0 && x ~/ b < 10) return '${x ~/ b} $ad ile $n $ad kaç $ad eder?';
+    return '$x sayısına $n $ad ekle.';
+  }
+
+  String _cikarmaIpucu(int x, int y) {
+    if (y < 10) {
+      // Onluğa inme: 14 − 9 -> önce 4, sonra 5
+      final u = x % 10;
+      if (y > 5 && u > 0 && u < y) return 'Önce $u çıkar, ${x - u} kalsın. Sonra ${y - u} çıkar.';
+      return '$x sayısından geriye $y adım say.';
+    }
+    final (b, ad) = _basamak(y);
+    final n = y ~/ b, son = y % b;
+    if (son != 0) return '$x sayısından önce ${n * b} çıkar, sonra $son çıkar.';
+    if (x % b == 0 && x ~/ b <= 10) return '${x ~/ b} $ad vardı. $n $ad çıkınca kaç $ad kalır?';
+    return '$x sayısından $n $ad çıkar.';
   }
 
   Soru _meyve(Ada ada, int s) {
@@ -161,7 +204,7 @@ class SoruUretici {
         b: n,
         cevap: n,
         yazi: 'Ağaçta kaç elma var?',
-        okunus: 'Ağaçta kaç elma var? Elmalara dokunarak say.',
+        okunus: 'Ağaçta kaç elma var? Elmalara dokunarak say, sonra doğru sayıya dokun.',
         ipucu: 'Her elmaya bir kez dokun, birlikte sayalım.',
         secenekler: _secenek(n, 3, enAz: 1),
       );
@@ -174,8 +217,8 @@ class SoruUretici {
       cevap: n,
       topla: true,
       yazi: 'Sepete $n elma koy',
-      okunus: 'Sepete $n elma koy. Elmaya dokun ya da sürükle.',
-      ipucu: 'Sepetteki sayıya bak. $n olunca sepete dokun.',
+      okunus: 'Sepete $n elma koy. Elmaya dokun ya da sürükle. $_tamam',
+      ipucu: 'Sepetteki sayıya bak. $n olunca Tamam’a dokun.',
     );
   }
 
@@ -185,28 +228,36 @@ class SoruUretici {
       2 => const [2, 5, 10, 3, 4][s],
       _ => [_ara(5, 9), _ara(11, 15), 25, _ara(40, 60), 125][s],
     };
-    final azalan = s >= 2 && _r.nextInt(3) == 0;
-    final kat = ada.sinif == 2 && s < 3;
+    // 1. sınıfta beşer sayma yalnızca ileriye ve beşin katlarındandır
+    final besli = ada.sinif == 1 && artis == 5;
+    final azalan = !besli && s >= 2 && _r.nextInt(3) == 0;
     final bas = switch (ada.sinif) {
-      1 => s == 0 ? _ara(1, 9) : _ara(1, 12),
-      2 => kat ? artis * _ara(1, s == 2 ? 6 : 9) : _ara(1, 20),
+      1 => besli ? 5 * _ara(0, 3) : _ara(1, s == 0 ? 9 : 12),
+      2 => artis * _ara(1, s < 2 ? 9 : 6),
       _ => _ara(10, 200),
     };
     var dizi = [for (var i = 0; i < 5; i++) bas + artis * i];
     if (azalan) dizi = dizi.reversed.toList();
     // İlk iki vagon görünür kalır ki kural bulunabilsin
     final bos = s == 0 ? 4 : _ara(2, 4);
+    final c = dizi[bos];
     return Soru(
       oyun: ada.oyun,
       konu: ada.konu,
       dizi: dizi,
       a: bos,
       b: azalan ? -artis : artis,
-      cevap: dizi[bos],
+      cevap: c,
       yazi: 'Boş vagona hangi sayı gelir?',
       okunus: 'Boş vagona hangi sayı gelir? Vagonu sürükle ya da dokun.',
       ipucu: azalan ? 'Sayılar her vagonda $artis azalıyor.' : 'Sayılar her vagonda $artis artıyor.',
-      secenekler: _secenek(dizi[bos], 3, yakin: [dizi[bos] + 1, dizi[bos] - 1], adim: artis > 10 ? 5 : 1),
+      secenekler: _secenek(c, 3, enAz: 1, adim: artis == 10 ? 10 : 1, yakin: [
+        for (final y in const [1, -1]) ...[
+          c + y * artis,
+          // Onar saymada yalnızca cevap sıfırla bitmesin
+          if (artis == 10) c + y * 20 else ...[c + y, c + y * 2, c + y * (artis + 1), if (artis > 2) c + y * (artis - 1)],
+        ],
+      ]),
     );
   }
 
@@ -245,25 +296,35 @@ class SoruUretici {
       cevap: carpim,
       yazi: '$x × $y',
       okunus: '$x çarpı $y kaç eder? $x sıra var, her sırada $y yıldız.',
-      ipucu: y > 10 ? 'Önce $x × ${y ~/ 10 * 10}, sonra $x × ${y % 10} bul ve topla.' : '$x sıra var. $y’er $y’er say: $y, ${2 * y}, …',
-      ipucuOkunus: y > 10 ? 'Önce $x çarpı ${y ~/ 10 * 10}, sonra $x çarpı ${y % 10} bul ve topla.' : '$x sıra var. Her sırada $y yıldız. Sıraları toplayarak say. $y, ${2 * y}.',
-      secenekler: _secenek(carpim, 3, yakin: [carpim + y, carpim - y, carpim + x]),
+      ipucu: y <= 10 ? '$x sıra var. ${ulestirme(y)} ${ulestirme(y)} say: $y, ${2 * y}, …' : _carpmaIpucu(x, y, '×'),
+      ipucuOkunus: y <= 10 ? '$x sıra var. Her sırada $y yıldız. Sıraları toplayarak say. $y, ${2 * y}.' : _carpmaIpucu(x, y, 'çarpı'),
+      secenekler: _secenek(carpim, 3, enAz: 1, yakin: [
+        carpim + y, carpim - y, if ((x + y) * 2 > carpim) x + y, //
+        if (y % 10 == 0) ...[carpim + 10, carpim - 10, carpim + 10 * x, carpim - 10 * x] else ...[carpim + x, carpim - x, carpim + 1, carpim - 1],
+      ]),
     );
   }
 
+  String _carpmaIpucu(int x, int y, String carpi) =>
+      y % 10 == 0 ? '$x $carpi ${y ~/ 10} kaç eder? Sonuna bir sıfır koy.' : 'Önce $x $carpi ${y ~/ 10 * 10}, sonra $x $carpi ${y % 10} bul ve topla.';
+
   Soru _pizza(Ada ada, int s) {
-    final payda = switch (ada.sinif) {
-      1 => 2,
-      2 => 4,
-      3 => const [3, 4, 5, 6, 8][s],
-      _ => const [5, 6, 8, 10, 12][s],
+    // 1. sınıf bütün ve yarım, 2. sınıf bütün, yarım ve çeyrek: zorluk dilim sayısıyla artar
+    final paydalar = switch (ada.sinif) {
+      1 => const [[2], [2, 4], [4, 6], [4, 6, 8], [6, 8, 10]][s],
+      2 => const [[2, 4], [4], [4, 8], [4, 8], [4, 8, 12]][s],
+      3 => const [[3, 4], [4, 5], [5, 6], [6, 8], [8]][s],
+      _ => [const [5, 6, 8, 10, 12][s]],
     };
-    // 1. sınıf: bütün (2/2) ya da yarım (1/2). Diğerleri: pay paydadan küçük.
-    final pay = ada.sinif == 1 ? _ara(1, 2) : _ara(1, payda - 1);
-    final ad = kesirAdi(pay, payda);
+    final payda = paydalar[_r.nextInt(paydalar.length)], kucuk = ada.sinif <= 2;
+    // Kesir yazısı (3/4) 2. sınıfta yalnızca üst basamaklarda ve dört dilimle görünür
+    final kesirli = !kucuk || (ada.sinif == 2 && s >= 3 && payda == 4 && _r.nextBool());
+    final boluler = [1, 2, if (ada.sinif == 2 && payda >= 4) 4];
+    final pay = kesirli ? _ara(1, payda - 1) : payda ~/ boluler[_r.nextInt(boluler.length)];
     final cesit = _r.nextInt(pizzaCesitleri.length);
-    final pizza = '${pizzaCesitleri[cesit]} pizza';
-    if (ada.sinif == 1 || _r.nextBool()) {
+    if (!kesirli || (!kucuk && _r.nextBool())) {
+      final tam = pay == payda, yarim = pay * 2 == payda;
+      final ne = tam ? 'bütününü' : (yarim ? 'yarısını' : 'çeyreğini');
       return Soru(
         oyun: ada.oyun,
         konu: ada.konu,
@@ -272,9 +333,9 @@ class SoruUretici {
         dizi: [cesit],
         cevap: pay,
         topla: true,
-        yazi: ada.sinif == 1 ? 'Tabağa $ad $pizza koy' : 'Tabağa pizzanın $pay/$payda kadarını koy',
-        okunus: ada.sinif == 1 ? 'Tabağa $ad $pizza koy.' : 'Tabağa pizzanın $ad kadarını koy.',
-        ipucu: 'Pizza $payda eşit dilim. ${pay == payda ? 'Bütünü için hepsini' : '$pay dilim'} taşı, sonra tabağa dokun.',
+        yazi: kesirli ? 'Tabağa pizzanın $pay/$payda kadarını koy' : 'Tabağa pizzanın $ne koy',
+        okunus: '${kesirli ? 'Tabağa pizzanın ${kesirAdi(pay, payda)} kadarını koy.' : 'Tabağa pizzanın $ne koy.'} $_tamam',
+        ipucu: 'Pizza $payda eşit dilim. ${kesirli ? '' : (tam ? 'Bütünü: ' : (yarim ? 'Yarısı: ' : 'Çeyreği: '))}$pay dilim taşı, sonra Tamam’a dokun.',
       );
     }
     return Soru(
@@ -286,14 +347,9 @@ class SoruUretici {
       cevap: pay,
       yazi: 'Pizzanın ne kadarı kaldı?',
       okunus: 'Pizza $payda eşit dilimdi. Ne kadarı kaldı?',
-      ipucu: 'Alttaki sayı bütün dilimler: $payda. Üste kalan dilimleri yaz.',
-      secenekler: _payda(pay, payda),
+      ipucu: 'Altta bütün dilimler: $payda. Üstte kalan dilimler. Say ve seç.',
+      secenekler: _secenek(pay, 3, enAz: 1, enCok: payda),
     );
-  }
-
-  List<int> _payda(int pay, int payda) {
-    final hepsi = [for (var i = 1; i <= payda; i++) if (i != pay) i]..sort((p, q) => (p - pay).abs().compareTo((q - pay).abs()));
-    return [pay, ...hepsi.take(2)]..shuffle(_r);
   }
 
   /// Seslendirme: 1/2 yarım, 3/4 "dörtte üç"
@@ -309,11 +365,13 @@ class SoruUretici {
   Soru _dukkan(Ada ada, int s) {
     // Türkiye'deki değerler: 1 ve 5 lira madeni; 5, 10, 20, 50, 100, 200 lira kâğıt
     final (fiyat, paralar) = switch (ada.sinif) {
-      1 => (_ara(const [2, 3, 5, 8, 11][s], const [4, 7, 10, 15, 20][s]), s < 2 ? [1, 5] : [1, 5, 10]),
+      1 => (_ara(const [2, 3, 5, 8, 11][s], const [7, 9, 10, 15, 20][s]), s < 2 ? [1, 5] : [1, 5, 10]),
       2 => (_ara(const [6, 11, 20, 30, 50][s], const [20, 30, 50, 75, 100][s]), s < 2 ? [1, 5, 10] : [1, 5, 10, 20, 50]),
-      _ => (_ara(const [20, 50, 80, 120, 200][s], const [60, 100, 150, 250, 400][s]), [1, 5, 10, 20, 50, 100]),
+      _ => (_ara(const [20, 50, 80, 120, 200][s], const [60, 100, 150, 250, 400][s]), [1, 5, 10, 20, 50, 100, if (s >= 3) 200]),
     };
-    final urun = const ['simit', 'poğaça', 'ayran', 'kitap', 'top'][_r.nextInt(5)];
+    // Ürün fiyatına uysun: 383 liralık simit olmaz
+    final urunler = fiyat <= 40 ? const ['simit', 'poğaça', 'ayran'] : const ['kitap', 'top'];
+    final urun = urunler[_r.nextInt(urunler.length)];
     final en = paralar.where((p) => p <= fiyat).last;
     return Soru(
       oyun: ada.oyun,
@@ -323,7 +381,7 @@ class SoruUretici {
       cevap: fiyat,
       topla: true,
       yazi: 'Tam $fiyat lira öde',
-      okunus: 'Bu $urun $fiyat lira. Tam $fiyat lira öde.',
+      okunus: 'Bu $urun $fiyat lira. Tam $fiyat lira öde. $_tamam',
       ipucu: 'Önce $en lira koy, sonra kalanı tamamla.',
       secenekler: paralar,
     );

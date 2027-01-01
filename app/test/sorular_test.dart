@@ -85,6 +85,105 @@ void main() {
     }
   });
 
+  // Her ada ve basamaktan [adet] soru
+  Iterable<(Ada, int, Soru)> hepsi(int tohum, int adet, {bool Function(Ada)? sec}) sync* {
+    final u = SoruUretici(Random(tohum));
+    for (final ada in dunyalar.expand((d) => d.adalar).where(sec ?? (_) => true)) {
+      for (var s = 0; s <= enYuksekSeviye; s++) {
+        for (var i = 0; i < adet; i++) {
+          yield (ada, s, u.uret(ada, s));
+        }
+      }
+    }
+  }
+
+  test('üç seçenekte cevap hep ortanca değildir', () {
+    final orta = <String, int>{}, toplam = <String, int>{};
+    for (final (ada, s, q) in hepsi(5, 600)) {
+      if (q.secenekler.length != 3 || q.topla) continue;
+      final k = '${ada.id} s$s';
+      toplam.update(k, (v) => v + 1, ifAbsent: () => 1);
+      orta.update(k, (v) => v + (([...q.secenekler]..sort())[1] == q.cevap ? 1 : 0), ifAbsent: () => 0);
+    }
+    expect(toplam, isNotEmpty);
+    for (final k in toplam.keys) {
+      expect(orta[k]! / toplam[k]!, inInclusiveRange(.15, .55), reason: k);
+    }
+  });
+
+  test('onar saymada cevap tek sıfırlı seçenek değildir', () {
+    for (final (_, _, q) in hepsi(6, 200, sec: (a) => a.id == '2-oruntu').where((e) => e.$3.b.abs() == 10)) {
+      expect(q.secenekler.every((x) => x % 10 == 0), isTrue, reason: '${q.secenekler}');
+    }
+  });
+
+  test('aynı turda yalnızca süsü değişen soru yinelenmez', () {
+    for (final id in const ['1-sayma', '1-para', '2-para', '3-para']) {
+      for (var tohum = 0; tohum < 40; tohum++) {
+        final u = SoruUretici(Random(tohum)), once = <String>{}, yazilar = <String>{};
+        for (var i = 0; i < turSorusu; i++) {
+          final q = u.uret(adaBul(id), 0, oncekiler: once);
+          once.add(q.imza);
+          expect(yazilar.add('${q.yazi}${q.a}'), isTrue, reason: '$id: ${q.yazi}');
+        }
+      }
+    }
+  });
+
+  test('üleştirme ekleri', () {
+    expect([for (var i = 1; i <= 10; i++) ulestirme(i)], ['1’er', '2’şer', '3’er', '4’er', '5’er', '6’şar', '7’şer', '8’er', '9’ar', '10’ar']);
+  });
+
+  test('ipuçları somut ve doğru: toplama, çıkarma, çarpma', () {
+    for (final (ada, _, q) in hepsi(7, 400, sec: (a) => const {Konu.toplama, Konu.cikarma, Konu.carpma}.contains(a.konu))) {
+      final yer = '${ada.id} ${q.yazi} => ${q.ipucu}';
+      expect(q.ipucu, isNot(contains('birkaç')), reason: yer);
+      expect(q.ipucu, isNot(contains('× 0')), reason: yer);
+      if (q.konu == Konu.cikarma) expect(q.ipucu, isNot(contains('sayısına')), reason: yer);
+      // "Önce n çıkar, m kalsın. Sonra k çıkar." adımları soruyla tutar
+      final m = RegExp(r'^Önce (\d+) (ekle|çıkar), (\d+) (?:olsun|kalsın)\. Sonra (\d+)').firstMatch(q.ipucu);
+      if (m != null) {
+        final n = int.parse(m[1]!), ara = int.parse(m[3]!), k = int.parse(m[4]!);
+        expect(ara % 10, 0, reason: yer);
+        expect(m[2] == 'ekle' ? ara + k : ara - k, q.cevap, reason: yer);
+        expect(n + k, min(q.konu == Konu.cikarma ? q.b : q.a, q.b), reason: yer);
+      }
+    }
+  });
+
+  test('4. sınıf toplama ve çıkarma: en az üç basamaklı, birler basamağı kullanılır', () {
+    final l = [for (final (_, _, q) in hepsi(8, 300, sec: (a) => a.sinif == 4 && a.oyun == OyunTuru.balon)) q];
+    expect(l.every((q) => q.a >= 100 && q.b >= 100 && q.cevap >= 100), isTrue);
+    expect(l.where((q) => q.b % 10 != 0).length / l.length, greaterThan(.8));
+  });
+
+  test('1. ve 2. sınıf kesir: dil düzeye uygun, basamaklar farklı', () {
+    final paydalar = <String, Set<int>>{};
+    for (final (ada, s, q) in hepsi(9, 300, sec: (a) => a.konu == Konu.kesir && a.sinif <= 2)) {
+      paydalar.putIfAbsent('${ada.sinif}$s', () => {}).add(q.b);
+      if (ada.sinif == 1 || s < 3) expect('${q.yazi} ${q.okunus}', isNot(matches(RegExp(r'\d/|dörtte|Ne kadarı'))));
+      if (q.yazi.contains('yarısını')) expect(q.a * 2, q.b);
+      if (q.yazi.contains('çeyreğini')) expect(q.a * 4, q.b);
+    }
+    expect(paydalar['10'], {2});
+    expect(paydalar['14'], {6, 8, 10});
+    expect(paydalar['20'], isNot(paydalar['24']));
+  });
+
+  test('taşıma görevlerinde Tamam söylenir; dükkânda ürün fiyata uyar', () {
+    for (final (_, _, q) in hepsi(10, 200)) {
+      if (q.topla) expect(q.okunus, contains('Tamam'));
+      if (q.oyun == OyunTuru.dukkan) expect(q.b <= 2, q.a <= 40, reason: q.okunus);
+    }
+  });
+
+  test('örüntü: 1. sınıf 35’i geçmez, 2. sınıf katlardan başlar', () {
+    for (final (ada, _, q) in hepsi(11, 200, sec: (a) => a.konu == Konu.oruntu && a.sinif <= 2)) {
+      ada.sinif == 1 ? expect(q.dizi.every((x) => x <= 35), isTrue) : expect(q.dizi.every((x) => x % q.b == 0), isTrue, reason: '${q.dizi}');
+      if (ada.sinif == 1 && q.b.abs() == 5) expect(q.b > 0 && q.dizi.first % 5 == 0, isTrue);
+    }
+  });
+
   test('zorluk: 3 doğru çıkarır, 2 yanlış indirir, sınırda kalır', () {
     final u = Uyarlama(0);
     for (var i = 0; i < 3; i++) {
