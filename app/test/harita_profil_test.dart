@@ -1,10 +1,13 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matematik/cekirdek/durum.dart';
 import 'package:matematik/cekirdek/mufredat.dart';
+import 'package:matematik/cekirdek/ses.dart';
 import 'package:matematik/ekranlar/cikartmalar.dart';
 import 'package:matematik/ekranlar/dolap.dart';
 import 'package:matematik/ekranlar/ebeveyn.dart';
+import 'package:matematik/ekranlar/ebeveyn_kapi.dart';
 import 'package:matematik/ekranlar/harita.dart';
 import 'package:matematik/ekranlar/harita_balon.dart';
 import 'package:matematik/ekranlar/harita_motor.dart';
@@ -44,6 +47,28 @@ Finder anahtar(String k) => find.byKey(ValueKey(k));
 Offset ekranda(WidgetTester t, Offset sanal) {
   final kutu = t.renderObject<RenderBox>(find.byWidgetPredicate((w) => w is CustomPaint && w.painter is SahneCizer).first);
   return kutu.localToGlobal(sanal * sayfa(t).motor.yer.s);
+}
+
+/// Seslendirilen metinleri toplar. Efekt eklentisi testte yoktur, yalnızca konuşma açılır.
+Future<List<String>> sesiDinle(WidgetTester t) async {
+  final l = <String>[], m = t.binding.defaultBinaryMessenger;
+  const tts = MethodChannel('flutter_tts');
+  m.setMockMethodCallHandler(tts, (c) async {
+    if (c.method == 'speak') l.add((c.arguments is Map ? (c.arguments as Map)['text'] : c.arguments) as String);
+    return 1;
+  });
+  for (final k in ['xyz.luan/audioplayers', 'xyz.luan/audioplayers.global']) {
+    m.setMockMethodCallHandler(MethodChannel(k), (_) async => null);
+  }
+  await t.runAsync(yaziYukle);
+  Ses.devreDisi = false;
+  await t.runAsync(Ses.hazirla);
+  addTearDown(() {
+    Ses.sus();
+    Ses.devreDisi = true;
+    m.setMockMethodCallHandler(tts, null);
+  });
+  return l;
 }
 
 void main() {
@@ -256,6 +281,70 @@ void main() {
     await akit(t, 700);
     expect(find.byType(SureDolduEkrani), findsOneWidget);
     expect(find.byType(OyunEkrani), findsNothing);
+    await kapat(t);
+  });
+
+  testWidgets('karşılama ve yönlendirmeler seslendirilir', (t) async {
+    final d = await _durum(t, profil: 0), l = await sesiDinle(t);
+    await kur(t, const ProfillerEkrani(), durum: d);
+    Ses.devreDisi = false; // kur kapatır
+    await akit(t, 1000);
+    expect(l, ['Merhaba! Ben Mırnav. Hadi birlikte oynayalım!']);
+    await t.tap(anahtar('cocuk_ekle'));
+    await akit(t, 800);
+    expect(l.last, startsWith('Merhaba! Sana ne diyelim?'));
+    await t.tap(find.text('Kaçıncı sınıftasın?'));
+    await t.pump();
+    expect(l.last, 'Kaçıncı sınıftasın?');
+    await t.tap(anahtar('tur_tavsan'));
+    await t.pump();
+    expect(l.last, 'Merhaba! Ben Pamuk.');
+    await t.enterText(anahtar('ad_alani'), 'Ela');
+    await t.pump();
+    await t.tap(anahtar('basla'));
+    await akit(t, 1400);
+    expect(l.last, 'Merhaba, Ela!');
+    await akit(t, 1200);
+    const davet = 'Hadi oynayalım! Sarı düğmeye dokun.';
+    expect(l.last, davet);
+    expect(find.text(davet), findsOneWidget);
+    final n = l.length;
+    await akit(t, 6000);
+    expect(l, hasLength(n), reason: 'davet bir kez söylenir');
+    await t.tap(find.descendant(of: find.byType(DunyaSayfasi), matching: find.byType(Karakter)));
+    await t.pump();
+    expect(l.last, davet);
+    expect(l, hasLength(n + 1));
+    await kapat(t);
+  });
+
+  testWidgets('ikinci çocuk ebeveyn kapısından geçerek eklenir', (t) async {
+    EbeveynKapisi.sifirla();
+    final d = await _durum(t);
+    await kur(t, const ProfillerEkrani(), durum: d);
+    await akit(t, 1000);
+    await t.tap(anahtar('cocuk_ekle'));
+    await akit(t, 800);
+    expect(find.byType(CocukEkleEkrani), findsNothing);
+    await t.tap(anahtar('kapi_geri'));
+    await akit(t, 800);
+    expect(find.byType(CocukEkleEkrani), findsNothing);
+    await t.tap(anahtar('cocuk_ekle'));
+    await akit(t, 800);
+    t.widget<EbeveynKapisi>(find.byType(EbeveynKapisi)).onGecti();
+    await akit(t, 800);
+    expect(find.byType(CocukEkleEkrani), findsOneWidget);
+    await kapat(t);
+  });
+
+  testWidgets('sarı etikette kazanılan yıldızlar beyaz şerit üstünde', (t) async {
+    final d = await _durum(t);
+    d.profil!.adalar['1-sayma'] = 2;
+    await kur(t, const HaritaEkrani(), durum: d);
+    await akit(t, 800);
+    await goruntuAl(t, 'harita_sari_yildiz');
+    final l = find.descendant(of: ada('1-sayma'), matching: find.byType(CustomPaint)).evaluate().map((e) => e.renderObject);
+    expect(l, contains(paints..rrect(color: Colors.white)));
     await kapat(t);
   });
 

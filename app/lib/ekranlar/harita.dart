@@ -14,11 +14,12 @@ import '../cekirdek/mufredat.dart';
 import '../cekirdek/ses.dart';
 import '../cekirdek/tema.dart';
 import '../karakterler/karakter.dart';
-import '../oyunlar/oyun_ekrani.dart';
+import '../oyunlar/oyun_ekrani.dart' show YildizRozeti;
 import '../uygulama.dart';
 import 'cikartmalar.dart';
 import 'dolap.dart';
 import 'ebeveyn.dart';
+import 'gunluk_sure.dart';
 import 'harita_balon.dart';
 import 'harita_cizim.dart';
 import 'harita_duraklar.dart';
@@ -47,6 +48,9 @@ class _HaritaEkraniState extends State<HaritaEkrani> {
 
   /// "Harita" düğmesi: bulunulan durağa döndürür
   final _basaDon = ValueNotifier(0);
+  /// İlk girişte karakter bir kez oyuna çağırır
+  final _davet = ValueNotifier(0);
+  Timer? _davetSure;
   bool _cikiyor = false;
 
   @override
@@ -54,6 +58,7 @@ class _HaritaEkraniState extends State<HaritaEkrani> {
     super.initState();
     _sayfa = (context.read<Durum>().profil?.sinif ?? 1).clamp(1, 4) - 1;
     _sayfalar = PageController(initialPage: _sayfa);
+    _davetSure = Timer(const Duration(milliseconds: 900), () => _davet.value++);
   }
 
   @override
@@ -78,6 +83,8 @@ class _HaritaEkraniState extends State<HaritaEkrani> {
 
   @override
   void dispose() {
+    _davetSure?.cancel();
+    _davet.dispose();
     _sayfalar.dispose();
     _mesgul.dispose();
     _basaDon.dispose();
@@ -129,7 +136,7 @@ class _HaritaEkraniState extends State<HaritaEkrani> {
                 physics: mesgul ? const NeverScrollableScrollPhysics() : const PageScrollPhysics(),
                 itemCount: 4,
                 onPageChanged: _sayfaDegisti,
-                itemBuilder: (_, i) => DunyaSayfasi(key: ValueKey('${p.id}-${i + 1}'), sinif: i + 1, mesgul: _mesgul, basaDon: _basaDon, ustBosluk: kenar.top, altBosluk: kenar.bottom + _navBoy, onSec: _sec, onKomsu: (yon) => _gec(i + yon)),
+                itemBuilder: (_, i) => DunyaSayfasi(key: ValueKey('${p.id}-${i + 1}'), sinif: i + 1, mesgul: _mesgul, basaDon: _basaDon, davet: _davet, ustBosluk: kenar.top, altBosluk: kenar.bottom + _navBoy, onSec: _sec, onKomsu: (yon) => _gec(i + yon)),
               ),
             ),
           ),
@@ -200,10 +207,10 @@ class _ProfilRozeti extends StatelessWidget {
 // ------------------------------------------------------------------ Dünya sayfası
 
 class DunyaSayfasi extends StatefulWidget {
-  const DunyaSayfasi({super.key, required this.sinif, required this.mesgul, required this.basaDon, required this.ustBosluk, required this.altBosluk, required this.onSec, required this.onKomsu});
+  const DunyaSayfasi({super.key, required this.sinif, required this.mesgul, required this.basaDon, required this.davet, required this.ustBosluk, required this.altBosluk, required this.onSec, required this.onKomsu});
   final int sinif;
   final ValueNotifier<bool> mesgul;
-  final ValueNotifier<int> basaDon;
+  final ValueNotifier<int> basaDon, davet;
   final double ustBosluk, altBosluk;
   final VoidCallback onSec;
   final ValueChanged<int> onKomsu;
@@ -239,6 +246,7 @@ class DunyaSayfasiState extends State<DunyaSayfasi> with SingleTickerProviderSta
   void initState() {
     super.initState();
     widget.basaDon.addListener(_basaDon);
+    widget.davet.addListener(_ilkDavet);
     _gokteki = [for (var i = 0; i < 2; i++) widget.sinif == 3 ? Surpriz('Parlak yıldız', Offset.zero, _gokYildizi, r: 30, ses: Efekt.yildiz, sure: 1.3) : Surpriz('Bulut', Offset.zero, _gokBulutu, r: 38, ses: Efekt.pat, sure: 1.6)];
   }
 
@@ -270,6 +278,7 @@ class DunyaSayfasiState extends State<DunyaSayfasi> with SingleTickerProviderSta
   @override
   void dispose() {
     widget.basaDon.removeListener(_basaDon);
+    widget.davet.removeListener(_ilkDavet);
     _balonSure?.cancel();
     _yolBekle?.cancel();
     _saat.dispose();
@@ -341,6 +350,19 @@ class DunyaSayfasiState extends State<DunyaSayfasi> with SingleTickerProviderSta
     _motor!.durakTepki(_motor!.durak);
   }
 
+  void _davetEt() {
+    const metin = 'Hadi oynayalım! Sarı düğmeye dokun.';
+    Ses.konus(metin);
+    _balonAc(_motor!.durak, metin);
+  }
+
+  void _ilkDavet() {
+    final d = context.read<Durum>();
+    if (!_onde || _mesgul || _motor == null || _balon != null || d.profil?.sinif != widget.sinif) return;
+    if (!d.acikMi(_adalar[_motor!.durak]) || d.oyunSuresiDoldu) return;
+    _davetEt();
+  }
+
   // --- Durum değişikliklerini canlandır
   void _esitle() {
     final m = _motor;
@@ -386,7 +408,7 @@ class DunyaSayfasiState extends State<DunyaSayfasi> with SingleTickerProviderSta
       return;
     }
     _balonKapat();
-    if (d.sureDoldu) {
+    if (d.oyunSuresiDoldu) {
       unawaited(Navigator.of(context).push(gecis<void>(const SureDolduEkrani())));
       return;
     }
@@ -402,7 +424,7 @@ class DunyaSayfasiState extends State<DunyaSayfasi> with SingleTickerProviderSta
       widget.mesgul.value = false;
       return;
     }
-    unawaited(Navigator.of(context).push(gecis<void>(OyunEkrani(ada: ada))));
+    unawaited(Navigator.of(context).push(gecis<void>(context.read<Durum>().oyunEkrani(ada))));
   }
 
   void _kilitli(int i, Durum d) {
@@ -532,15 +554,17 @@ class DunyaSayfasiState extends State<DunyaSayfasi> with SingleTickerProviderSta
                             );
                           },
                           child: RepaintBoundary(
-                            child: Karakter(
-                              tur: p.tur,
-                              kiyafet: p.kiyafet,
-                              boyut: kb,
-                              ruh: _sevinc ? Ruh.mutlu : Ruh.bosta,
-                              onDokun: () {
-                                if (_mesgul) return;
-                                _balonAc(m.durak, 'Hadi oynayalım! Sarı düğmeye dokun.');
-                              },
+                            child: ValueListenableBuilder(
+                              valueListenable: Ses.konusuyor,
+                              builder: (_, konusuyor, _) => Karakter(
+                                tur: p.tur,
+                                kiyafet: p.kiyafet,
+                                boyut: kb,
+                                ruh: _sevinc ? Ruh.mutlu : (konusuyor ? Ruh.konusuyor : Ruh.bosta),
+                                onDokun: () {
+                                  if (!_mesgul) _davetEt();
+                                },
+                              ),
                             ),
                           ),
                         ),
@@ -741,7 +765,7 @@ class SahneCizer extends CustomPainter {
           durakCiz(canvas, ada: adalar[i], sira: i, t: t, tepki: tepki, acilma: yumusak(a));
           if (a < 1) {
             canvas.grup(
-              () => kilit(canvas, titreme: tepki >= 0 ? .55 * sal(tepki, hiz: 30, son: 3.5) : 0, acilma: a),
+              () => kilit(canvas, kontur: yer.sinif == 3, titreme: tepki >= 0 ? .55 * sal(tepki, hiz: 30, son: 3.5) : 0, acilma: a),
               x: 30,
               y: yer.zeminY - 16 - 70 * a * a,
               sx: 1.55 * (1 - a * a) + .01,
@@ -903,7 +927,7 @@ class _Etiket extends StatelessWidget {
                 children: [
                   Text(ad, maxLines: 1, style: yazi(18 * k, satir: 1.1)),
                   if (yildiz > 0)
-                    _Yildizlar(yildiz, 20 * k)
+                    _Yildizlar(yildiz, 20 * k, serit: simdiki)
                   else if (!acik)
                     Row(
                       mainAxisSize: MainAxisSize.min,
@@ -928,9 +952,12 @@ class _Etiket extends StatelessWidget {
 
 /// Kazanılan yıldızlar; sayı artınca yenileri sırayla zıplayarak gelir
 class _Yildizlar extends StatefulWidget {
-  const _Yildizlar(this.sayi, this.boy);
+  const _Yildizlar(this.sayi, this.boy, {required this.serit});
   final int sayi;
   final double boy;
+
+  /// Sarı etikette yıldızlar seçilsin diye arkalarına beyaz şerit
+  final bool serit;
 
   @override
   State<_Yildizlar> createState() => _YildizlarState();
@@ -956,17 +983,19 @@ class _YildizlarState extends State<_Yildizlar> with SingleTickerProviderStateMi
   }
 
   @override
-  Widget build(BuildContext context) => CustomPaint(size: Size(widget.boy * 3.2, widget.boy), painter: _YildizlarCizer(_c, widget.sayi, _eski));
+  Widget build(BuildContext context) => CustomPaint(size: Size(widget.boy * 3.2, widget.boy), painter: _YildizlarCizer(_c, widget.sayi, _eski, widget.serit));
 }
 
 class _YildizlarCizer extends CustomPainter {
-  _YildizlarCizer(this.a, this.sayi, this.eski) : super(repaint: a);
+  _YildizlarCizer(this.a, this.sayi, this.eski, this.serit) : super(repaint: a);
   final Animation<double> a;
   final int sayi, eski;
+  final bool serit;
 
   @override
   void paint(Canvas canvas, Size size) {
     final b = size.height;
+    if (serit) canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTRB(-b * .15, 0, size.width + b * .15, b), Radius.circular(b / 2)), boya(Colors.white));
     for (var i = 0; i < 3; i++) {
       final x = size.width / 2 + (i - 1) * b * 1.06, y = b * .5;
       canvas.yildiz(x, y, b * .4, const Color(0xFFCBD5E4));
@@ -977,7 +1006,7 @@ class _YildizlarCizer extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_YildizlarCizer o) => o.sayi != sayi || o.eski != eski;
+  bool shouldRepaint(_YildizlarCizer o) => o.sayi != sayi || o.eski != eski || o.serit != serit;
 }
 
 // ------------------------------------------------------------------ Alt gezinme

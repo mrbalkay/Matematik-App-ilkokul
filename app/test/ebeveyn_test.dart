@@ -5,9 +5,11 @@ import 'package:matematik/ekranlar/ebeveyn.dart';
 import 'package:matematik/ekranlar/ebeveyn_grafik.dart';
 import 'package:matematik/ekranlar/ebeveyn_kapi.dart';
 import 'package:matematik/ekranlar/ebeveyn_konular.dart';
+import 'package:matematik/ekranlar/gunluk_sure.dart';
 import 'package:matematik/ekranlar/sure_doldu.dart';
 import 'package:matematik/karakterler/karakter.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'araclar/goruntu.dart';
 
@@ -76,6 +78,23 @@ Future<void> gorunur(WidgetTester t, String s) async {
 
 void main() {
   setUp(EbeveynKapisi.sifirla);
+
+  for (final tur in KarakterTuru.values) {
+    testWidgets('gece: ${tur.name} yastıkta seçilir', (t) async {
+      final d = veri(await durum(t))..turSec(tur);
+      await kur(t, const SureDolduEkrani(), durum: d);
+      await t.pump(const Duration(seconds: 1));
+      await goruntuAl(t, 'gece_tur_${tur.name}');
+      await t.tap(k('yorgan'));
+      await t.tap(find.byType(Karakter));
+      for (var i = 0; i < 12; i++) {
+        await t.pump(const Duration(milliseconds: 50));
+      }
+      await goruntuAl(t, 'gece_tur_${tur.name}_mutlu');
+      expect(t.takeException(), isNull);
+      await kapat(t);
+    });
+  }
 
   for (final (ad, boyut) in boyutlar) {
     for (final az in [false, true]) {
@@ -314,8 +333,10 @@ void main() {
     await t.pump();
     await t.pump(const Duration(milliseconds: 600));
     await kapidanGec(t);
-    expect(d.sureSiniri, 30);
-    expect(d.sureDoldu, isFalse);
+    expect(d.sureSiniri, 15, reason: 'kalıcı ayara dokunulmaz');
+    expect(d.oyunSuresiDoldu, isFalse);
+    d.sureEkle(ekSureSaniye);
+    expect(d.oyunSuresiDoldu, isTrue, reason: 'ek süre de biter');
     expect(k('gece_harita'), findsNothing);
     expect(k('ac'), findsOneWidget);
     expect(t.takeException(), isNull);
@@ -358,10 +379,49 @@ void main() {
     await kapat(t);
   });
 
-  test('yeni sınır gerçekten süre kazandırır', () {
-    expect(yeniSinir(30, 1805), 45);
-    expect(yeniSinir(30, 100 * 60), 120);
-    expect(yeniSinir(120, 7200), 0);
+  test('ek süre gerçekten 15 dakika kazandırır', () {
+    for (final (sinir, bugun, ek) in [(30, 1805, 0), (30, 100 * 60, 0), (120, 7200, 0), (30, 2700, 900)]) {
+      expect(sinir * 60 + yeniEkSaniye(sinir, bugun, ek) - bugun, ekSureSaniye);
+    }
+  });
+
+  test('ek süre yalnızca o güne ve o çocuğa yazılır, kayıttan geri okunur', () async {
+    SharedPreferences.setMockInitialValues({});
+    final kayit = await SharedPreferences.getInstance();
+    var gun = DateTime(2027, 1, 5, 10);
+    final d = Durum(kayit, saat: () => gun)..sureSiniriAyarla(15);
+    d.profilEkle('Ela', 1, KarakterTuru.kedi);
+    d.profilEkle('Can', 1, KarakterTuru.kopek);
+    for (final p in ['p1', 'p2']) {
+      d
+        ..profilSec(p)
+        ..sureEkle(900);
+    }
+    d.bugunEkSureVer();
+    expect(d.oyunSuresiDoldu, isFalse);
+    expect(Durum(kayit, saat: () => gun).oyunSuresiDoldu, isFalse);
+    d.profilSec('p1');
+    expect(d.oyunSuresiDoldu, isTrue);
+    d.profilSec('p2');
+    gun = DateTime(2027, 1, 6, 10);
+    d.sureEkle(900);
+    expect(d.oyunSuresiDoldu, isTrue, reason: 'ertesi gün asıl sınır geçerli');
+    expect(d.sureSiniri, 15);
+    expect(sonYediGun(d, d.profil!).map((e) => e.dakika), [0, 0, 0, 0, 0, 15, 15]);
+  });
+
+  testWidgets('kapı sorusu oyundaki çarpmalardan değildir: iki çarpan da iki basamaklı', (t) async {
+    final d = veri(await durum(t));
+    await kur(t, const EbeveynEkrani(), durum: d);
+    await kilidiTut(t);
+    for (var i = 0; i < 20; i++) {
+      final (a, b) = soruOku(t);
+      expect(a, inInclusiveRange(12, 19));
+      expect(b, inInclusiveRange(12, 19));
+      EbeveynKapisi.sifirla();
+      await yaz(t, 1);
+    }
+    await kapat(t);
   });
 
   testWidgets('hesaplar: yedi gün, eşikler, sıra, öneriler', (t) async {

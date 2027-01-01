@@ -842,7 +842,7 @@ List<Surpriz> _sehir(Yerlesim y) => [
   Surpriz('Dişli çarklar', y.bosYer(1), _carklar, r: 50, ses: Efekt.dokun, sure: 2.2),
   Surpriz('Sıcak hava balonu', y.bosYer(2), _havaBalonu, r: 48, ses: Efekt.roket, sure: 2.2, konum: (t) => y.bosYer(2) + Offset(6 * sin(t * .5), 5 * sin(t * .8))),
   Surpriz('Fikir ampulü', y.bosYer(3), _ampul, r: 44, ses: Efekt.yildiz, sure: 1.9),
-  Surpriz('Kargo uçan robotu', y.bosYer(4), _drone, r: 46, ses: Efekt.roket, sure: 2, konum: (t) => y.bosYer(4) + Offset(10 * sin(t * .8), 4 * sin(t * 1.7))),
+  Surpriz('Uçan kargo robotu', y.bosYer(4), _drone, r: 46, ses: Efekt.roket, sure: 2, konum: (t) => y.bosYer(4) + Offset(10 * sin(t * .8), 4 * sin(t * 1.7))),
   Surpriz('Guguklu saat', y.bosYer(5) + const Offset(0, 4), _saat, r: 48, ses: Efekt.cikcik, sure: 2),
   Surpriz('Kedinin arabası', Offset(y.w * .5, y.h - 50), _araba, r: 46, ses: Efekt.miyav, sure: 1.5, konum: _gecen(y, 60, 42, 50)),
 ];

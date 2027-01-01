@@ -171,8 +171,8 @@ class _DolapEkraniState extends State<DolapEkrani> with TickerProviderStateMixin
         final w = k.maxWidth, h = k.maxHeight, kisa = h < 720, genis = w > 600, b = MediaQuery.paddingOf(context);
         final alt = (genis ? 120.0 : (kisa ? 76.0 : 92.0)) + b.bottom, ray = genis ? 284.0 : (kisa ? 176.0 : 208.0), turler = genis ? 160.0 : (kisa ? 82.0 : 104.0);
         final sahne = h - alt - ray - turler, sacak = b.top + 30;
-        // Karakter: saçağın altı ile zemin arasına sığar
-        final zemin = sahne - (kisa ? 20 : 30), boy = min(zemin - sacak - (kisa ? 30 : 44), (genis ? 420 : 300) * 1.0), en = boy / 1.15;
+        // Karakter: saçağın altı ile zemin arasına, şapka ve dik kulak payıyla sığar
+        final zemin = sahne - (kisa ? 20 : 30), boy = min(zemin - sacak - (kisa ? 54 : 44), (genis ? 420 : 300) * 1.0), en = boy / 1.15;
         final ayna = Rect.fromCenter(center: Offset(w / 2, zemin - boy * .53), width: min(en * 1.16, w * .62), height: boy * 1.02);
         return Stack(
           children: [
@@ -482,7 +482,7 @@ class _AskilarState extends State<_Askilar> with SingleTickerProviderStateMixin 
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, k) {
         final w = k.maxWidth, h = k.maxHeight, n = Kiyafet.values.length, genis = w > 600;
         // Telefonda sıranın sürdüğü belli olsun diye son askı yarım görünür
-        _en = w / (genis ? 5.4 : 3.4);
+        _en = (w - _pay) / (genis ? 5.5 : 3.5);
         final c = _kaydir ??= ScrollController(initialScrollOffset: _konum = _hedef(widget.giyili.index, w));
         final gorsel = min(_en * .98, h * .56);
         return Stack(

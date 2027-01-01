@@ -8,6 +8,7 @@ import 'package:matematik/cekirdek/mufredat.dart';
 import 'package:matematik/ekranlar/cikartmalar.dart';
 import 'package:matematik/ekranlar/dolap.dart';
 import 'package:matematik/ekranlar/odul.dart';
+import 'package:matematik/ekranlar/sure_doldu.dart';
 import 'package:matematik/karakterler/cikartma.dart';
 import 'package:matematik/karakterler/cikartma_cizim.dart';
 import 'package:matematik/karakterler/karakter.dart';
@@ -140,6 +141,45 @@ void main() {
     expect(t.takeException(), isNull);
     await kapat(t);
   });
+
+  testWidgets('ödül: süre dolduysa tekrar oyna uyku ekranını açar', (t) async {
+    final d = await durumKur(t);
+    d
+      ..sureSiniriAyarla(15)
+      ..sureEkle(900);
+    await kur(t, OdulEkrani(sonuc: sonuc(2)), durum: d);
+    await ilerlet(t, 1500);
+    await t.tap(find.byKey(const ValueKey('odul_tekrar')));
+    await ilerlet(t, 900);
+    expect(find.byType(SureDolduEkrani), findsOneWidget);
+    expect(find.byType(OyunEkrani), findsNothing);
+    await kapat(t);
+  });
+
+  testWidgets('dolap: telefonda dördüncü askının yarısı görünür', (t) async {
+    final d = await durumKur(t);
+    await kur(t, const DolapEkrani(), durum: d);
+    await ilerlet(t, 1500);
+    final r = t.getRect(find.byKey(const ValueKey('aski_konduktor')));
+    expect(telefon.width - r.left, closeTo(r.width / 2, 1));
+    await kapat(t);
+  });
+
+  for (final tur in KarakterTuru.values) {
+    for (final kiyafet in [Kiyafet.yok, Kiyafet.kasif, Kiyafet.asci, Kiyafet.kral]) {
+      testWidgets('dolap küçük telefonda başı saçağa girmez: ${tur.name} ${kiyafet.name}', (t) async {
+        final d = await durumKur(t);
+        d.turSec(tur);
+        d.profil!.kiyafet = kiyafet;
+        await kur(t, const DolapEkrani(), durum: d, boyut: iphoneSe);
+        await ilerlet(t, 1500);
+        await goruntuAl(t, 'dolap_sebas_${tur.name}_${kiyafet.name}');
+        // Saçağın altı 52; karakterin en üstteki çizimi kutusunun tepesine yakındır
+        expect(t.getRect(find.byWidgetPredicate((w) => w is Karakter && w.dokunulur)).top, greaterThan(64));
+        await kapat(t);
+      });
+    }
+  }
 
   for (final (ad, boyut) in boylar) {
     for (final adet in [0, 7, 18]) {
