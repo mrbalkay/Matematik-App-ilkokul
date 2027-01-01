@@ -4,6 +4,16 @@ Hazırlayan: Mehmet BALKAY
 
 Site `https://maths.balkay.net` adresinde çalışır. Hestia kullanıcısı `balkay` varsayılmıştır; başkaysa komutlarda değiştirin. SSH komutlarının hepsi root ile çalıştırılır. Gereken: PHP 8.1 veya üstü (nginx + PHP-FPM ya da nginx + Apache), MySQL 8 ya da MariaDB 10.6+.
 
+## Hızlı kurulum (GitHub gerekmez)
+
+`public_html.zip` dosyasını Hestia > File Manager ile `web/maths.balkay.net/` klasörüne (`public_html`'in yanına) yükleyin, sonra:
+
+```bash
+cd /home/balkay/web/maths.balkay.net && rm -rf /root/mm && unzip -q public_html.zip -d /root/mm && bash /root/mm/public_html/deploy/ilk-kurulum.sh
+```
+
+Betik veritabanını açar, dosyaları yerleştirir, zamanlanmış görevi ekler ve sihirbazın anahtarını gösterir. Ardından 5. adımdaki sihirbaz kalır. Posta için 1. adımdaki kayıtlar, otomatik güncelleme için 2. ve 3. adım sonra yapılabilir.
+
 ## 1. Alan adı ve veritabanı
 
 `maths.balkay.net` için DNS'te sunucunun IP adresini gösteren bir A kaydı olmalı. Alan adı Hestia'da yoksa:
