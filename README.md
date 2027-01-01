@@ -13,7 +13,9 @@ Uygulama yalnızca https://maths.balkay.net ile konuşur: kullanım kayıtları 
 | `app/lib/oyunlar/` | Oyun çatısı ve altı oyun |
 | `app/lib/ekranlar/` | Harita, profiller, ödül, dolap, bulmaca, ebeveyn bölümü ve hesap |
 | `app/arac/` | Ses (`sesler.py`), simge (`simge.js`) ve hatırlatma metni (`bildirimler.py`) üreticileri |
+| `app/magaza/` | App Store ve Google Play metinleri, ayarları, görselleri ([docs/MAGAZA.md](docs/MAGAZA.md)) |
 | `sunucu/` | Site, API ve yönetim paneli (PHP, MySQL): [docs/SUNUCU.md](docs/SUNUCU.md), [docs/API.md](docs/API.md) |
+| `araclar/` | `guncelle.bat`: kaynak ve son paketleri bilgisayara indirir ([docs/INDIRME.md](docs/INDIRME.md)) |
 | `docs/` | Tasarım kararları, onaylanan ekranlar, kurulum |
 
 ## Çalıştırma

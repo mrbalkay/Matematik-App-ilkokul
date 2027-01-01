@@ -1,0 +1,21 @@
+name: guncelle.bat
+
+# İndirme aracını Windows PowerShell 5.1 ile, sahte bir GitHub'a karşı dener
+on:
+  push:
+    branches: ['**']
+    paths: ['araclar/**', '.github/workflows/araclar.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dene:
+    name: Windows'ta dene
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env: { PYTHONUTF8: '1' }
+    steps:
+      - uses: actions/checkout@v4
+      - run: python araclar/testler/test_guncelle.py
