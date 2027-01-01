@@ -2,7 +2,9 @@
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -67,6 +69,8 @@ class Yedek {
   }
 }
 
+typedef _Cikis = ({String jeton, String an});
+
 class Hesap extends ChangeNotifier {
   Hesap(this._kayit, this._sunucu, this._durum, {this.kasa = const CihazKasasi(), DateTime Function()? saat}) : _saat = saat ?? DateTime.now {
     try {
@@ -75,10 +79,11 @@ class Hesap extends ChangeNotifier {
       otomatikYedek = j['otomatik'] as bool? ?? false;
       sonYedek = DateTime.tryParse(j['son'] as String? ?? '');
       _ozet = j['ozet'] as String?;
+      _yanitsiz.addAll([...?(j['yanitsiz'] as List?)?.whereType<String>()]);
     } catch (_) {}
   }
 
-  static const _anahtar = 'hesap_v1', _kasaAnahtari = 'uye_oturumu', _kurulduAnahtari = 'hesap_kuruldu';
+  static const _anahtar = 'hesap_v1', _kasaAnahtari = 'uye_oturumu', _cikisAnahtari = 'bekleyen_cikis', _kurulduAnahtari = 'hesap_kuruldu';
   final SharedPreferences _kayit;
   final Sunucu _sunucu;
   final Durum _durum;
@@ -98,6 +103,10 @@ class Hesap extends ChangeNotifier {
   DateTime? sonYedek;
   String? _ozet;
 
+  /// Gönderilip yanıtı gelmemiş yedeklerin özetleri. Sunucuda bunlardan biri duruyorsa başka cihazın değil, bizimdir.
+  final List<String> _yanitsiz = [];
+  Future<void>? _yedekte;
+
   /// Sunucuda bu cihazın bilmediği bir yedek var: hangisinin kalacağını ebeveyn seçer
   Yedek? cakisma;
 
@@ -115,14 +124,28 @@ class Hesap extends ChangeNotifier {
         await _kayit.setBool(_kurulduAnahtari, true);
         return;
       }
+      // Okuma hatası geçici olabilir: Pro kapatılmaz, sonraki açılışta yeniden denenir
       final ham = await kasa.oku(_kasaAnahtari);
-      if (ham == null || _jeton != null) return;
-      final j = (jsonDecode(ham) as Map).cast<String, dynamic>();
-      uye = Uye.fromJson((j['uye'] as Map).cast<String, dynamic>());
-      _jeton = j['jeton'] as String;
-      notifyListeners();
+      if (_jeton != null) return;
+      if (ham != null && _oturumCoz(ham)) return notifyListeners();
+      // Oturum kaybolmuş: sunucudan tazelenemeyen Pro açık kalmasın, ebeveyn yeniden giriş yapsın
+      if (ham != null || _durum.proEtkin || sonYedek != null) {
+        oturumDustu = true;
+        await _kapat();
+      }
     } catch (e) {
       debugPrint('Oturum okunamadı: ${e.runtimeType}');
+    }
+  }
+
+  bool _oturumCoz(String ham) {
+    try {
+      final j = (jsonDecode(ham) as Map).cast<String, dynamic>(), jeton = j['jeton'] as String;
+      uye = Uye.fromJson((j['uye'] as Map).cast<String, dynamic>());
+      _jeton = jeton;
+      return true;
+    } catch (_) {
+      return false;
     }
   }
 
@@ -135,7 +158,7 @@ class Hesap extends ChangeNotifier {
     }
   }
 
-  void _yedekBilgisiYaz() => unawaited(_kayit.setString(_anahtar, jsonEncode({'surum': _yedekSurum, 'otomatik': otomatikYedek, 'son': sonYedek?.toIso8601String(), 'ozet': _ozet})));
+  Future<void> _yedekBilgisiYaz() => _kayit.setString(_anahtar, jsonEncode({'surum': _yedekSurum, 'otomatik': otomatikYedek, 'son': sonYedek?.toIso8601String(), 'ozet': _ozet, 'yanitsiz': _yanitsiz}));
 
   void _uyeAyarla(Map<String, dynamic> j) {
     final ham = j['uye'] is Map ? j['uye'] as Map : j;
@@ -187,13 +210,49 @@ class Hesap extends ChangeNotifier {
     }
   }
 
-  /// Sunucuya ulaşılamasa da bu cihazda oturum kapanır
+  /// Sunucuya ulaşılamasa da bu cihazda oturum kapanır; sunucudaki oturum bağlantı gelince kapatılır
   Future<void> cikisYap() async {
     final j = _jeton;
     await _kapat();
+    if (j == null) return;
+    final c = (jeton: j, an: _saat().toUtc().toIso8601String());
+    if (!await _sunucudanCik(c)) await _cikislariYaz([...await _cikislariOku(), c]);
+  }
+
+  /// Oturum sunucuda kapandıysa ya da zaten yoksa true
+  Future<bool> _sunucudanCik(_Cikis c) async {
+    final gecen = _saat().difference(DateTime.parse(c.an)).inSeconds;
     try {
-      await _sunucu.iste('POST', '/uye/cikis', jeton: j, govde: const {});
-    } on SunucuHatasi catch (_) {}
+      // Üyelik çıkış yapıldığı anda biter: sonradan oynananlar hesaba yazılmaz
+      await _sunucu.iste('POST', '/uye/cikis', jeton: c.jeton, govde: {'gecen': max(0, gecen)});
+      return true;
+    } on SunucuHatasi catch (h) {
+      return h.yetkisiz;
+    }
+  }
+
+  Future<List<_Cikis>> _cikislariOku() async {
+    try {
+      return [for (final c in jsonDecode(await kasa.oku(_cikisAnahtari) ?? '[]') as List) (jeton: (c as Map)['jeton'] as String, an: c['an'] as String)];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> _cikislariYaz(List<_Cikis> l) async {
+    try {
+      await kasa.yaz(_cikisAnahtari, l.isEmpty ? null : jsonEncode([for (final c in l) {'jeton': c.jeton, 'an': c.an}]));
+    } catch (e) {
+      debugPrint('Bekleyen çıkış saklanamadı: ${e.runtimeType}');
+    }
+  }
+
+  /// İnternetsiz yapılmış çıkışları sunucuya bildirir
+  Future<void> bekleyenCikislar() async {
+    for (final c in await _cikislariOku()) {
+      if (!await _sunucudanCik(c)) return;
+      await _cikislariYaz(await _cikislariOku()..remove(c));
+    }
   }
 
   Future<void> sil(String sifre) async {
@@ -206,8 +265,9 @@ class Hesap extends ChangeNotifier {
     otomatikYedek = false;
     sonYedek = null;
     _ozet = null;
+    _yanitsiz.clear();
     cakisma = null;
-    _yedekBilgisiYaz();
+    unawaited(_yedekBilgisiYaz());
   }
 
   Future<void> _kapat({bool silindi = false}) async {
@@ -237,6 +297,21 @@ class Hesap extends ChangeNotifier {
   }
 
   // --- Yedek
+  /// Yedek işleri sırayla yürür: üst üste binen iki gönderim birbirini "başka cihaz" sanmasın
+  Future<T> _sirayla<T>(Future<T> Function() is_) async {
+    while (_yedekte != null) {
+      await _yedekte;
+    }
+    final c = Completer<void>();
+    _yedekte = c.future;
+    try {
+      return await is_();
+    } finally {
+      _yedekte = null;
+      c.complete();
+    }
+  }
+
   Future<Yedek?> _yedekAl() async {
     try {
       return Yedek.coz((await _iste('GET', '/yedek')).govde);
@@ -247,7 +322,9 @@ class Hesap extends ChangeNotifier {
   }
 
   /// Girişten sonra: sunucuda yedek varsa ebeveyne sorulur. Ulaşılamazsa sonraki yedeklemede yakalanır.
-  Future<void> yedekDenetle() async {
+  Future<void> yedekDenetle() => _sirayla(_yedekDenetle);
+
+  Future<void> _yedekDenetle() async {
     try {
       final y = await _yedekAl();
       cakisma = y != null && y.surum != _yedekSurum ? y : null;
@@ -258,38 +335,54 @@ class Hesap extends ChangeNotifier {
   }
 
   /// Bu cihazdakini sunucuya yazar. Sunucudaki başka cihazdan yenilenmişse üstüne yazmaz: false döner, [cakisma] dolar.
-  Future<bool> yedekle() => _yukle(_yedekSurum);
+  Future<bool> yedekle() => _sirayla(() => _yukle(_yedekSurum));
 
   /// Ebeveyn bu cihazdakini seçti
-  Future<bool> uzerineYaz() => _yukle(cakisma?.surum ?? _yedekSurum);
+  Future<bool> uzerineYaz() => _sirayla(() => _yukle(cakisma?.surum ?? _yedekSurum));
 
   Future<bool> _yukle(int temel) async {
-    final veri = _durum.disaAktar(), ozet = jsonEncode(veri);
+    final jeton = _jeton, veri = _durum.disaAktar(), ozet = jsonEncode(veri), iz = _iz(veri);
+    if (!_yanitsiz.contains(iz)) {
+      _yanitsiz.add(iz);
+      if (_yanitsiz.length > 20) _yanitsiz.removeAt(0);
+      await _yedekBilgisiYaz();
+    }
     try {
       final y = await _iste('PUT', '/yedek', govde: {'surum': temel, 'veri': veri});
       final s = y.govde['surum'] ?? (y.govde['yedek'] is Map ? (y.govde['yedek'] as Map)['surum'] : null);
+      // Yanıt beklenirken hesap değiştiyse sürüm numarası yeni hesaba yazılmaz
+      if (_jeton != jeton) return false;
       _yedeklendi(s is int ? s : temel + 1, ozet);
       return true;
     } on SunucuHatasi catch (h) {
       if (h.durum != 409) rethrow;
-      cakisma = Yedek.coz(h.govde) ?? await _yedekAl();
+      final sunucudaki = Yedek.coz(h.govde) ?? await _yedekAl();
+      if (_jeton != jeton) return false;
+      // Bu cihazın yanıtı kaybolmuş gönderimi: çakışma değildir, onun üstüne yazılır
+      if (sunucudaki != null && sunucudaki.surum != temel && _yanitsiz.contains(_iz(sunucudaki.veri))) return _yukle(sunucudaki.surum);
+      cakisma = sunucudaki;
       notifyListeners();
       return false;
     }
   }
 
+  static String _iz(Map<String, dynamic> veri) => sha256.convert(utf8.encode(jsonEncode(veri))).toString();
+
   void _yedeklendi(int surum, String ozet) {
     _yedekSurum = surum;
     _ozet = ozet;
+    _yanitsiz.clear();
     sonYedek = _saat();
     otomatikYedek = true;
     cakisma = null;
-    _yedekBilgisiYaz();
+    unawaited(_yedekBilgisiYaz());
     notifyListeners();
   }
 
   /// Ebeveyn yedektekini seçti: bu cihazdaki profillerin yerine geçer. Yedek okunamıyorsa false, hiçbir şey değişmez.
-  Future<bool> yedektenGetir() async {
+  Future<bool> yedektenGetir() => _sirayla(_getir);
+
+  Future<bool> _getir() async {
     final y = cakisma ?? await _yedekAl();
     if (y == null || !_durum.iceAktar(y.veri)) return false;
     _yedeklendi(y.surum, jsonEncode(_durum.disaAktar()));
@@ -298,15 +391,17 @@ class Hesap extends ChangeNotifier {
 
   void otomatikAyarla(bool v) {
     otomatikYedek = v;
-    _yedekBilgisiYaz();
+    unawaited(_yedekBilgisiYaz());
     notifyListeners();
   }
 
   /// Uygulama kapanırken, açıksa ve değişiklik varsa
-  Future<void> kendiligindenYedekle() async {
+  Future<void> kendiligindenYedekle() => _sirayla(_kendiliginden);
+
+  Future<void> _kendiliginden() async {
     if (!acik || !otomatikYedek || cakisma != null || jsonEncode(_durum.disaAktar()) == _ozet) return;
     try {
-      await yedekle();
+      await _yukle(_yedekSurum);
     } on SunucuHatasi catch (h) {
       debugPrint('Yedeklenemedi: $h');
     }

@@ -476,6 +476,8 @@ final class Sihirbaz
     {
         [$k, $a] = self::hestia();
         $d = "/home/$k/conf/web/$a";
-        return 'cp ' . MM_KOK . "/deploy/hestia-nginx.conf $d/nginx.ssl.conf_matematik\nnginx -t && systemctl reload nginx";
+        // Ek dosya yalnızca nginx + PHP-FPM içindir; nginx'in arkasında Apache varsa bütün adresler ana sayfayı açar
+        return "if grep -q '^[[:space:]]*fastcgi_pass' $d/nginx.ssl.conf; then\n  cp " . MM_KOK . "/deploy/hestia-nginx.conf $d/nginx.ssl.conf_matematik\n"
+            . "else\n  echo 'Bu sitede Apache var: nginx ek dosyası gerekmez, kuralları .htaccess uygular'\n  rm -f $d/nginx.ssl.conf_matematik\nfi\nnginx -t && systemctl reload nginx";
     }
 }

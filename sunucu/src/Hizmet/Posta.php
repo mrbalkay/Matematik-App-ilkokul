@@ -88,14 +88,30 @@ final class Posta
         ], $govde);
     }
 
+    /** PHP'nin uyarılarını (ör. sertifika adı uyuşmuyor) günlüğe değil $neden'e yazar: hata iletisinde görünsün */
+    private static function uyarili(callable $is, ?string &$neden): mixed
+    {
+        $u = [];
+        set_error_handler(static function (int $no, string $m) use (&$u): bool {
+            $u[] = trim((string) preg_replace('/^\w+\(\): /', '', $m));
+            return true;
+        });
+        try {
+            return $is();
+        } finally {
+            restore_error_handler();
+            $neden = implode(' ', $u);
+        }
+    }
+
     /** @param list<string> $basliklar */
     private static function smtp(string $gonderen, string $alici, array $basliklar, string $govde): void
     {
         $guvenlik = Ayar::metin('posta.smtp_guvenlik');
         $adres = ($guvenlik === 'ssl' ? 'ssl://' : 'tcp://') . Ayar::metin('posta.smtp_sunucu') . ':' . (int) Ayar::al('posta.smtp_port', 587);
-        $fp = @stream_socket_client($adres, $no, $hata, 10);
+        $fp = self::uyarili(static fn () => stream_socket_client($adres, $no, $hata, 10), $neden);
         if ($fp === false) {
-            throw new \RuntimeException("SMTP bağlantısı kurulamadı: $hata");
+            throw new \RuntimeException('SMTP bağlantısı kurulamadı: ' . ($neden ?: $hata));
         }
         stream_set_timeout($fp, 15);
         $komut = static function (?string $c, int ...$beklenen) use ($fp): void {
@@ -119,8 +135,8 @@ final class Posta
             $komut($ehlo, 250);
             if ($guvenlik === 'tls') {
                 $komut('STARTTLS', 220);
-                if (!stream_socket_enable_crypto($fp, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
-                    throw new \RuntimeException('SMTP: STARTTLS başarısız.');
+                if (self::uyarili(static fn () => stream_socket_enable_crypto($fp, true, STREAM_CRYPTO_METHOD_TLS_CLIENT), $neden) !== true) {
+                    throw new \RuntimeException('SMTP: STARTTLS başarısız. ' . $neden);
                 }
                 $komut($ehlo, 250);
             }

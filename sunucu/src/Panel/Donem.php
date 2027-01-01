@@ -37,6 +37,12 @@ final class Donem
         $this->gun = (int) (new \DateTimeImmutable($b))->diff(new \DateTimeImmutable($s))->days + 1;
     }
 
+    /** Adreste dönem seçiliyse o, değilse null: süzülmemiş hâli bütün kayıtlar olan listeler için */
+    public static function secili(): ?self
+    {
+        return self::tarih('bas') !== null || self::tarih('son') !== null || isset(self::SECENEKLER[(int) (is_string($_GET['g'] ?? null) ? $_GET['g'] : 0)]) ? new self() : null;
+    }
+
     private static function tarih(string $ad): ?string
     {
         $t = $_GET[$ad] ?? '';

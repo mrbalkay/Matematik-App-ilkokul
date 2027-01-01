@@ -133,7 +133,8 @@ final class Kapi
     {
         $o = Uyelik::oturum($i->jeton());
         if ($o !== null) {
-            Uyelik::oturumKapat((int) $o['uye_id'], (int) $o['id']);
+            $g = $i->govde();
+            Uyelik::oturumKapat((int) $o['uye_id'], (int) $o['id'], isset($g->gecen) ? min(Dogrula::tam($g, 'gecen', 0, PHP_INT_MAX), 400 * 86400) : 0);
         }
         return Yanit::tamam();
     }

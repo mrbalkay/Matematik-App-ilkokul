@@ -5,6 +5,7 @@ namespace Matematik\Kurulum;
 
 use Matematik\Cekirdek\Ayar;
 use Matematik\Cekirdek\Kasa;
+use Matematik\Cekirdek\Sinir;
 use Matematik\Cekirdek\Vt;
 use Matematik\Cekirdek\Zaman;
 use Matematik\Hizmet\Ayarlar;
@@ -32,7 +33,7 @@ final class Komut
     private static function yardim(): int
     {
         echo "php setup.php anahtar              kurulum sihirbazı için 2 saat geçerli anahtar üretir\n"
-            . "php setup.php yonetici KULLANICI   yöneticiye yeni şifre verir, iki aşamalı doğrulamayı ve IP kısıtını kaldırır\n";
+            . "php setup.php yonetici KULLANICI   yöneticiye yeni şifre verir, iki aşamalı doğrulamayı, IP kısıtını ve deneme sınırını kaldırır\n";
         return 2;
     }
 
@@ -65,8 +66,9 @@ final class Komut
         Vt::calistir('UPDATE yoneticiler SET sifre = ?, totp_gizli = NULL, totp_sayac = NULL, devre_disi = 0 WHERE id = ?', [Kasa::sifrele($sifre), $y['id']]);
         Vt::calistir('DELETE FROM yonetici_oturumlari WHERE yonetici_id = ?', [$y['id']]);
         Ayarlar::koy('izinli_ip', []);
+        Sinir::hepsiniSifirla();
         Vt::ekle('islem_gunlugu', ['islem' => 'yonetici.kurtarma', 'hedef' => $ad, 'ip' => 'ssh', 'zaman' => Zaman::utc()]);
-        echo "Yeni şifre: $sifre\nİki aşamalı doğrulama ve IP kısıtı kaldırıldı. Girince şifrenizi değiştirin.\n";
+        echo "Yeni şifre: $sifre\nİki aşamalı doğrulama, IP kısıtı ve deneme sınırı kaldırıldı. Girince şifrenizi değiştirin.\n";
         return 0;
     }
 }

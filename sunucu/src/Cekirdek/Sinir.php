@@ -34,6 +34,12 @@ final class Sinir
         Vt::calistir('DELETE FROM hiz_siniri WHERE anahtar = ?', [self::anahtar($ad, $saniye)[0]]);
     }
 
+    /** Bütün sayaçları siler: SSH ile kurtarılan yönetici beklemeden girebilsin */
+    public static function hepsiniSifirla(): void
+    {
+        Vt::calistir('DELETE FROM hiz_siniri');
+    }
+
     /** IPv6'da tek abonenin adresi çok değişir: /64 bloğu sayılır */
     private static function ipBlogu(string $ip): string
     {

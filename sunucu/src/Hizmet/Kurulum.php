@@ -23,8 +23,8 @@ final class Kurulum
             'platform' => Dogrula::biri($v, 'platform', ['android', 'ios', 'web']),
             'surum' => Dogrula::desen($v, 'surum', '/^\d{1,3}\.\d{1,3}\.\d{1,3}(\+\d{1,9})?$/D'),
             'dil' => Dogrula::desen($v, 'dil', '/^[a-z]{2}(-[A-Z]{2})?$/D'),
-            // Yalnızca ana sürüm: "14", "iOS 18", "web". Ayrıntılı sürüm cihazı ayırt etmeye yarar, kabul edilmez.
-            'isletim' => Dogrula::desen($v, 'isletim', '/^(?=.)([A-Za-z]{1,12} ?)?\d{0,3}$/D'),
+            // Yalnızca ana sürüm: "14", "iOS 18", "web". Ayrıntılı sürüm cihazı ayırt etmeye yarar; başka metin kabul edilmez.
+            'isletim' => Dogrula::desen($v, 'isletim', '/^(((iOS|Android) )?\d{1,3}|web)$/D'),
             'model_turu' => Dogrula::biri($v, 'model_turu', ['telefon', 'tablet', 'web']),
         ];
         $var = Vt::satir('SELECT id, jeton_ozet FROM kurulumlar WHERE uuid = ?', [$uuid]);

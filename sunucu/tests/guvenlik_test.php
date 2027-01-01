@@ -44,10 +44,10 @@ esit(303, istek('GET', '/mathx', null, ['Cookie' => "__Host-mm_oturum=$jeton"])[
 esit('287082', Totp::kod('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', 59), 'RFC 6238 test değeri');
 $gizli = Totp::gizliUret();
 Vt::calistir('UPDATE yoneticiler SET totp_gizli = ?', [$gizli]);
-$gir = static function (string $kod, string $sifre = 'cok-gizli-sifre'): array {
-    $t = new Tarayici();
+$gir = static function (string $kod, string $sifre = 'cok-gizli-sifre', ?string $ip = null, string $ad = 'deneme'): array {
+    $t = new Tarayici($ip);
     $t->git('/mathx/giris');
-    return $t->yolla('/mathx/giris', ['kullanici' => 'deneme', 'sifre' => $sifre, 'kod' => $kod]);
+    return $t->yolla('/mathx/giris', ['kullanici' => $ad, 'sifre' => $sifre, 'kod' => $kod]);
 };
 esit(403, $gir('')['durum'], 'kod olmadan girilmez');
 $kod = Totp::kod($gizli);
@@ -64,10 +64,28 @@ for ($i = 0; $i < 12; $i++) {
 esit([403, 429], [$kodlar[0], end($kodlar)], 'panel girişinde deneme sınırı');
 esit(429, $gir('')['durum'], 'sınır dolunca doğru şifre de beklemeli');
 dogru((int) Vt::deger("SELECT COUNT(*) FROM islem_gunlugu WHERE islem = 'giris.basarisiz'") >= 10, 'başarısız girişler günlükte');
+esit(303, $gir('', 'cok-gizli-sifre', '127.0.0.9')['durum'], 'başka adresteki yönetici dışarıda kalmaz');
+// Dağıtık saldırı: bütün adreslerin ortak sınırı
+Vt::calistir('DELETE FROM hiz_siniri');
+\Matematik\Cekirdek\Ayar::koy('sinir.carpan', 1);
+for ($i = 0; $i < 100; $i++) {
+    \Matematik\Cekirdek\Sinir::say('panel-giris:deneme', 100, 3600);
+}
+esit(429, $gir('', 'cok-gizli-sifre', '127.0.0.10')['durum'], 'ada yönelik dağıtık denemeler yavaşlatılır');
+$kurtar = proc_open([PHP_BINARY, MM_KOK_TEST . '/public/setup.php', 'yonetici', 'deneme'], [1 => ['pipe', 'w']], $b);
+$c = (string) stream_get_contents($b[1]);
+esit(0, proc_close($kurtar), 'SSH ile kurtarma');
+preg_match('/Yeni şifre: (\S+)/', $c, $m);
+esit(303, $gir('', $m[1] ?? '', '127.0.0.10')['durum'], 'kurtarılan yönetici beklemeden girer');
+// Yazılan ad kayıtlı değilse saklanmaz
+$gir('', 'yanlis-sifre', '127.0.0.11', 'anne@ornek.test');
+esit([null, '127.0.0.11'], array_values(Vt::satir("SELECT hedef, ip FROM islem_gunlugu WHERE islem = 'giris.basarisiz' ORDER BY id DESC LIMIT 1")), 'kayıtlı olmayan ad günlüğe yazılmaz');
+esit('deneme', Vt::deger("SELECT hedef FROM islem_gunlugu WHERE islem = 'giris.basarisiz' AND hedef IS NOT NULL LIMIT 1"), 'yöneticinin adı yazılır');
+icerir('30 gün sonra silinir', istek('GET', '/gizlilik')['govde'], 'gizlilik metni deneme kayıtlarını anlatır');
 Vt::calistir('DELETE FROM hiz_siniri');
 
 // IP listesi: dışarıdakine olağan 404
-Vt::ekle('ayarlar', ['ad' => 'izinli_ip', 'deger' => '["203.0.113.0/24"]']);
+\Matematik\Hizmet\Ayarlar::koy('izinli_ip', ['203.0.113.0/24']);
 $y = istek('GET', '/mathx/giris');
 esit([404, $yok['govde']], [$y['durum'], $y['govde']], 'izinli olmayan IP sitenin 404 sayfasını görür');
 esit(404, istek('GET', '/mathx/giris', null, ['X-Forwarded-For' => '203.0.113.5'])['durum'], 'X-Forwarded-For ile aşılamaz');

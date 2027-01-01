@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matematik/cekirdek/bildirim_plan.dart';
 import 'package:matematik/cekirdek/bildirimler.dart';
@@ -214,6 +217,80 @@ void main() {
     expect(find.byType(HesapEkrani), findsNothing);
     expect(find.byType(EbeveynEkrani), findsOneWidget);
     expect(k('hesap_ac'), findsOneWidget);
+    await bitir(t, d);
+  });
+
+  testWidgets('gizlilik metnine bakıp dönen ebeveynin formu kapının altında durur', (t) async {
+    final d = await duzenek(t);
+    await kur(t, const Scaffold(body: Text('harita')), durum: d.durum, yasam: d.yasam);
+    unawaited(t.state<NavigatorState>(find.byType(Navigator)).push(gecis<void>(const EbeveynEkrani())));
+    await bekle(t);
+    await kapidanGec(t);
+    await dokun(t, 'hesap_ac');
+    await t.enterText(k('form_eposta'), 'veli@example.com');
+    await t.enterText(k('form_sifre'), 'gizli-sifre');
+    await dokun(t, 'form_onay');
+    void git(List<AppLifecycleState> l) => l.forEach(t.binding.handleAppLifecycleStateChanged);
+    const gidis = [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused], donus = [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed];
+    git(gidis);
+    git(donus);
+    await bekle(t);
+    expect(k('kapi_kilit'), findsOneWidget);
+    expect(k('form_eposta'), findsNothing, reason: 'kapı geçilmeden form görünmez');
+    await kapidanGec(t);
+    expect(find.text('veli@example.com'), findsOneWidget);
+
+    // Form kapının altındayken kendini kapatırsa kapı açılmaz
+    await dokun(t, 'form_gonder');
+    await dokun(t, 'yedekle');
+    git(gidis);
+    git(donus);
+    await bekle(t);
+    t.state<NavigatorState>(find.byType(Navigator)).pop(false);
+    await bekle(t);
+    expect(k('kapi_kilit'), findsOneWidget);
+
+    // Geri tuşu: ebeveyn bölümü bütünüyle kapanır
+    expect(await t.binding.handlePopRoute(), isTrue);
+    await bekle(t);
+    expect(k('kapi_kilit'), findsNothing);
+    expect(find.byType(EbeveynEkrani), findsNothing);
+    expect(find.text('harita'), findsOneWidget);
+    await bitir(t, d);
+  });
+
+  testWidgets('iOS: üyelik kodu girişi ve kod sözü yok', (t) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    final d = await duzenek(t);
+    await kur(t, const EbeveynEkrani(), durum: d.durum, yasam: d.yasam);
+    await kapidanGec(t);
+    expect(k('hesap_ac'), findsOneWidget);
+    expect(find.textContaining(RegExp('kod', caseSensitive: false)), findsNothing);
+    await t.runAsync(() => d.hesap.kayitOl('veli@example.com', 'gizli-sifre'));
+    await bekle(t);
+    await dokun(t, 'hesap_yonet');
+    expect(find.text('Ücretsiz üyelik'), findsOneWidget);
+    expect(k('kod_gir'), findsNothing);
+    expect(find.textContaining(RegExp('kod', caseSensitive: false)), findsNothing);
+    await bitir(t, d);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('bekleyen silme isteği gizlilik kartında yazar', (t) async {
+    final d = await duzenek(t);
+    d.kullanim.yaz('oturum', {'saniye': 1});
+    await t.runAsync(d.kullanim.gonder);
+    d.sunucu.cevrimdisi = true;
+    await kur(t, const EbeveynEkrani(), durum: d.durum, yasam: d.yasam);
+    await kapidanGec(t);
+    expect(k('silme_bekliyor'), findsNothing);
+    await dokun(t, 'kullanim');
+    expect(k('silme_bekliyor'), findsOneWidget);
+    expect(find.textContaining('sunucumuza bağlanmaz'), findsNothing);
+    d.sunucu.cevrimdisi = false;
+    await t.runAsync(d.kullanim.silmeleriGonder);
+    await bekle(t);
+    expect(k('silme_bekliyor'), findsNothing);
     await bitir(t, d);
   });
 

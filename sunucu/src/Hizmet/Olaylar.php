@@ -22,7 +22,8 @@ final class Olaylar
 
     /**
      * @param array<string,mixed> $kurulum Kurulum::gerekli() satırı
-     * @param array<string,mixed>|null $oturum X-Uye oturumu
+     * @param array<string,mixed>|null $oturum X-Uye oturumu. Yoksa yalnızca bitmiş bağlara bakılır: internetsiz çıkış
+     *   sunucuya henüz ulaşmadıysa bağ açık kalır, çıkıştan sonra oynananlar hesaba yazılmaz.
      * @return array{kabul:int,reddedilen:list<array{sira:int,mesaj:string}>}
      */
     public static function kaydet(array $kurulum, ?array $oturum, mixed $olaylar): array
@@ -51,7 +52,7 @@ final class Olaylar
                     Kurulum::bagla($id, $oturum);
                 }
                 Kurulum::kopukBaglariBitir($id);
-                self::yaz($k, $satirlar);
+                self::yaz($k, $satirlar, $oturum !== null);
             });
         }
         return ['kabul' => count($satirlar), 'reddedilen' => $red];
@@ -109,17 +110,26 @@ final class Olaylar
         return ['ada' => $ada, 'sinif' => $sinif, 'oyun' => Dogrula::biri($v, 'tur', array_keys(Mufredat::OYUNLAR))];
     }
 
-    /** Kalıp kodu paneldeki metinlerden ya da uygulamanın içindeki hazır metinlerden gelir */
+    /**
+     * Kalıp kodu paneldeki metinlerden ya da uygulamanın içindeki hazır metinlerden gelir. Listede olmayan kod
+     * (sonradan silinmiş bir metin olabilir) "diger" sayılır, kendisi yazılmaz.
+     */
     private static function kalip(\stdClass $v): string
     {
-        return Dogrula::desen($v, 'kalip', '/^[a-z0-9]{1,20}([_-][a-z0-9]{1,16}){0,4}$/D');
+        $kod = Dogrula::desen($v, 'kalip', '/^[a-z0-9]{1,20}([_-][a-z0-9]{1,16}){0,4}$/D');
+        static $bilinen = null;
+        $bilinen ??= array_fill_keys(array_merge(
+            array_column(Vt::hepsi('SELECT kod FROM bildirim_kaliplari'), 'kod'),
+            array_column(json_decode((string) file_get_contents(MM_KOK . '/database/bildirimler.json'), true) ?: [], 'kod')
+        ), true);
+        return isset($bilinen[$kod]) ? $kod : 'diger';
     }
 
     /** @param array<string,mixed> $k @param non-empty-list<array<string,mixed>> $satirlar */
-    private static function yaz(array $k, array $satirlar): void
+    private static function yaz(array $k, array $satirlar, bool $uyeli): void
     {
         $id = (int) $k['id'];
-        $baglar = Vt::hepsi('SELECT uye_id, baslangic, bitis FROM kurulum_uye WHERE kurulum_id = ? ORDER BY baslangic DESC', [$id]);
+        $baglar = Vt::hepsi('SELECT uye_id, baslangic, bitis FROM kurulum_uye WHERE kurulum_id = ?' . ($uyeli ? '' : ' AND bitis IS NOT NULL') . ' ORDER BY baslangic DESC', [$id]);
         $sutunlar = ['no', 'liste', 'tur', 'zaman', 'gun', 'uye', 'uye_id', 'ada', 'oyun', 'sinif', 'yildiz', 'dogru', 'yanlis', 'soru', 'saniye', 'deger'];
         $ekle = Vt::pdo()->prepare(
             'INSERT INTO olaylar (kurulum_id, platform, surum, ' . implode(', ', $sutunlar) . ') VALUES (?, ?, ?' . str_repeat(', ?', count($sutunlar)) . ') ON DUPLICATE KEY UPDATE id = id'

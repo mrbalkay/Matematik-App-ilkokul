@@ -7,7 +7,9 @@ açılmış olmalıdır ([TESTFLIGHT.md](TESTFLIGHT.md)). Akış incelemeye gön
 
 ## Ne zaman çalışır
 
-`app/magaza/` içindeki bir metin, ayar ya da görsel değişince kendiliğinden; istenince **Actions > Run workflow** ile elle.
+`app/magaza/` içindeki bir metin, ayar ya da görsel değişince ve her TestFlight gönderiminin sonunda kendiliğinden.
+Elle: **Actions > Mağaza (App Store Connect) > Run workflow**. GitHub bu düğmeyi yalnızca akış ana dalda (`main`)
+duruyorsa gösterir; dal birleştirilene kadar akış kendiliğinden çalışır.
 Sonuç, çalışmanın özet sayfasında Türkçe listelenir: yapılan, korunan, eksik, elle yapılacak.
 
 App Store Connect'te elle değiştirdiğiniz alan ezilmez, "KORUNDU" diye yazılır. Depodaki değere döndürmek için
@@ -50,10 +52,13 @@ Apple bunları API'ye açmıyor:
 
 TestFlight'ı etkilemez; App Store'a göndermeden önce çözülmelidir:
 
-- "Yakında" yazan kilitli adalar ve "Pro yakında" kartı: Apple tamamlanmamış içeriği reddeder (Kural 2.1).
-- "Demo: tüm adaları aç" anahtarı kaldırılmalıdır.
-- iOS'ta üyelik koduyla Pro açmak Kural 3.1.1'e aykırıdır (lisans anahtarıyla içerik açma). Kod girişi iOS'ta gizlenmeli
-  ya da Apple'ın teklif kodları kullanılmalıdır.
+- İncelemeye yalnızca **mağaza sürümü** gönderilir: **iOS → TestFlight > Run workflow > magaza**. Kendiliğinden gönderilen
+  sürümler denemedir; "Demo: tüm adaları aç" anahtarı ve "yakında" yazıları yalnızca onlarda bulunur (Kural 2.1).
+  Elle derlerken: `--dart-define=MAGAZA=true`. Hangisi olduğu akışın özet sayfasında yazar.
+- Mağaza sürümünde satış yoktur ve ücretsiz olmayan adalar kilitli görünür. Apple bunu yine eksik içerik sayabilir; kesin
+  çözüm bütün adaları açmak ya da uygulama içi satın alma eklemektir.
+- iOS'ta üyelik kodu girilemez ve koddan söz edilmez (Kural 3.1.1). Kodu Android'de kullanan ebeveyn iOS'ta giriş yapınca
+  Pro yine açılır. Kural 3.1.3(b) bunun için aynı üyeliğin iOS'ta da satılmasını ister; Apple itiraz edebilir.
 - Sürüm numarası: App Store Connect'teki ile `app/pubspec.yaml` içindeki aynı olmalıdır.
 - `/gizlilik` ve `/destek` sayfaları yayında olmalıdır.
 

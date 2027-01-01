@@ -16,7 +16,7 @@ Uygulama yalnızca telefona indirilmiş Türkçe sesi kullanır. Konuşma yoksa 
 ## Demoda bilinmesi gerekenler
 
 - Ebeveyn bölümü önce kilidi basılı tutmayı, sonra bir çarpma sorusunu ister.
-- "Demo: tüm adaları aç" anahtarı bütün oyunları açar. Yayından önce kaldırılacaktır.
+- "Demo: tüm adaları aç" anahtarı bütün oyunları açar. Mağaza sürümünde yoktur ([MAGAZA.md](MAGAZA.md)).
 - İlerleme cihazdadır. Uygulama silinirse, ebeveyn hesabıyla yedeklenmemişse o da silinir.
 - Sunucu yayında değilse oyunlar yine çalışır; kullanım kayıtları cihazda bekler, hesap işlemleri bağlantı hatası verir.
 
@@ -31,7 +31,7 @@ Hatırlatmaları telefonun kendisi kurar; bildirim sunucusu ve Apple push anahta
 - Takvim iki haftalıktır ve uygulama her açılıp kapanınca yenilenir. İki hafta hiç açılmazsa hatırlatma durur.
 - Metinler `app/assets/bildirimler.json` içindedir, `app/arac/bildirimler.py` üretir. Aynı metinler yönetim panelinde de durur (`sunucu/database/bildirimler.json`); orada değiştirilen ya da kapatılan metin uygulamanın sonraki açılışında geçerli olur. Panelde 30'dan az metin ya da 8'den az bulmaca açık kalırsa uygulama kendi metinlerini de kullanır.
 
-Android pil tasarrufu yüzünden hatırlatmayı geciktirebilir. Bazı Xiaomi, Oppo ve Huawei telefonlarda uygulamaya "otomatik başlatma" izni de gerekir.
+Android pil tasarrufu yüzünden hatırlatmayı geciktirebilir. Telefon kapalıyken zamanı geçen hatırlatma, telefon açılınca gösterilmez. Bazı Xiaomi, Oppo ve Huawei telefonlarda uygulamaya "otomatik başlatma" izni de gerekir.
 
 ## Gizlilik ve mağaza yanıtları
 
@@ -44,7 +44,7 @@ Android pil tasarrufu yüzünden hatırlatmayı geciktirebilir. Bazı Xiaomi, Op
 
 Mağaza formlarındaki karşılıkları: [APP-PRIVACY.md](APP-PRIVACY.md) (App Store; `app/ios/Runner/PrivacyInfo.xcprivacy` ile aynı olmalı) ve [GOOGLE-PLAY.md](GOOGLE-PLAY.md).
 
-"Kullanım bilgisi gönder" kapatılınca cihazdaki kuyruk silinir ve sunucudan kayıtların silinmesi istenir; o anda internet yoksa bu istek yinelenmez, kayıtlar saklama süresi sonunda silinir. Hesap uygulamadan silinebilir.
+"Kullanım bilgisi gönder" kapatılınca cihazdaki kuyruk silinir ve sunucudan kayıtların silinmesi istenir; o anda internet yoksa istek cihazda bekler (kartta yazar) ve sonraki açılışlarda yinelenir. Uygulama o arada kaldırılırsa kayıtlar saklama süresi sonunda silinir. Hesap uygulamadan silinebilir.
 
 ## Demo imzası
 

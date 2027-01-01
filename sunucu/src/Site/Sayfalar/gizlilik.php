@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 use Matematik\Cekirdek\Ayar;
 use Matematik\Hizmet\Ayarlar;
+use Matematik\Hizmet\Silme;
 use Matematik\Site\Duzen;
 
 // Bu metin sunucunun gerçek davranışını anlatır. Davranış değişirse metin ve sürümü de değişmelidir.
@@ -10,6 +11,7 @@ $ad = Duzen::e(Ayar::metin('yasal.ad'));
 $adres = Duzen::e(Ayar::metin('yasal.adres'));
 $eposta = Duzen::e(Ayar::metin('yasal.eposta'));
 $ay = Ayarlar::saklamaAy();
+$deneme = Silme::DENEME_GUN;
 
 $govde = <<<HTML
 <h1>Gizlilik ve KVKK aydınlatma metni</h1>
@@ -43,7 +45,7 @@ $govde = <<<HTML
 
 <h2>Web sitesi ziyaretleri</h2>
 <p>Site çerez kullanmaz. Açılan sayfa, geldiğiniz sitenin alan adı, cihaz türü ve tarayıcı adı kaydedilir. Aynı ziyaretçiyi aynı gün içinde iki kez saymamak için IP adresi ve tarayıcı bilgisinden, her gün değişen rastgele bir anahtarla özet çıkarılır; anahtar gün bitince silinir, özetten IP adresine dönülemez. Tarayıcınız “Do Not Track” ya da “Global Privacy Control” gönderiyorsa bu kayıt hiç yapılmaz.</p>
-<p>Bunlardan ayrı olarak, her web sunucusu gibi sunucumuzun bağlantı günlüğü de güvenlik amacıyla bağlanan IP adresini ve istenen adresi kısa süreyle tutar. Art arda yapılan deneme ve saldırıları durdurmak için adresin geri çevrilemeyen bir özeti de en çok bir gün tutulur. İkisi de kullanım kayıtlarıyla birleştirilmez. Yönetim ekranında uygulama kayıtlarının yanında IP adresi görünmez.</p>
+<p>Bunlardan ayrı olarak, her web sunucusu gibi sunucumuzun bağlantı günlüğü de güvenlik amacıyla bağlanan IP adresini ve istenen adresi kısa süreyle tutar. Art arda yapılan deneme ve saldırıları durdurmak için adresin geri çevrilemeyen bir özeti de en çok bir gün tutulur. Sitenin yönetim girişinde yapılan başarısız denemeler IP adresiyle kaydedilir ve $deneme gün sonra silinir; yöneticilerin kendi işlemleri de IP adresleriyle tutulur. Bunların hiçbiri kullanım kayıtlarıyla birleştirilmez. Yönetim ekranında uygulama kayıtlarının yanında IP adresi görünmez.</p>
 
 <h2>Hukuki sebepler</h2>
 <ul>
@@ -55,6 +57,7 @@ $govde = <<<HTML
 <ul>
 <li>Ayrıntılı kullanım ve ziyaret kayıtları $ay ay saklanır, sonra silinir. Geriye kişiye ya da kuruluma bağlanamayan günlük toplamlar kalır.</li>
 <li>$ay ay boyunca kullanılmayan kurulumun kaydı silinir.</li>
+<li>Yönetim girişindeki başarısız denemeler $deneme gün, yöneticilerin işlem kayıtları $ay ay saklanır.</li>
 <li>Hesap ve yedek, siz silene kadar saklanır.</li>
 </ul>
 

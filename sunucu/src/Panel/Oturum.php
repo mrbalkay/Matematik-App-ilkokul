@@ -70,10 +70,12 @@ final class Oturum
     {
         $ad = mb_substr(strtolower(trim($ad)), 0, 40);
         Sinir::ip('panel-giris', 10, 900);
-        Sinir::say('panel-giris:' . $ad, 10, 900);
+        // Bütün adreslerin ortak sınırı çok daha yüksektir: adı bilen biri tek adresten yöneticiyi dışarıda bırakamaz
+        Sinir::say('panel-giris:' . $ad, 100, 3600);
         $r = Vt::satir('SELECT id, kullanici, sifre, totp_gizli FROM yoneticiler WHERE kullanici = ? AND devre_disi = 0', [$ad]);
         if (!Kasa::sifreDogru($sifre, $r['sifre'] ?? null) || $r === null) {
-            self::gunluge('giris.basarisiz', $ad);
+            // Kayıtlı olmayan ad yazılmaz: kişi yanlışlıkla e-postasını ya da şifresini yazmış olabilir
+            self::gunluge('giris.basarisiz', $r['kullanici'] ?? null, $r === null ? 'kayıtlı olmayan ya da kapalı ad' : '');
             return false;
         }
         if ($r['totp_gizli'] !== null) {
@@ -84,7 +86,7 @@ final class Oturum
                 return 'kod';
             }
         }
-        Sinir::sifirla('panel-giris:' . $ad, 900);
+        Sinir::sifirla('panel-giris:' . $ad, 3600);
         $jeton = Kasa::jeton();
         $csrf = Kasa::jeton();
         $id = Vt::ekle('yonetici_oturumlari', ['yonetici_id' => $r['id'], 'jeton_ozet' => Kasa::ozet($jeton), 'csrf' => $csrf, 'olusturma' => Zaman::utc(), 'bitis' => Zaman::utc(self::BOS_SURE)]);

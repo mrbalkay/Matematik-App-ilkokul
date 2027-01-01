@@ -50,7 +50,9 @@ function istek(string $yontem, string $yol, mixed $govde = null, array $baslik =
     } elseif (is_array($govde)) {
         $govde = http_build_query($govde);
     }
-    unset($baslik['Form']);
+    // "Kaynak-IP": isteğin çıktığı adres (127.0.0.0/8); hız sınırlarını birden çok adresle denemek için
+    $kaynak = $baslik['Kaynak-IP'] ?? null;
+    unset($baslik['Form'], $baslik['Kaynak-IP']);
     curl_setopt_array($ch, [
         CURLOPT_CUSTOMREQUEST => $yontem, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 60, CURLOPT_PROXY => '', CURLOPT_NOBODY => $yontem === 'HEAD',
         CURLOPT_HTTPHEADER => array_map(static fn ($k, $v): string => "$k: $v", array_keys($baslik), $baslik),
@@ -64,7 +66,7 @@ function istek(string $yontem, string $yol, mixed $govde = null, array $baslik =
             }
             return strlen($s);
         },
-    ] + ($govde !== null ? [CURLOPT_POSTFIELDS => $govde] : []));
+    ] + ($govde !== null ? [CURLOPT_POSTFIELDS => $govde] : []) + ($kaynak !== null ? [CURLOPT_INTERFACE => $kaynak] : []));
     $y = curl_exec($ch);
     if ($y === false) {
         throw new RuntimeException("$yontem $yol: " . curl_error($ch));
@@ -128,6 +130,10 @@ final class Tarayici
     public array $cerez = [];
     public string $son = '';
 
+    public function __construct(private readonly ?string $ip = null)
+    {
+    }
+
     public function git(string $yol): array
     {
         return $this->iste('GET', $yol);
@@ -142,6 +148,9 @@ final class Tarayici
     private function iste(string $yontem, string $yol, ?array $govde = null): array
     {
         $b = $govde !== null ? ['Form' => 1, 'Origin' => getenv('TEST_ADRES')] : [];
+        if ($this->ip !== null) {
+            $b['Kaynak-IP'] = $this->ip;
+        }
         if ($this->cerez !== []) {
             $b['Cookie'] = implode('; ', array_map(static fn ($k, $v): string => "$k=$v", array_keys($this->cerez), $this->cerez));
         }

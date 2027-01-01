@@ -72,7 +72,7 @@ Bir istekte 1-100 olay. `no` tekildir; yinelenen olay ikinci kez sayılmaz. İle
 
 Yanıt: `{"ok":true,"kabul":3}`. Reddedilen varsa `"reddedilen":[{"sira":1,"mesaj":"…"}]` eklenir; bunlar yeniden gönderilmez. 401 `kurulum_gecersiz`: kurulum silinmiştir, yeni numarayla yeniden kaydedilir.
 
-Üye sayılma olayın **zamanına** göredir: giriş yapılmadan önce oynanan oyun sonradan gönderilse de üyesiz sayılır. Süresi dolmuş `X-Uye` hata vermez, olaylar üyesiz kaydedilir.
+Üye sayılma olayın **zamanına** göredir: giriş yapılmadan önce oynanan oyun sonradan gönderilse de üyesiz sayılır. Süresi dolmuş `X-Uye` hata vermez, olaylar üyesiz kaydedilir. `X-Uye` gönderilmezse yalnızca bitmiş üyelik aralıklarına bakılır: internetsiz çıkış sunucuya ulaşmadan gelen kayıtlar hesaba yazılmaz.
 
 ### `GET /ayar`
 
@@ -97,7 +97,7 @@ Jeton istemez. `ETag` ile 304, 5 dakika önbellek.
 |---|---|---|
 | `POST /uye/kayit` | `eposta`, `sifre`, `onay: true`, `metin_surumu` | `jeton`, `uye` |
 | `POST /uye/giris` | `eposta`, `sifre` | `jeton`, `uye` |
-| `POST /uye/cikis` | | |
+| `POST /uye/cikis` | `gecen` (isteğe bağlı): çıkıştan bu yana geçen saniye | üyelik çıkış anında biter. Uygulama, internetsiz çıkışı bağlantı gelince bildirir |
 | `GET /uye` | | `uye` |
 | `POST /uye/sifre` | `eski`, `yeni` | diğer oturumlar kapanır |
 | `POST /uye/sifre-unuttum` | `eposta` | hesap olsa da olmasa da aynı `mesaj` |

@@ -96,7 +96,7 @@ class _UygulamaState extends State<Uygulama> with WidgetsBindingObserver {
   }
 
   @override
-  Future<bool> didPopRoute() async => _kilit?.isActive ?? false;
+  Future<bool> didPopRoute() async => (_kilit?.isActive ?? false) || EbeveynEkrani.geriTusu();
 
   @override
   Widget build(BuildContext context) => MaterialApp(

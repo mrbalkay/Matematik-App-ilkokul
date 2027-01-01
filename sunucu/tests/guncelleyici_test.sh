@@ -8,7 +8,8 @@ set -euo pipefail
 KOK="$(cd "$(dirname "$0")/.." && pwd)"
 T="$(mktemp -d /tmp/mm-guncelleyici.XXXXXX)"
 SAHTE=""
-temizle() { [ -z "$SAHTE" ] || kill "$SAHTE" 2> /dev/null || true; rm -rf "$T"; }
+SITE_SUNUCU=""
+temizle() { [ -z "$SAHTE$SITE_SUNUCU" ] || kill $SAHTE $SITE_SUNUCU 2> /dev/null || true; rm -rf "$T"; }
 trap temizle EXIT
 chmod 755 "$T"
 SAYI=0
@@ -102,6 +103,50 @@ bash "$MG_KOMUT" > /dev/null 2>&1 || true
 dogru test -z "$(ls -A "$T/rootun")"
 dogru test ! -L "$MG_HEDEF/cron" -a -f "$MG_HEDEF/cron/gorev.php" # bağ gerçek klasörle değiştirildi
 icerir "$(bash "$MG_KOMUT" --zorla 2>&1)" 'Kuruldu: 1.0.43'
+
+# --- nginx ek dosyası: düzen algılanır, site denenir, bozulursa geri alınır ---
+mkdir "$T/nginx" "$T/bin"
+export MG_NGINX="$T/nginx" MG_BEKLE=0
+EK="$T/nginx/nginx.ssl.conf_matematik"
+NKAPI="$(php -r '$s = stream_socket_server("tcp://127.0.0.1:0"); echo substr(strrchr(stream_socket_get_name($s, false), ":"), 1);')"
+export MG_SITE="http://127.0.0.1:$NKAPI"
+# Ek dosya kuruluyken "boz" varsa, Apache düzenindeki gibi her adres ana sayfayı verir
+cat > "$T/site.php" <<PHP
+<?php echo is_file('$EK') && is_file('$T/boz') ? '<html>ana sayfa</html>' : '{"ok":false,"hata":{"kod":"hazirlaniyor"}}';
+PHP
+php -S "127.0.0.1:$NKAPI" "$T/site.php" > /dev/null 2>&1 &
+SITE_SUNUCU=$!
+for _ in $(seq 50); do (exec 3<> "/dev/tcp/127.0.0.1/$NKAPI") 2> /dev/null && break; sleep 0.1; done
+printf '#!/bin/sh\n[ ! -e "%s/nginx-hata" ]\n' "$T" > "$T/bin/nginx"
+printf '#!/bin/sh\necho "$*" >> "%s/systemctl"\n' "$T" > "$T/bin/systemctl"
+chmod +x "$T/bin/"*
+nginx_dene() { PATH="$T/bin:$PATH" bash "$MG_KOMUT" --nginx 2>&1; }
+C="$(nginx_dene)" && { echo 'HATA: sertifikasız alan adı'; exit 1; }
+icerir "$C" 'sertifikayı alın'
+printf 'server {\n  # fastcgi_pass yok\n  location / {\n    proxy_pass https://192.0.2.1:8443;\n  }\n}\n' > "$T/nginx/nginx.ssl.conf"
+icerir "$(nginx_dene)" 'Apache var: ek dosya gerekmez'
+dogru test ! -e "$EK" -a ! -e "$T/systemctl"
+echo elle > "$EK"
+icerir "$(nginx_dene)" 'ek dosya kaldırıldı'
+dogru test ! -e "$EK" -a -s "$T/systemctl"
+printf 'server {\n  location ~ \\.php$ {\n    fastcgi_pass unix:/run/php.sock;\n  }\n}\n' > "$T/nginx/nginx.ssl.conf"
+touch "$T/boz"
+C="$(nginx_dene)" && { echo 'HATA: siteyi bozan ek dosya kaldı'; exit 1; }
+icerir "$C" 'geri alındı'
+dogru test ! -e "$EK"
+rm "$T/boz"
+touch "$T/nginx-hata"
+C="$(nginx_dene)" && { echo 'HATA: geçersiz nginx ayarı kaldı'; exit 1; }
+icerir "$C" 'nginx ayarı kabul etmedi'
+dogru test ! -e "$EK"
+rm "$T/nginx-hata"
+icerir "$(nginx_dene)" 'site yanıt veriyor'
+dogru cmp -s "$EK" "$KOK/deploy/hestia-nginx.conf"
+# Sitenin kullanıcısı paketteki dosyayı değiştirirse root onu nginx'e vermez
+echo '# ek' >> "$MG_HEDEF/deploy/hestia-nginx.conf"
+C="$(nginx_dene)" && { echo 'HATA: değiştirilmiş nginx dosyası kuruldu'; exit 1; }
+icerir "$C" 'beklenen dosya değil'
+dogru cmp -s "$EK" "$KOK/deploy/hestia-nginx.conf"
 
 icerir "$(bash "$MG_KOMUT" --durum)" 'Kurulu:     1.0.43'
 icermez "$(cat "$T/istekler" "$MG_GUNLUK" "$MG_CRON")" "$GIZLI"

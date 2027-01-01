@@ -82,6 +82,10 @@ class Kullanim extends ChangeNotifier {
   bool get acik => _acik;
   String? _kurulum, _jeton, _bildirilenSurum;
 
+  /// Sunucudan silinmesi istenen kurulumların jetonları. Sunucu sildiğini bildirene kadar saklanır ve yinelenir.
+  final List<String> _silinecek = [];
+  bool get silmeBekliyor => _silinecek.isNotEmpty;
+
   /// {no, tur, zaman, veri, uye}: uye olay anındaki durumdur, sunucuya X-Uye başlığıyla bildirilir
   final List<Map<String, dynamic>> _kuyruk = [];
   @visibleForTesting
@@ -94,7 +98,7 @@ class Kullanim extends ChangeNotifier {
   DateTime? _uzakZaman;
 
   Timer? _yazma, _gonderme;
-  Future<void>? _suren;
+  Future<void>? _suren, _silme;
   int _basarisiz = 0;
   DateTime? _beklenen;
   bool _kapandi = false;
@@ -106,6 +110,7 @@ class Kullanim extends ChangeNotifier {
       _kurulum = j['kurulum'] as String?;
       _jeton = j['jeton'] as String?;
       _bildirilenSurum = j['surum'] as String?;
+      _silinecek.addAll([...?(j['silinecek'] as List?)?.whereType<String>()]);
       for (final o in jsonDecode(_kayit.getString(_kuyrukAnahtari) ?? '[]') as List) {
         _kuyruk.add((o as Map).cast<String, dynamic>());
       }
@@ -122,7 +127,7 @@ class Kullanim extends ChangeNotifier {
     } catch (_) {}
   }
 
-  void _ayarYaz() => unawaited(_kayit.setString(_ayarAnahtari, jsonEncode({'acik': _acik, 'kurulum': _kurulum, 'jeton': _jeton, 'surum': _bildirilenSurum})));
+  void _ayarYaz() => unawaited(_kayit.setString(_ayarAnahtari, jsonEncode({'acik': _acik, 'kurulum': _kurulum, 'jeton': _jeton, 'surum': _bildirilenSurum, 'silinecek': _silinecek})));
 
   void _kuyrukYaz() {
     _yazma?.cancel();
@@ -133,12 +138,13 @@ class Kullanim extends ChangeNotifier {
   /// Açıksa kurulum jetonu: hesap açılırken gönderilir, kurulum hesaba hemen bağlanır
   String? get kurulumJetonu => _acik ? _jeton : null;
 
-  /// Kapatılınca bekleyen kayıtlar ve kurulum numarası silinir, sunucudaki kayıtların da silinmesi istenir
+  /// Kapatılınca bekleyen kayıtlar ve kurulum numarası silinir, sunucudaki kayıtların da silinmesi istenir.
+  /// Sunucuya ulaşılamazsa istek saklanır, sonraki açılışlarda yinelenir.
   void acikAyarla(bool v) {
     if (v == _acik) return;
     _acik = v;
     if (!v) {
-      if (_jeton case final j?) unawaited(_sunucu.iste('DELETE', '/kurulum', jeton: j).then<void>((_) {}, onError: (Object h) => debugPrint('Sunucudaki kayıtlar silinemedi: $h')));
+      if (_jeton case final j?) _silinecek.add(j);
       _gonderme?.cancel();
       _gonderme = null;
       _kuyruk.clear();
@@ -147,6 +153,28 @@ class Kullanim extends ChangeNotifier {
     }
     _ayarYaz();
     notifyListeners();
+    unawaited(silmeleriGonder());
+  }
+
+  /// Bekleyen silme isteklerini yollar; kullanım bilgisi kapalıyken de çalışır
+  Future<void> silmeleriGonder() => _silme ??= _silmeleriGonder().whenComplete(() => _silme = null);
+
+  Future<void> _silmeleriGonder() async {
+    while (_silinecek.isNotEmpty && !_kapandi) {
+      final j = _silinecek.first;
+      try {
+        await _sunucu.iste('DELETE', '/kurulum', jeton: j);
+      } on SunucuHatasi catch (h) {
+        // 401: kurulum sunucuda zaten yok
+        if (!h.yetkisiz) {
+          debugPrint('Sunucudaki kayıtlar silinemedi, yinelenecek: $h');
+          return;
+        }
+      }
+      _silinecek.remove(j);
+      _ayarYaz();
+      if (!_kapandi) notifyListeners();
+    }
   }
 
   void yaz(String tur, Map<String, Object> veri) {
@@ -204,15 +232,19 @@ class Kullanim extends ChangeNotifier {
         for (final o in paket) {'no': o['no'], 'tur': o['tur'], 'zaman': o['zaman'], 'veri': o['veri']},
       ],
     };
+    final jeton = _jeton;
     try {
-      await _sunucu.iste('POST', '/olay', govde: govde, jeton: _jeton, basliklar: {'X-Uye': ?uye});
+      await _sunucu.iste('POST', '/olay', govde: govde, jeton: jeton, basliklar: {'X-Uye': ?uye});
     } on SunucuHatasi catch (h) {
       if (h.yetkisiz) {
         // Önce üye oturumu düşmüş olabilir; değilse kurulum jetonu geçersizdir ve yeni kurulum açılır
+        // Yanıt beklenirken ebeveyn kapattıysa yeni kurulum açılmaz
+        if (_jeton == null || _jeton != jeton) return;
         if (uye != null) return _paketYolla(paket, null);
         _kurulum = _jeton = null;
         _ayarYaz();
         await _kurulumYap();
+        if (_jeton == null) return;
         await _sunucu.iste('POST', '/olay', govde: govde, jeton: _jeton);
         return;
       }
@@ -225,20 +257,28 @@ class Kullanim extends ChangeNotifier {
   Future<void> _kurulumYap() async {
     if (_jeton != null && _bildirilenSurum == cihaz.surum) return;
     final eski = _jeton;
-    for (var i = 0; i < 2; i++) {
+    for (var i = 0; i < 2 && _acik; i++) {
       final no = _kurulum ??= yeniUuid();
       _ayarYaz();
       try {
         final y = await _sunucu.iste('POST', '/kurulum', jeton: _jeton, govde: {'kurulum': no, 'platform': cihaz.platform, 'surum': cihaz.surum, 'dil': 'tr', 'isletim': cihaz.isletim, 'model_turu': cihaz.modelTuru});
-        // Yanıt beklenirken ebeveyn kapattıysa saklanmaz
-        if (!_acik) return;
         final j = y.govde['jeton'];
+        // Yanıt beklenirken ebeveyn kapattıysa saklanmaz, sunucuda açılan kayıt da silinir
+        if (_kurulum != no) {
+          if (j is String && j.isNotEmpty && !_silinecek.contains(j)) {
+            _silinecek.add(j);
+            _ayarYaz();
+            unawaited(silmeleriGonder());
+          }
+          return;
+        }
         if (j is String && j.isNotEmpty) _jeton = j;
         _bildirilenSurum = cihaz.surum;
         _ayarYaz();
         return;
       } on SunucuHatasi catch (h) {
         // 409: yanıtı bize ulaşmamış bir kurulum. 401: jeton geçersiz. İkisinde de yeni numara alınır.
+        if (_kurulum != no) return;
         if (i == 0 && (h.durum == 409 || h.yetkisiz)) {
           _kurulum = _jeton = null;
           continue;

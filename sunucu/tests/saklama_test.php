@@ -25,6 +25,11 @@ foreach (['eski' => $eskiGun, 'yeni' => $yeniGun] as $ad => $g) {
     Vt::ekle('gunluk', ['gun' => $g, 'acilis' => 7, 'aktif' => 1]);
     Vt::ekle('ziyaretler', ['no' => random_bytes(16), 'gun' => $g, 'zaman' => $an, 'ziyaretci' => random_bytes(16), 'yol' => '/', 'cihaz' => 'telefon', 'tarayici' => 'Safari', 'isletim' => 'iOS']);
 }
+foreach (['giris.basarisiz' => [-31, -29], 'giris' => [-31]] as $islem => $gunler) {
+    foreach ($gunler as $g) {
+        Vt::ekle('islem_gunlugu', ['islem' => $islem, 'ip' => '192.0.2.1', 'zaman' => Zaman::utc($g * 86400)]);
+    }
+}
 Vt::ekle('ziyaret_tuzlari', ['gun' => $yeniGun, 'tuz' => random_bytes(32)]);
 $uye = Vt::ekle('uyeler', ['eposta' => 'eski@ornek.test', 'sifre' => 'x', 'metin_surumu' => '1', 'onay' => Zaman::utc()]);
 Vt::ekle('uye_oturumlari', ['uye_id' => $uye, 'jeton_ozet' => random_bytes(32), 'olusturma' => Zaman::utc(-900), 'son_kullanim' => Zaman::utc(-900), 'bitis' => Zaman::utc(-10)]);
@@ -36,6 +41,21 @@ esit([3, 1, 1, 1], [$say('olaylar'), $say('kurulumlar'), $say('gunluk_kurulum'),
 esit(2, $say('gunluk'), 'günlük toplamlar durur');
 esit([0, 0, 0], [$say('ziyaret_tuzlari'), $say('uye_oturumlari'), $say('eposta_jetonlari')], 'süresi dolan anahtar ve jetonlar silindi');
 esit(1, $say('uyeler'), 'üye silinmez');
+esit([1, 1], [$say("islem_gunlugu WHERE islem = 'giris.basarisiz'"), $say("islem_gunlugu WHERE islem = 'giris'")], 'başarısız giriş denemeleri 30 günde silinir, yönetici işlemleri durur');
+
+// Eski sürümün günlüğe yazdığı adresler göç adımıyla temizlenir
+Vt::ekle('yoneticiler', ['kullanici' => 'deneme', 'sifre' => 'x']);
+Vt::calistir('DELETE FROM islem_gunlugu');
+foreach ([['csv', 'uyeler', 'q=anne%40ornek.test&durum=pro'], ['csv', 'uyeler', 'q=&durum=pro'], ['csv', 'oyunlar', 'g=7&oyun='], ['giris.basarisiz', 'anne@ornek.test', null], ['giris.basarisiz', 'deneme', null], ['giris', 'deneme', null]] as [$islem, $hedef, $ayrinti]) {
+    Vt::ekle('islem_gunlugu', ['islem' => $islem, 'hedef' => $hedef, 'ayrinti' => $ayrinti]);
+}
+Vt::calistir("DELETE FROM gocler WHERE ad = '003_gunluk_adresleri'");
+esit(['003_gunluk_adresleri'], \Matematik\Hizmet\Gocmen::uygula(), 'göç adımı');
+esit(
+    [['uyeler', 'arama=var&durum=pro'], ['uyeler', 'q=&durum=pro'], ['oyunlar', 'g=7&oyun='], [null, null], ['deneme', null], ['deneme', null]],
+    array_map('array_values', Vt::hepsi('SELECT hedef, ayrinti FROM islem_gunlugu ORDER BY id')),
+    'günlükteki adresler temizlendi'
+);
 esit(Zaman::gun(), json_decode((string) Vt::deger("SELECT deger FROM ayarlar WHERE ad = 'son_gunluk_gorev'")), 'çalıştığı gün kaydedildi');
 
 // Süre kısaltılınca

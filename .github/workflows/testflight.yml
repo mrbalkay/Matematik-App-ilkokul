@@ -7,6 +7,8 @@ on:
     branches: ['**']
     paths: ['app/pubspec.yaml', '.github/workflows/testflight.yml', '.github/scripts/testflight.py']
   workflow_dispatch:
+    inputs:
+      magaza: { description: "App Store'a gönderilecek sürüm: demo anahtarı ve \"yakında\" yazıları olmadan", type: boolean, default: false }
 
 permissions:
   contents: read
@@ -16,6 +18,7 @@ concurrency: { group: testflight, cancel-in-progress: false }
 
 env:
   FLUTTER_VERSION: '3.50.2'
+  MAGAZA: ${{ inputs.magaza || false }}
 
 jobs:
   hazirla:
@@ -70,7 +73,7 @@ jobs:
         working-directory: app
         run: |
           xcodebuild -version
-          flutter build ios --release --config-only --no-codesign --build-number ${{ github.run_number }}
+          flutter build ios --release --config-only --no-codesign --build-number ${{ github.run_number }} --dart-define=MAGAZA=$MAGAZA
           if [ -f ios/Podfile ]; then (cd ios && pod install); fi
       - name: Arşivle (Apple bulut imzası)
         working-directory: app
@@ -99,7 +102,7 @@ jobs:
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Runner.xcarchive" -exportPath "$RUNNER_TEMP/cikti" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -allowProvisioningUpdates \
             -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
-          echo "Build ${{ github.run_number }} App Store Connect'e yüklendi." >> "$GITHUB_STEP_SUMMARY"
+          echo "Build ${{ github.run_number }} App Store Connect'e yüklendi ($([ "$MAGAZA" = true ] && echo 'mağaza sürümü' || echo 'deneme sürümü, incelemeye göndermeyin'))." >> "$GITHUB_STEP_SUMMARY"
       - name: Temizlik
         if: always()
         run: |
@@ -118,3 +121,10 @@ jobs:
       - env:
           TESTER_EMAIL: ${{ secrets.TESTER_EMAIL }}
         run: '"$RUNNER_TEMP/v/bin/python" .github/scripts/testflight.py bekle ${{ github.run_number }}'
+
+  # Metinler ve "Neler denenecek" yazısı; bu yazı ancak build işlendikten sonra girilebilir
+  magaza:
+    name: Mağaza alanları
+    needs: bekle
+    uses: ./.github/workflows/magaza.yml
+    secrets: inherit

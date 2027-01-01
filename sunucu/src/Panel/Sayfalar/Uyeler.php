@@ -7,6 +7,7 @@ use Matematik\Cekirdek\Vt;
 use Matematik\Cekirdek\Zaman;
 use Matematik\Hizmet\Silme;
 use Matematik\Hizmet\Uyelik;
+use Matematik\Panel\Donem;
 use Matematik\Panel\Form;
 use Matematik\Panel\Gorunum;
 use Matematik\Panel\Liste;
@@ -21,7 +22,12 @@ final class Uyeler
     {
         $q = mb_substr(trim(is_string($_GET['q'] ?? null) ? $_GET['q'] : ''), 0, 100);
         $durum = Panel::suz('durum', ['pro', 'ucretsiz', 'askida', 'dogrulanmamis']);
-        $l = new Liste('/uyeler', ['q' => $q, 'durum' => $durum]);
+        // Üyelik tarihi süzgeci; seçilmezse bütün üyeler
+        $d = Donem::secili();
+        $l = new Liste('/uyeler', ['q' => $q, 'durum' => $durum] + ($d?->parametre() ?? []));
+        if ($d !== null) {
+            $l->kosul('u.olusturma >= ? AND u.olusturma < ?', $d->anlar());
+        }
         if ($q !== '') {
             $l->kosul('u.eposta LIKE ?', ['%' . addcslashes($q, '%_\\') . '%']);
         }
@@ -35,11 +41,12 @@ final class Uyeler
             ]);
         }
         $h = '<form class="suzgec" method="get" action="' . Panel::KOK . '/uyeler">' . Form::metin('E-posta', 'q', $q, 'placeholder="Adresin bir bölümü"', '', 'search')
-            . Form::secim('Durum', 'durum', ['' => 'Hepsi', 'pro' => 'Pro', 'ucretsiz' => 'Ücretsiz', 'askida' => 'Askıda', 'dogrulanmamis' => 'E-postası doğrulanmamış'], $durum) . '<button class="dugme" type="submit">Süz</button></form>'
+            . Form::secim('Durum', 'durum', ['' => 'Hepsi', 'pro' => 'Pro', 'ucretsiz' => 'Ücretsiz', 'askida' => 'Askıda', 'dogrulanmamis' => 'E-postası doğrulanmamış'], $durum)
+            . Form::metin('Üyelik başlangıcı', 'bas', $d?->bas ?? '', '', '', 'date') . Form::metin('Üyelik bitişi', 'son', $d?->son ?? '', '', '', 'date') . '<button class="dugme" type="submit">Süz</button></form>'
             . $l->html($sec, 'uyeler u', '', 'u.id DESC', ['E-posta', 'Plan', 'Üyelik tarihi', '#Bağlı cihaz', 'Son görülme'], static fn (array $r): array => [
                 '<a href="' . Panel::KOK . '/uyeler/' . (int) $r['id'] . '">' . Gorunum::e($r['eposta']) . '</a>' . ($r['askida'] ? ' ' . Gorunum::rozet('Askıda', 'kotu') : '') . ($r['dogrulandi'] === null ? ' ' . Gorunum::rozet('Doğrulanmadı', 'orta') : ''),
                 self::plan($r), Zaman::goster($r['olusturma']), Gorunum::n($r['cihaz']), Zaman::goster($r['gorulme']),
-            ], $q !== '' || $durum !== '' ? 'Bu süzgece uyan üye yok.' : 'Henüz üye yok. Ebeveynler uygulamanın ebeveyn bölümünden hesap açınca burada görünür.');
+            ], $q !== '' || $durum !== '' || $d !== null ? 'Bu süzgece uyan üye yok.' : 'Henüz üye yok. Ebeveynler uygulamanın ebeveyn bölümünden hesap açınca burada görünür.');
         Gorunum::sayfa('uyeler', 'Üyeler', $h);
     }
 

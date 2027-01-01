@@ -2,7 +2,7 @@
 
 Hazırlayan: Mehmet BALKAY
 
-Site `https://maths.balkay.net` adresinde çalışır. Hestia kullanıcısı `balkay` varsayılmıştır; başkaysa komutlarda değiştirin. SSH komutlarının hepsi root ile çalıştırılır. Gereken: PHP 8.1 veya üstü (nginx + PHP-FPM), MySQL 8 ya da MariaDB 10.6+.
+Site `https://maths.balkay.net` adresinde çalışır. Hestia kullanıcısı `balkay` varsayılmıştır; başkaysa komutlarda değiştirin. SSH komutlarının hepsi root ile çalıştırılır. Gereken: PHP 8.1 veya üstü (nginx + PHP-FPM ya da nginx + Apache), MySQL 8 ya da MariaDB 10.6+.
 
 ## 1. Alan adı ve veritabanı
 
@@ -26,7 +26,33 @@ v-add-web-domain-ssl-force balkay maths.balkay.net
 
 Hestia panelinde **Databases > Add Database** ile veritabanı açın (ör. `maths`). Ad ve kullanıcı `balkay_maths` olur; şifreyi not edin, sihirbaz soracak.
 
-Şifre sıfırlama e-postaları için **Mail** bölümünde bir posta hesabı açın (ör. `bilgi@maths.balkay.net`).
+Şifre sıfırlama e-postaları için **Mail** bölümünde `maths.balkay.net` alan adını ve bir posta hesabı açın (ör. `bilgi@maths.balkay.net`).
+
+Postanın gidebilmesi için DNS'e şu kayıtlar eklenir. DNS Cloudflare'deyse `mail` kaydı **DNS only** (gri bulut) olmalıdır: Cloudflare posta kapılarını geçirmez. `SUNUCU_IP` yerine sunucunun gerçek adresini yazın.
+
+| Tür | Ad | Değer |
+|---|---|---|
+| A | `mail.maths` | `SUNUCU_IP` (gri bulut) |
+| MX | `maths` | `mail.maths.balkay.net`, öncelik 10 |
+| TXT | `maths` | `v=spf1 a mx ip4:SUNUCU_IP -all` |
+| TXT | `mail._domainkey.maths` | DKIM: aşağıdaki komutun gösterdiği `p=` değeri |
+| TXT | `_dmarc.maths` | `v=DMARC1; p=quarantine` |
+
+```bash
+v-list-mail-domain-dkim-dns balkay maths.balkay.net
+```
+
+Posta sunucusunun sertifikası (`mail` kaydı yayıldıktan sonra; sonundaki `yes` posta sertifikası içindir):
+
+```bash
+v-add-letsencrypt-domain balkay maths.balkay.net '' yes
+```
+
+Sertifika alınamıyorsa sihirbazda SMTP sunucusu olarak bu komutun yazdığı sunucu adını kullanın; Hestia'nın sertifikası o ad içindir:
+
+```bash
+hostname -f
+```
 
 ## 2. GitHub erişim anahtarı
 
@@ -59,17 +85,11 @@ bash /root/matematik-guncelle.sh --kur
 
 ## 4. nginx ek dosyası
 
-Kod ve ayar klasörlerini web'e kapatır, adresleri `index.php`'ye yönlendirir:
-
 ```bash
-cp /home/balkay/web/maths.balkay.net/public_html/deploy/hestia-nginx.conf /home/balkay/conf/web/maths.balkay.net/nginx.ssl.conf_matematik
+matematik-guncelle --nginx
 ```
 
-```bash
-nginx -t && systemctl reload nginx
-```
-
-Sunucuda nginx'in arkasında Apache çalışıyorsa bu adımı atlayın; aynı işi `.htaccess` yapar.
+Komut sunucunun düzenine bakar. nginx + PHP-FPM ise kod ve ayar klasörlerini web'e kapatan, adresleri `index.php`'ye yönlendiren dosyayı kurar, siteyi dener, site yanıt vermezse geri alır. nginx'in arkasında Apache varsa (Hestia'nın varsayılanı) dosya gerekmez: aynı işi `.htaccess` yapar, komut bunu söyler ve daha önce elle kurulmuş dosyayı kaldırır. Dosyayı elle kopyalamayın; Apache'li sunucuda bütün adresleri ana sayfaya çevirir.
 
 ## 5. Kurulum sihirbazı
 
@@ -82,7 +102,7 @@ matematik-guncelle --kurulum
 Tarayıcıda `https://maths.balkay.net/setup.php` adresini açın, anahtarı girin ve adımları izleyin: sunucu denetimi, veritabanı, tablolar, site bilgileri, ilk yönetici, güvenlik denetimi. Bitince sihirbaz kilitlenir ve adresi 404 verir.
 
 - **Veri sorumlusu** alanlarına yazdıklarınız gizlilik ve destek sayfalarında herkese görünür.
-- **SMTP**: 1. adımdaki posta hesabı; sunucu `mail.maths.balkay.net` ya da Hestia'nın gösterdiği ad, kapı 587, STARTTLS. "Deneme e-postası gönder" kutusunu işaretleyin.
+- **SMTP**: 1. adımdaki posta hesabı; sunucu `mail.maths.balkay.net` ya da 1. adımdaki `hostname -f` çıktısı, kapı 587, STARTTLS. "Deneme e-postası gönder" kutusunu işaretleyin.
 - **İki aşamalı doğrulama** önerilir.
 
 ## 6. Zamanlanmış görev
@@ -121,7 +141,7 @@ GitHub anahtarının süresi dolunca yenisini gir:
 matematik-guncelle --anahtar
 ```
 
-Panele girilemiyorsa yeni şifre (iki aşamalı doğrulamayı ve IP kısıtını da kaldırır):
+Panele girilemiyorsa yeni şifre (iki aşamalı doğrulamayı, IP kısıtını ve deneme sınırını da kaldırır):
 
 ```bash
 matematik-guncelle --yonetici KULLANICI

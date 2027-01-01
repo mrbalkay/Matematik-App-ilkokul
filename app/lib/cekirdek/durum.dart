@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../karakterler/karakter.dart';
+import 'derleme.dart';
 import 'mufredat.dart';
 import 'sorular.dart';
 
@@ -139,7 +140,7 @@ class Durum extends ChangeNotifier {
   int sureSiniri = 0;
   bool sesAcik = true;
 
-  /// Yalnızca demo: ebeveyn bütün adaları açabilir. Yayından önce kaldırılacak.
+  /// Yalnızca deneme sürümünde: ebeveyn bütün adaları açabilir. Mağaza sürümünde yoktur ([Derleme.magaza]).
   bool demoAcik = false;
 
   /// Ebeveyn hesabından gelen Pro. Bitiş tarihine kadar internetsiz de geçerlidir; null süresizdir.
@@ -158,7 +159,8 @@ class Durum extends ChangeNotifier {
       _secili = j['secili'] as String?;
       sureSiniri = j['sureSiniri'] as int? ?? 0;
       sesAcik = j['sesAcik'] as bool? ?? true;
-      demoAcik = j['demoAcik'] as bool? ?? false;
+      // Deneme sürümünden mağaza sürümüne geçen telefonda da kapalıdır
+      demoAcik = !Derleme.magaza && (j['demoAcik'] as bool? ?? false);
       _pro = j['pro'] as bool? ?? false;
       proBitis = DateTime.tryParse(j['proBitis'] as String? ?? '');
     } catch (e) {

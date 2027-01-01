@@ -9,6 +9,9 @@ use Matematik\Cekirdek\Zaman;
 /** Hesap ve kullanım kaydı silme, saklama süresi temizliği. Geriye yalnızca kimseye bağlanamayan günlük toplamlar kalır. */
 final class Silme
 {
+    /** Başarısız yönetim girişi denemeleri bu kadar gün durur (gizlilik metninde yazar) */
+    public const DENEME_GUN = 30;
+
     /** Üyeyi, yedeğini, oturumlarını, kurulum bağlarını ve bağlı kurulumların kullanım kayıtlarını siler */
     public static function uye(int $id): void
     {
@@ -49,6 +52,7 @@ final class Silme
             'ziyaretler' => self::parcaParca('DELETE FROM ziyaretler WHERE gun < ?', [$sinir]),
             'kurulumlar' => self::parcaParca('DELETE FROM kurulumlar WHERE son < ?', [$an]),
             'islem_gunlugu' => self::parcaParca('DELETE FROM islem_gunlugu WHERE zaman < ?', [$an]),
+            'giris_denemeleri' => self::parcaParca("DELETE FROM islem_gunlugu WHERE islem = 'giris.basarisiz' AND zaman < ?", [Zaman::utc(-self::DENEME_GUN * 86400)]),
             'ziyaret_tuzlari' => self::parcaParca('DELETE FROM ziyaret_tuzlari WHERE gun < ?', [Zaman::gun()]),
             'uye_oturumlari' => self::parcaParca('DELETE FROM uye_oturumlari WHERE bitis < UTC_TIMESTAMP()'),
             'yonetici_oturumlari' => self::parcaParca('DELETE FROM yonetici_oturumlari WHERE bitis < UTC_TIMESTAMP()'),

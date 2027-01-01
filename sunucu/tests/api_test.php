@@ -38,6 +38,9 @@ esit(10, api('POST', '/olay', ['olaylar' => $o], $k['jeton'])['json']['kabul'], 
 esit(10, (int) Vt::deger('SELECT COUNT(*) FROM olaylar'), 'tekrar iki kez yazılmaz');
 $s = Vt::satir('SELECT SUM(acilis) a, SUM(oyun) o, SUM(oyun_uyesiz) u, SUM(oyun_saniye) s, SUM(yeni_kurulum) y FROM gunluk');
 esit(['1', '2', '2', '125', '2'], array_map('strval', array_values($s)), 'günlük toplam tekrar saymaz');
+foreach (['Ayse' => 400, 'Ayse 7' => 400, '' => 400, '14' => 200, '0' => 200, 'iOS 18' => 200, 'Android 14' => 200, 'web' => 200] as $isletim => $durum) {
+    esit($durum, api('POST', '/kurulum', ['kurulum' => uuid(), 'isletim' => (string) $isletim] + $g)['durum'], "isletim '$isletim'");
+}
 // Kötü öğe yalnızca kendisi düşer
 $y = api('POST', '/olay', ['olaylar' => [
     olay('acilis', ['kaynak' => 'simge']), olay('acilis', ['kaynak' => 'simge'], 31 * 86400), olay('uydurma'), olay('oyun_basladi', ['ada' => '2-toplama', 'sinif' => 1, 'tur' => 'balon']), ['no' => 'x'],
@@ -52,6 +55,10 @@ $gizli = olay('profil_eklendi', ['sinif' => 2, 'karakter' => 'kopek', 'takma_ad'
 api('POST', '/olay', ['olaylar' => [$gizli]], $k['jeton']);
 esit(0, (int) Vt::deger("SELECT COUNT(*) FROM olaylar WHERE CONCAT_WS('|', deger, ada) LIKE '%Gizli%'"), 'fazla alanlar yazılmaz');
 esit([], Vt::hepsi("SELECT table_name FROM information_schema.columns WHERE table_schema = DATABASE() AND column_name = 'ip' AND table_name <> 'islem_gunlugu'"), 'yönetici günlüğü dışında IP sütunu yok');
+
+// Listede olmayan kalıp kodu saklanmaz, kalıcı sayaç şişmez
+api('POST', '/olay', ['olaylar' => [olay('bildirim_acildi', ['kalip' => 'elif_naz']), olay('bildirim_acildi', ['kalip' => 'a1b2c3']), olay('bildirim_acildi', ['kalip' => 'bulmaca_balik'])]], $k['jeton']);
+esit([['bulmaca_balik', 1], ['diger', 3]], array_map(static fn (array $r): array => [$r['deger'], (int) $r['sayi']], Vt::hepsi("SELECT deger, sayi FROM gunluk_sayac WHERE tur = 'bildirim' ORDER BY deger")), 'bilinmeyen kalıp "diger" sayılır');
 
 // Ayar ve ETag
 $y = api('GET', '/ayar');
@@ -89,6 +96,15 @@ api('POST', '/olay', ['olaylar' => [$once, $sonra]], $k['jeton'], $uye);
 $d = static fn (array $o): array => Vt::satir('SELECT uye, uye_id IS NOT NULL bagli FROM olaylar WHERE no = ?', [hex2bin(str_replace('-', '', $o['no']))]);
 esit(['uye' => 0, 'bagli' => 0], array_map('intval', $d($once)), 'üyelikten önceki oyun üyesiz');
 esit(['uye' => 1, 'bagli' => 1], array_map('intval', $d($sonra)), 'üyelikten sonraki oyun üyeli');
+// İnternetsiz çıkış: sunucudaki bağ açık, uygulama X-Uye göndermiyor
+$cikti = olay('oyun_bitti', $oyun, 50);
+api('POST', '/olay', ['olaylar' => [$cikti]], $k['jeton']);
+esit(['uye' => 0, 'bagli' => 0], array_map('intval', $d($cikti)), 'X-Uye olmadan gelen oyun açık bağa rağmen üyesiz');
+esit(200, api('POST', '/uye/cikis', ['gecen' => 60], $uye)['durum'], 'bir dakika önce yapılmış çıkış');
+esit([null, 60], [Vt::deger('SELECT uye_id FROM kurulumlar WHERE id = (SELECT MAX(kurulum_id) FROM kurulum_uye)'), (int) round((int) Vt::deger('SELECT TIMESTAMPDIFF(SECOND, MAX(bitis), UTC_TIMESTAMP()) FROM kurulum_uye') / 10) * 10], 'üyelik çıkış anında biter');
+$gec = [olay('oyun_bitti', $oyun, 100), olay('oyun_bitti', $oyun, 30)];
+api('POST', '/olay', ['olaylar' => $gec], $k['jeton']);
+esit([1, 0], array_map(static fn (array $o): int => (int) $d($o)['uye'], $gec), 'sonradan gönderilen: çıkıştan önceki üyeli, sonraki üyesiz');
 esit(200, api('POST', '/uye/cikis', new stdClass(), $uye)['durum'], 'çıkış');
 esit(401, api('GET', '/uye', null, $uye)['durum'], 'çıkıştan sonra jeton geçmez');
 $cikinca = olay('oyun_bitti', $oyun, -1);

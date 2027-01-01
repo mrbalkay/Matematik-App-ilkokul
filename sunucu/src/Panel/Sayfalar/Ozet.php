@@ -21,19 +21,21 @@ final class Ozet
         $s = self::toplam($d->bas, $d->son);
         $o = self::toplam(...$d->onceki());
         $n = [Gorunum::class, 'n'];
-        $q = '?' . http_build_query($d->parametre());
+        // Bağlantı, kutudaki sayının kayıtlarını listeler: gereken ek süzgeç son öğededir
         $kutular = [
             ['Uygulama açılışı', 'acilis', '/acilislar', $n, $s['acilis_uye'] > 0 ? Gorunum::n($s['acilis_uye']) . ' tanesi üye girişiyle' : ''],
             ['Oynanan oyun', 'oyun', '/oyunlar', $n, ''],
-            ['Üye olmadan oynanan', 'oyun_uyesiz', '/oyunlar', $n, 'Oyunların ' . Gorunum::yuzde($s['oyun_uyesiz'], $s['oyun'])],
+            ['Üye olmadan oynanan', 'oyun_uyesiz', '/oyunlar', $n, 'Oyunların ' . Gorunum::yuzde($s['oyun_uyesiz'], $s['oyun']), ['uye' => '0']],
             ['Oyun süresi', 'oyun_saniye', '/oyunlar', [Gorunum::class, 'sure'], $s['oyun'] > 0 ? 'Oyun başına ' . Gorunum::sure($s['oyun_saniye'] / $s['oyun']) : ''],
             ['Aktif kurulum', 'aktif', '/kurulumlar', $n, 'Uygulamayı en az bir kez kullanan'],
-            ['Yeni kurulum', 'yeni_kurulum', '/kurulumlar', $n, ''],
+            ['Yeni kurulum', 'yeni_kurulum', '/kurulumlar', $n, '', ['olcut' => 'ilk']],
             ['Yeni üye', 'yeni_uye', '/uyeler', $n, 'Toplam ' . Gorunum::n(Vt::deger('SELECT COUNT(*) FROM uyeler'))],
             ['Web ziyareti', 'ziyaret', '/ziyaretler', $n, Gorunum::n($s['ziyaret_tekil']) . ' tekil ziyaretçi'],
         ];
         $h = '<ul class="olcumler">';
-        foreach ($kutular as [$ad, $k, $adres, $bicim, $not]) {
+        foreach ($kutular as $kutu) {
+            [$ad, $k, $adres, $bicim, $not] = $kutu;
+            $q = '?' . http_build_query($d->parametre() + ($kutu[5] ?? []));
             // Bugün henüz bitmedi: yüzde yanıltır, dünün toplamı olduğu gibi yazılır
             $degisim = $d->hazir === 1 ? '<span class="degisim">Dün: ' . $bicim($o[$k]) . '</span>' : Grafik::degisim($s[$k], $o[$k], $bicim);
             $h .= '<li><a href="' . Panel::KOK . $adres . Gorunum::e($q) . '"><span class="ad">' . $ad . '</span><strong data-k="' . $k . '">' . $bicim($s[$k]) . '</strong>' . $degisim . '<span class="not">' . $not . '</span></a></li>';

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -150,6 +151,68 @@ void main() {
       expect(d.kullanim.kurulum, isNot(no));
     });
 
+    test('internetsiz kapatınca silme isteği saklanır, yeniden açılışta da sürer', () async {
+      final d = await Duzenek.kur();
+      d.kullanim.yaz('oturum', {'saniye': 1});
+      await d.kullanim.gonder();
+      d.sunucu.cevrimdisi = true;
+      d.kullanim.acikAyarla(false);
+      await pumpEventQueue();
+      expect(d.kullanim.silmeBekliyor, isTrue);
+      d.yeniden();
+      expect((d.kullanim.acik, d.kullanim.silmeBekliyor), (false, true));
+      d.sunucu.cevrimdisi = false;
+      await d.yasam.baslat();
+      await pumpEventQueue();
+      expect(d.sunucu.kurulumlar, isEmpty);
+      expect(d.kullanim.silmeBekliyor, isFalse);
+      expect(d.sunucu.yol('/kurulum').where((i) => i.method == 'POST').length, 1, reason: 'kapalıyken yeni kurulum açılmaz');
+      d.yeniden();
+      expect(d.kullanim.silmeBekliyor, isFalse);
+      // Sunucuda zaten yoksa bekleyen istek kalmaz
+      d.kullanim.acikAyarla(true);
+      await d.kullanim.gonder();
+      d.sunucu.zorla.add(SahteSunucu.hata(401, 'kurulum_gecersiz', 'x'));
+      d.kullanim.acikAyarla(false);
+      await pumpEventQueue();
+      expect(d.kullanim.silmeBekliyor, isFalse);
+    });
+
+    test('gönderim sürerken kapatılırsa kurulum yeniden açılmaz', () async {
+      final d = await Duzenek.kur();
+      d.kullanim.yaz('oturum', {'saniye': 1});
+      await d.kullanim.gonder();
+      final kapi = Completer<void>();
+      // Silme olaydan önce işlenir: olayın yanıtı 401
+      d.sunucu.zorla.add(SahteSunucu.hata(401, 'kurulum_gecersiz', 'x'));
+      d.sunucu.beklet = (i) => i.url.path.endsWith('/olay') ? kapi.future : null;
+      d.kullanim.yaz('oturum', {'saniye': 2});
+      final f = d.kullanim.gonder();
+      await pumpEventQueue();
+      d.kullanim.acikAyarla(false);
+      kapi.complete();
+      await f;
+      await pumpEventQueue();
+      expect(d.sunucu.kurulumlar, isEmpty);
+      expect(d.kullanim.kurulum, isNull);
+      expect(d.sunucu.yol('/kurulum').where((i) => i.method == 'POST').length, 1);
+    });
+
+    test('kurulum açılırken kapatılırsa açılan kurulum da silinir', () async {
+      final d = await Duzenek.kur();
+      final kapi = Completer<void>();
+      d.sunucu.beklet = (i) => i.method == 'POST' && i.url.path.endsWith('/kurulum') ? kapi.future : null;
+      d.kullanim.yaz('oturum', {'saniye': 1});
+      final f = d.kullanim.gonder();
+      await pumpEventQueue();
+      d.kullanim.acikAyarla(false);
+      kapi.complete();
+      await f;
+      await pumpEventQueue();
+      expect(d.sunucu.kurulumlar, isEmpty);
+      expect((d.kullanim.kurulum, d.kullanim.silmeBekliyor), (null, false));
+    });
+
     test('üyelik olay anındaki durumla ayrılır; çıkıştan sonra başka hesaba yazılmaz', () async {
       final d = await Duzenek.kur();
       d.kullanim.yaz('oturum', {'saniye': 1});
@@ -218,7 +281,58 @@ void main() {
       d.sunucu.cevrimdisi = true;
       await d.hesap.cikisYap();
       expect(d.hesap.acik, isFalse);
+      expect(d.kasa.veri, isNot(contains('uye_oturumu')));
+      for (final k in d.kayit.getKeys()) {
+        expect('${d.kayit.get(k)}', isNot(contains('uye-jetonu')), reason: 'bekleyen çıkışın jetonu da düz kayda yazılmaz');
+      }
+      // Bağlantı gelince sunucudaki oturum da çıkış anına göre kapanır
+      await d.hesap.bekleyenCikislar();
+      expect(d.kasa.veri, contains('bekleyen_cikis'));
+      d.yeniden();
+      d.sunucu.cevrimdisi = false;
+      d.an = d.an.add(const Duration(minutes: 5));
+      await d.hesap.bekleyenCikislar();
+      expect(d.sunucu.oturumlar, isEmpty);
+      expect(jsonDecode(d.sunucu.yol('/uye/cikis').last.body), {'gecen': 300});
       expect(d.kasa.veri, isEmpty);
+    });
+
+    test('kasadaki oturum kaybolduysa Pro kapanır ve ebeveyne söylenir', () async {
+      for (final bozuk in [false, true]) {
+        final d = await Duzenek.kur();
+        await d.hesap.yukle();
+        await d.hesap.kayitOl('veli@example.com', 'gizli-sifre');
+        await d.hesap.kodGir('MMAB-2345');
+        bozuk ? d.kasa.veri['uye_oturumu'] = '{bozuk' : d.kasa.veri.clear();
+        d.yeniden();
+        expect(d.durum.proEtkin, isTrue);
+        await d.hesap.yukle();
+        expect((d.hesap.acik, d.hesap.oturumDustu, d.durum.proEtkin), (false, true, false));
+        expect(d.kasa.veri, isEmpty);
+      }
+    });
+
+    test('kasa o an okunamıyorsa Pro kalır, sonraki açılışta oturum döner', () async {
+      final d = await Duzenek.kur();
+      await d.hesap.yukle();
+      await d.hesap.kayitOl('veli@example.com', 'gizli-sifre');
+      await d.hesap.kodGir('MMAB-2345');
+      d.kasa.bozuk = true;
+      d.yeniden();
+      await d.hesap.yukle();
+      expect((d.hesap.acik, d.hesap.oturumDustu, d.durum.proEtkin), (false, false, true));
+      d.kasa.bozuk = false;
+      d.yeniden();
+      await d.hesap.yukle();
+      expect((d.hesap.acik, d.durum.proEtkin), (true, true));
+    });
+
+    test('hesapsız açılışta oturum düştü denmez', () async {
+      final d = await Duzenek.kur();
+      await d.hesap.yukle();
+      d.yeniden();
+      await d.hesap.yukle();
+      expect(d.hesap.oturumDustu, isFalse);
     });
 
     test('yeni kurulumda anahtar zincirinde kalan eski oturum silinir', () async {
@@ -324,6 +438,36 @@ void main() {
       expect(y.durum.profil?.adalar, {'2-oruntu': 3});
       expect(y.hesap.cakisma, isNull);
       expect(await y.hesap.yedekle(), isTrue, reason: 'sürüm sırası sürer');
+    });
+
+    test('yanıtı kaybolan yedek kendisiyle çakışmaz', () async {
+      final d = await uyeli();
+      await d.hesap.yedekle();
+      d.durum.sureEkle(30);
+      d.sunucu.yanitKaybi = (i) => i.method == 'PUT';
+      await d.hesap.kendiligindenYedekle();
+      expect(d.sunucu.yedekler['veli@example.com']!.$1, 2, reason: 'sunucu aldı, yanıt gelmedi');
+      d.sunucu.yanitKaybi = null;
+      // Uygulama kapanıp açılır, oyun sürer
+      d.yeniden();
+      await d.hesap.yukle();
+      d.durum.sureEkle(30);
+      await d.hesap.kendiligindenYedekle();
+      expect(d.hesap.cakisma, isNull);
+      expect(d.sunucu.yedekler['veli@example.com']!.$1, 3);
+      d.durum.sureEkle(30);
+      expect(await d.hesap.yedekle(), isTrue);
+    });
+
+    test('üst üste binen iki yedekleme çakışmaz', () async {
+      final d = await uyeli();
+      await d.hesap.yedekle();
+      d.durum.sureEkle(30);
+      final ilk = d.hesap.kendiligindenYedekle();
+      d.durum.sureEkle(30);
+      await Future.wait([ilk, d.hesap.kendiligindenYedekle(), d.hesap.yedekle()]);
+      expect(d.hesap.cakisma, isNull);
+      expect(jsonEncode(d.sunucu.yedekler['veli@example.com']!.$2), jsonEncode(d.durum.disaAktar()));
     });
 
     test('çakışmada üstüne yazılmaz; ebeveyn seçer', () async {

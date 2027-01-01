@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../cekirdek/bildirimler.dart';
+import '../cekirdek/derleme.dart';
 import '../cekirdek/durum.dart';
 import '../cekirdek/hesap.dart';
 import '../cekirdek/kullanim.dart';
@@ -25,12 +26,22 @@ import 'ebeveyn_parcalar.dart';
 class EbeveynEkrani extends StatefulWidget {
   const EbeveynEkrani({super.key});
 
+  static _EbeveynEkraniState? _kilitli;
+
+  /// Yeniden kilitlenmiş bölümde geri tuşu kapıdan vazgeçmektir; kapının altındaki formu kapatmaz
+  static bool geriTusu() {
+    final k = _kilitli;
+    k?._vazgec();
+    return k != null;
+  }
+
   @override
   State<EbeveynEkrani> createState() => _EbeveynEkraniState();
 }
 
 class _EbeveynEkraniState extends State<EbeveynEkrani> with WidgetsBindingObserver {
   bool _acik = false;
+  OverlayEntry? _ustKapi;
 
   @override
   void initState() {
@@ -41,16 +52,38 @@ class _EbeveynEkraniState extends State<EbeveynEkrani> with WidgetsBindingObserv
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _ustKapiKaldir();
     super.dispose();
   }
 
-  /// Telefon açık bırakılıp çocuğa verilirse ayarlar yeniden kilitlenir
+  /// Telefon açık bırakılıp çocuğa verilirse ayarlar yeniden kilitlenir. Kapı açık ekranların üstüne gelir, onları
+  /// kapatmaz: gizlilik metnine bakıp dönen ebeveynin doldurduğu form durur. Kapı ayrı bir sayfa değildir, çünkü
+  /// yanıtı beklenen form kendini kapatırken en üstteki sayfayı kapatır.
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
-    if (s != AppLifecycleState.paused || !_acik || !mounted) return;
-    final rota = ModalRoute.of(context);
-    Navigator.of(context).popUntil((r) => r == rota || r.isFirst);
+    if (s != AppLifecycleState.paused || !_acik || _ustKapi != null || !mounted) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    EbeveynEkrani._kilitli = this;
+    Navigator.of(context).overlay!.insert(_ustKapi = OverlayEntry(
+      opaque: true,
+      builder: (_) => EbeveynKapisi(onGecti: _ustKapiKaldir, onVazgec: _vazgec),
+    ));
+  }
+
+  void _ustKapiKaldir() {
+    _ustKapi
+      ?..remove()
+      ..dispose();
+    _ustKapi = null;
+    if (EbeveynEkrani._kilitli == this) EbeveynEkrani._kilitli = null;
+  }
+
+  void _vazgec() {
+    final n = Navigator.of(context), rota = ModalRoute.of(context);
     setState(() => _acik = false);
+    n.popUntil((r) => r == rota || r.isFirst);
+    _ustKapiKaldir();
+    unawaited(n.maybePop());
   }
 
   @override
@@ -213,26 +246,28 @@ class _PanelState extends State<_Panel> with SingleTickerProviderStateMixin {
               ],
             ),
           ),
-          EbeveynKart(
-            renk: const Color(0xFFE9E5FB),
-            child: AnahtarSatiri(
-              key: const ValueKey('demo'),
-              baslik: 'Demo: tüm adaları aç',
-              aciklama: 'Yalnızca deneme içindir. Yayından önce kaldırılır.',
-              simge: d.demoAcik ? Icons.lock_open_rounded : Icons.lock_rounded,
-              zemin: Colors.white,
-              acik: d.demoAcik,
-              onDegis: (v) {
-                d.demoAyarla(v);
-                _sevindir();
-              },
+          if (!Derleme.magaza)
+            EbeveynKart(
+              renk: const Color(0xFFE9E5FB),
+              child: AnahtarSatiri(
+                key: const ValueKey('demo'),
+                baslik: 'Demo: tüm adaları aç',
+                aciklama: 'Yalnızca deneme sürümünde bulunur.',
+                simge: d.demoAcik ? Icons.lock_open_rounded : Icons.lock_rounded,
+                zemin: Colors.white,
+                acik: d.demoAcik,
+                onDegis: (v) {
+                  d.demoAyarla(v);
+                  _sevindir();
+                },
+              ),
             ),
-          ),
           if (cift) _GizlilikKarti(kullanim),
         ],
         [
           if (h != null) HesapKarti(h),
-          _ProKarti(d),
+          // Mağaza sürümünde satışı olmayan bir ürün tanıtılmaz
+          if (!Derleme.magaza || d.proEtkin) _ProKarti(d),
           if (!cift) _GizlilikKarti(kullanim),
           if (p != null)
             EbeveynKart(
@@ -522,9 +557,11 @@ class _GizlilikKarti extends StatelessWidget {
               Text(
                 k.acik
                     ? 'Uygulamayı geliştirmek için açılışlar, oynanan oyunlar ve sonuçları rastgele bir kurulum numarasıyla sunucumuza gider. Takma ad gönderilmez. Hesabınız varsa bu kayıtlar hesabınıza bağlanır. Kapatınca kayıtların sunucudan da silinmesi istenir.'
-                    : 'Hiçbir kullanım kaydı tutulmaz. Hesap açmadıysanız uygulama sunucumuza bağlanmaz.',
+                    : 'Hiçbir kullanım kaydı tutulmaz. ${k.silmeBekliyor ? '' : 'Hesap açmadıysanız uygulama sunucumuza bağlanmaz.'}',
                 style: yazi(15, kalinlik: FontWeight.w600, renk: solukMurekkep, satir: 1.32),
               ),
+              if (k.silmeBekliyor)
+                const BilgiKutusu(key: ValueKey('silme_bekliyor'), baslik: 'Silme isteği bekliyor', metin: 'Sunucudaki eski kayıtlar henüz silinemedi. İnternet bağlantısı olunca kendiliğinden yeniden denenir.'),
               const SizedBox(height: 12),
               SatirDugmesi(key: const ValueKey('gizlilik_metni'), simge: Icons.open_in_new_rounded, metin: 'Gizlilik metni', onTap: () => unawaited(gizlilikAc(context))),
             ],

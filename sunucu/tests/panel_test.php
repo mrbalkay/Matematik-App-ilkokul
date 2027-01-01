@@ -38,6 +38,25 @@ foreach ([1, 7, 30, 90] as $g) {
         icerir("data-k=\"$a\">$b<", $y, "özet $g gün: $a");
     }
 }
+// Kutuya tıklayınca açılan listede kutudaki sayı kadar kayıt var
+foreach ([7, 30] as $g) {
+    $y = $t->git("/mathx?g=$g")['govde'];
+    foreach (['acilis', 'oyun', 'oyun_uyesiz', 'yeni_kurulum', 'yeni_uye'] as $a) {
+        dogru(preg_match('/<a href="([^"]+)"><span class="ad">[^<]+<\/span><strong data-k="' . $a . '">(\d+)</', $y, $m) === 1, "$a kutusu bağlantılı");
+        icerir($m[2] . ' kayıt', $t->git(html_entity_decode($m[1]))['govde'], "$g gün: $a kutusu ile listesi aynı");
+    }
+}
+// Eski kurulum ve üye, yeni sayılan listelerde görünmez
+Vt::calistir('UPDATE kurulumlar SET ilk = ?', [Zaman::utc(-20 * 86400)]);
+Vt::calistir('UPDATE uyeler SET olusturma = ?', [Zaman::utc(-20 * 86400)]);
+foreach (['yeni_kurulum', 'yeni_uye'] as $a) {
+    preg_match('/<a href="([^"]+)"><span class="ad">[^<]+<\/span><strong data-k="' . $a . '">/', $t->git('/mathx?g=7')['govde'], $m);
+    dogru(!str_contains($t->git(html_entity_decode($m[1]))['govde'], 'kayıt</p>'), "$a listesi ilk tarihe göre süzülür");
+}
+icerir('1 kayıt', $t->git('/mathx/uyeler')['govde'], 'dönem seçilmeyince bütün üyeler');
+icerir('1 kayıt', $t->git('/mathx/uyeler?q=&durum=&bas=&son=')['govde'], 'boş tarihler süzmez');
+Vt::calistir('UPDATE kurulumlar SET ilk = UTC_TIMESTAMP()');
+Vt::calistir('UPDATE uyeler SET olusturma = UTC_TIMESTAMP()');
 $y = $t->git('/mathx/acilislar')['govde'];
 foreach ([$kod, '1.2.3', 'Bildirim', 'Üyesiz', 'iOS'] as $m) {
     icerir($m, $y, "açılışlar: $m");
@@ -148,13 +167,16 @@ foreach (['acilislar', 'kurulumlar', 'uyeler', 'ziyaretler', 'gunluk'] as $s) {
     icerir('text/csv', $t->git("/mathx/$s?bicim=csv")['baslik']['content-type'], "$s CSV");
 }
 
+icerir('text/csv', $t->git('/mathx/uyeler?q=' . urlencode($e) . '&durum=pro&bicim=csv')['baslik']['content-type'], 'aranan üyelerin CSV dosyası');
+esit('durum=pro&arama=var', Vt::deger("SELECT ayrinti FROM islem_gunlugu WHERE islem = 'csv' ORDER BY id DESC LIMIT 1"), 'aranan adres günlüğe yazılmaz');
+
 // Silme
 Vt::calistir("UPDATE uyeler SET eposta = '=1+1@ornek.test'");
 icerir("'=1+1@ornek.test", $t->git('/mathx/uyeler?bicim=csv')['govde'], 'CSV formülü etkisiz');
 Vt::calistir('UPDATE uyeler SET eposta = ?', [$e]);
 esit(400, $git("/uyeler/$id/sil", ['eposta' => 'baska@ornek.test'])['durum'], 'silme onayı e-posta ister');
 esit(303, $git("/uyeler/$id/sil", ['eposta' => $e])['durum'], 'üye silindi');
-esit([0, 0, 0], [(int) Vt::deger('SELECT COUNT(*) FROM uyeler'), (int) Vt::deger('SELECT COUNT(*) FROM olaylar'), (int) Vt::deger('SELECT COUNT(*) FROM islem_gunlugu WHERE hedef LIKE ?', ['%anne%'])], 'üye, olayları ve günlükteki adresi gitti');
+esit([0, 0, 0], [(int) Vt::deger('SELECT COUNT(*) FROM uyeler'), (int) Vt::deger('SELECT COUNT(*) FROM olaylar'), (int) Vt::deger("SELECT COUNT(*) FROM islem_gunlugu WHERE CONCAT_WS(' ', hedef, ayrinti) LIKE ?", ['%anne%'])], 'üye, olayları ve günlükteki adresi gitti');
 $t->git("/mathx/kurulumlar/$kid");
 $t->yolla("/mathx/kurulumlar/$kid/sil", []);
 esit(0, (int) Vt::deger('SELECT COUNT(*) FROM kurulumlar'), 'kurulum silindi');

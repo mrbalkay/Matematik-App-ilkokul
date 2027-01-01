@@ -72,7 +72,9 @@ class Yasam {
   void _acilisYaz(bool bildirimden) => Kullanim.olay('acilis', {'kaynak': bildirimden ? 'bildirim' : 'simge'});
 
   Future<void> _ag() async {
-    unawaited(kullanim.gonder());
+    unawaited(kullanim.silmeleriGonder());
+    // Önce çıkış: sunucu, üyeyken oynanıp sonra gönderilenleri bitmiş üyeliğin tarihlerinden tanır
+    unawaited(hesap.bekleyenCikislar().then((_) => kullanim.gonder()));
     final yeniMetin = await kullanim.ayarCek();
     if (yeniMetin && !_kapandi) await bildirimler.yenile();
     if (hesap.acik && !_kapandi) {

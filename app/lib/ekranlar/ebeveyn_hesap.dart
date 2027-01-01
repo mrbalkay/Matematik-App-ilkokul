@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../cekirdek/derleme.dart';
 import '../cekirdek/durum.dart';
 import '../cekirdek/hesap.dart';
 import '../cekirdek/sunucu.dart';
@@ -49,7 +50,7 @@ class HesapKarti extends StatelessWidget {
           if (!h.acik || u == null) ...[
             if (h.oturumDustu) const Padding(padding: EdgeInsets.only(bottom: 10), child: BilgiKutusu(ust: 0, baslik: 'Oturumunuz kapandı', metin: 'Yedeklemenin sürmesi için yeniden giriş yapın. Bu cihazdaki ilerleme duruyor.')),
             Text('İsteğe bağlıdır; oyunlar hesapsız da oynanır.', style: yazi(16, kalinlik: FontWeight.w600, satir: 1.3)),
-            for (final (s, m) in const [(Icons.cloud_done_rounded, 'İlerlemeyi yedekleyin'), (Icons.phonelink_rounded, 'Yeni telefona ya da tablete taşıyın'), (Icons.card_membership_rounded, 'Üyelik koduyla Pro’yu açın')]) _Madde(s, m),
+            for (final (s, m) in [(Icons.cloud_done_rounded, 'İlerlemeyi yedekleyin'), (Icons.phonelink_rounded, 'Yeni telefona ya da tablete taşıyın'), if (Derleme.kodGirisi) (Icons.card_membership_rounded, 'Üyelik koduyla Pro’yu açın')]) _Madde(s, m),
             const SizedBox(height: 12),
             ZiplayanDugme(key: const ValueKey('hesap_ac'), renk: Renk.murekkep, altRenk: Colors.black, kalinlik: 4, yaricap: 22, onTap: () => _ac(context, const HesapFormu(kayit: true)), child: FittedBox(child: Text('Hesap aç', style: yazi(18, renk: Colors.white)))),
             const SizedBox(height: 8),
@@ -508,17 +509,19 @@ class _HesapEkraniState extends State<HesapEkrani> with _Istek {
               Text(
                   d.proEtkin
                       ? (d.proBitis == null ? 'Bütün adalar açık.' : 'Bütün adalar ${tarihYazi(d.proBitis!)} gününe kadar açık. İnternet olmadan da çalışır.')
-                      : 'Her sınıfın ilk adası ücretsizdir. Üyelik kodunuz varsa bütün adaları açabilirsiniz.',
+                      : 'Her sınıfın ilk adası ücretsizdir.${Derleme.kodGirisi ? ' Üyelik kodunuz varsa bütün adaları açabilirsiniz.' : ''}',
                   style: yazi(16, kalinlik: FontWeight.w600, satir: 1.3)),
-              const SizedBox(height: 12),
-              SatirDugmesi(
-                key: const ValueKey('kod_gir'),
-                simge: Icons.confirmation_number_rounded,
-                metin: 'Üyelik kodu gir',
-                onTap: () async {
-                  if (await _formAc(context, const _KodFormu())) setState(() => _bilgi = 'Kod kullanıldı, Pro açıldı.');
-                },
-              ),
+              if (Derleme.kodGirisi) ...[
+                const SizedBox(height: 12),
+                SatirDugmesi(
+                  key: const ValueKey('kod_gir'),
+                  simge: Icons.confirmation_number_rounded,
+                  metin: 'Üyelik kodu gir',
+                  onTap: () async {
+                    if (await _formAc(context, const _KodFormu())) setState(() => _bilgi = 'Kod kullanıldı, Pro açıldı.');
+                  },
+                ),
+              ],
             ],
           ),
         ),

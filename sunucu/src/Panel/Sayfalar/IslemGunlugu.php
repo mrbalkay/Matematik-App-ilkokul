@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Matematik\Panel\Sayfalar;
 
 use Matematik\Cekirdek\Zaman;
+use Matematik\Hizmet\Silme;
 use Matematik\Panel\Donem;
 use Matematik\Panel\Form;
 use Matematik\Panel\Gorunum;
@@ -41,7 +42,7 @@ final class IslemGunlugu
             . $l->html($sec, 'islem_gunlugu g', $bag, 'g.zaman DESC, g.id DESC', ['Zaman', 'Yönetici', 'İşlem', 'Hedef', 'Ayrıntı', 'IP'], static fn (array $r): array => [
                 Zaman::goster($r['zaman']), $r['kullanici'] === null ? '<span class="soluk">—</span>' : Gorunum::e($r['kullanici']), $r['islem'] === 'giris.basarisiz' ? Gorunum::rozet('Başarısız giriş', 'kotu') : Gorunum::e($ad($r)),
                 Gorunum::e($r['hedef']), '<span class="ayrinti">' . Gorunum::e($r['ayrinti']) . '</span>', '<code>' . Gorunum::e($r['ip']) . '</code>',
-            ], 'Bu süzgeçle işlem yok.') . '<p class="soluk">Yalnızca yöneticilerin bu paneldeki işlemleri ve IP adresleri tutulur.</p>';
+            ], 'Bu süzgeçle işlem yok.') . '<p class="soluk">Yöneticilerin bu paneldeki işlemleri IP adresiyle tutulur. Başarısız giriş denemeleri kim yaparsa yapsın IP adresiyle yazılır, ' . Silme::DENEME_GUN . ' gün sonra silinir.</p>';
         Gorunum::sayfa('gunluk', 'İşlem günlüğü', $h, $d->sekmeler('/gunluk', array_filter(['tur' => $tur], 'strlen')));
     }
 }

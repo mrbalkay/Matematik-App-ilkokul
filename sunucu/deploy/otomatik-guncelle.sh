@@ -25,6 +25,7 @@
 # Anahtarı sil:        matematik-guncelle --anahtar-sil
 # Kurulum sihirbazı:   matematik-guncelle --kurulum      (tek kullanımlık kurulum anahtarı üretir)
 # Yönetici kurtarma:   matematik-guncelle --yonetici KULLANICI
+# nginx ek dosyası:    matematik-guncelle --nginx        (gerekiyorsa kurar, dener, bozulursa geri alır)
 # Kaldırma:            matematik-guncelle --kaldir
 #
 # Ayarlar (ortam değişkeni ya da /etc/default/matematik-guncelle dosyası):
@@ -35,11 +36,15 @@
 #   MG_ANAHTAR_DOSYASI  erişim anahtarı dosyası (varsayılan /etc/matematik-guncelle.anahtar)
 # --kur bu ayarları zamanlanmış göreve yazar; yeniden --kur'da verilmeyenler önceki görevden alınır.
 # Yalnızca testler için: MG_API (anahtar yalnızca https ya da 127.0.0.1/localhost adresine gönderilir),
-#   MG_ADRES, MG_KOMUT, MG_CRON, MG_DURUM, MG_GUNLUK, MG_KILIT
+#   MG_ADRES, MG_KOMUT, MG_CRON, MG_DURUM, MG_GUNLUK, MG_KILIT, MG_NGINX (alan adının nginx klasörü), MG_SITE,
+#   MG_BEKLE (nginx yenilendikten sonra beklenen saniye)
 set -euo pipefail
 
 [ -r /etc/default/matematik-guncelle ] && . /etc/default/matematik-guncelle
 ETIKET=sunucu-son
+# deploy/hestia-nginx.conf dosyasının özeti. Dosya public_html'de durduğu için sitenin kullanıcısı değiştirebilir;
+# nginx onu root olarak okur. Özeti tutmayan dosya kurulmaz.
+NGINX_OZET=f20f02d0f3a6a7f069fa36696f6721d7a36d68a119ea81684f9e9b65816fe719
 ayarlari_hesapla() {
   DEPO="${MG_DEPO:-mrbalkay/Matematik-App-ilkokul}"
   KULLANICI="${MG_KULLANICI:-balkay}"
@@ -342,6 +347,70 @@ durum() {
   tail -n 8 "$GUNLUK" 2>/dev/null || echo "  (henüz yok)"
 }
 
+# Site API'si yanıt veriyor mu (kurulum tamamlanmadıysa 503, ama yine bizim JSON'umuz gelir)
+site_calisiyor() { [[ "$(curl -sS --max-time 20 "$1/api/v1/saglik" 2> /dev/null)" == '{"ok":'* ]]; }
+
+# nginx ek dosyası yalnızca nginx + PHP-FPM düzeninde kurulur. nginx'in arkasında Apache varsa dosya her adresi
+# ana sayfaya çevirir; o düzende kuralları .htaccess uygular ve daha önce elle kurulmuş dosya kaldırılır.
+nginx_kur() {
+  kok_mu
+  onceki_ayarlari_al
+  local alan konf ana ek kaynak site once=hayir
+  alan="$(basename "$(dirname "$HEDEF")")"
+  konf="${MG_NGINX:-/home/$KULLANICI/conf/web/$alan}"
+  site="${MG_SITE:-https://$alan}"
+  ana="$konf/nginx.ssl.conf"
+  ek="$konf/nginx.ssl.conf_matematik"
+  [ -f "$ana" ] || { echo "$ana yok. Önce sertifikayı alın: v-add-letsencrypt-domain $KULLANICI $alan"; exit 1; }
+  gecici_ac
+  if [ -f "$ek" ]; then cp -p "$ek" "$gecici/eski-ek"; fi
+  if ! grep -Eq '^[[:space:]]*fastcgi_pass[[:space:]]' "$ana"; then
+    if [ ! -f "$ek" ]; then
+      echo "Sunucuda nginx'in arkasında Apache var: ek dosya gerekmez, kuralları .htaccess uygular. Bir şey değiştirilmedi."
+      return 0
+    fi
+    rm -f "$ek"
+    nginx_yenile || { nginx_geri_al "$ek"; exit 1; }
+    echo "Sunucuda nginx'in arkasında Apache var: bu düzende siteyi bozan ek dosya kaldırıldı ($ek)."
+    return 0
+  fi
+  kaynak="$gecici/ek.conf"
+  cp "$HEDEF/deploy/hestia-nginx.conf" "$kaynak" || { echo "Önce siteyi indirin: $KOMUT"; exit 1; }
+  if [ "$(sha256sum < "$kaynak" | cut -d' ' -f1)" != "$NGINX_OZET" ]; then
+    echo "$HEDEF/deploy/hestia-nginx.conf beklenen dosya değil; kurulmadı. Güncelleyiciyi yenileyin (docs/SUNUCU.md, 3. adım)."
+    exit 1
+  fi
+  if site_calisiyor "$site"; then once=evet; fi
+  install -m 0644 "$kaynak" "$ek"
+  nginx_yenile || { nginx_geri_al "$ek"; exit 1; }
+  sleep "${MG_BEKLE:-2}"
+  if site_calisiyor "$site"; then
+    echo "nginx ek dosyası kuruldu, site yanıt veriyor: $ek"
+  elif [ "$once" = evet ]; then
+    nginx_geri_al "$ek"
+    echo "Ek dosyayla $site/api/v1/saglik yanıt vermedi; değişiklik geri alındı."
+    exit 1
+  else
+    nginx_geri_al "$ek"
+    echo "$site/api/v1/saglik ek dosyadan önce de sonra da yanıt vermedi; değişiklik geri alındı. DNS kaydını, sertifikayı ve PHP'yi denetleyip yeniden deneyin."
+    exit 1
+  fi
+}
+
+nginx_yenile() {
+  local c
+  if ! c="$(nginx -t 2>&1)"; then
+    printf 'nginx ayarı kabul etmedi; değişiklik geri alınıyor:\n%s\n' "$c"
+    return 1
+  fi
+  systemctl reload nginx
+}
+
+nginx_geri_al() {
+  if [ -f "$gecici/eski-ek" ]; then cp -p "$gecici/eski-ek" "$1"; else rm -f "$1"; fi
+  nginx -t > /dev/null 2>&1 && systemctl reload nginx || true
+}
+
 # rsync, sitenin kullanıcısıyla; dosya izinleri umask'tan (644/755), sahibi kullanıcıdan gelir
 esle() {
   (umask 022 && setsid -w runuser -u "$KULLANICI" -- rsync -rlt --omit-dir-times "$@" < /dev/null 2>> "$GUNLUK")
@@ -433,6 +502,7 @@ case "${1:-}" in
   --anahtar-sil) anahtar_sil ;;
   --kurulum) kok_mu; site_php setup.php anahtar < /dev/null ;;
   --yonetici) kok_mu; site_php setup.php yonetici "${2:-}" < /dev/null ;;
+  --nginx) nginx_kur ;;
   --sessiz) SESSIZ=1 guncelle ;;
   --zorla) guncelle --zorla ;;
   '') guncelle ;;

@@ -64,6 +64,9 @@ jobs:
           path: ~/.android/debug.keystore
           key: deneme-imzasi-v1
       - run: flutter build apk --release --build-number ${{ github.run_number }}
+      - name: Kotlin testleri
+        working-directory: app/android
+        run: ./gradlew :app:testDebugUnitTest
       - uses: actions/upload-artifact@v4
         with:
           name: android-demo-apk

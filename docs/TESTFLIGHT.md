@@ -34,4 +34,5 @@ Apple bu adımı yalnızca elle yaptırıyor.
 `app/pubspec.yaml` içindeki sürüm değişip gönderilince akış kendiliğinden çalışır: testler, imzalı derleme,
 yükleme, test grubu. Apple'ın işlemesi genelde 10-30 dakika sürer. Sonra iPhone'da **TestFlight** uygulamasında görünür.
 
-Kayıt açıldıktan sonra App Store Connect'in öteki alanlarını "Mağaza" akışı doldurur: [MAGAZA.md](MAGAZA.md).
+Yükleme bitince "Mağaza" akışı kendiliğinden çalışır, App Store Connect'in öteki alanlarını ve "Neler denenecek" yazısını
+doldurur: [MAGAZA.md](MAGAZA.md). App Store'a gönderilecek sürüm ayrı derlenir; aynı belgede "Mağaza incelemesinden önce".

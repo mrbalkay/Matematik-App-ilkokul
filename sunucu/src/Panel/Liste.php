@@ -75,7 +75,8 @@ final class Liste
      */
     public function csv(string $ad, string $sec, string $tablo, string $bag, string $sira, array $basliklar, callable $satir): never
     {
-        Oturum::gunluge('csv', $ad, http_build_query($this->sakla));
+        // Arama metni üyenin adresi olabilir; günlükte yalnızca arama yapıldığı yazar
+        Oturum::gunluge('csv', $ad, http_build_query(array_filter(['q' => ''] + $this->sakla, 'strlen') + (($this->sakla['q'] ?? '') !== '' ? ['arama' => 'var'] : [])));
         while (ob_get_level() > 0) {
             ob_end_clean();
         }

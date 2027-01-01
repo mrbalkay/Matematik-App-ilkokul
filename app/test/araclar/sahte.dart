@@ -60,8 +60,9 @@ class SahteKatman implements BildirimKatmani {
 
 class SahteKasa implements GizliKasa {
   final veri = <String, String>{};
+  bool bozuk = false;
   @override
-  Future<String?> oku(String anahtar) async => veri[anahtar];
+  Future<String?> oku(String anahtar) async => bozuk ? throw StateError('kasa açılamadı') : veri[anahtar];
   @override
   Future<void> yaz(String anahtar, String? deger) async => deger == null ? veri.remove(anahtar) : veri[anahtar] = deger;
 }
@@ -71,6 +72,12 @@ const sahteCihaz = CihazBilgisi(platform: 'android', surum: '0.2.0+2', isletim: 
 /// Sözleşmedeki davranışın bellekteki karşılığı
 class SahteSunucu {
   bool cevrimdisi = false;
+
+  /// true dönen istek işlenir ama yanıtı telefona ulaşmaz
+  bool Function(http.Request)? yanitKaybi;
+
+  /// İstek bekletilir; testte sırayı belirlemek için
+  Future<void>? Function(http.Request)? beklet;
 
   /// Sıradaki isteklere verilecek hazır yanıtlar
   final zorla = <http.Response>[];
@@ -101,6 +108,13 @@ class SahteSunucu {
   Map<String, dynamic> _yedek(String e) => {'surum': yedekler[e]?.$1 ?? 0, 'veri': yedekler[e]?.$2};
 
   Future<http.Response> _yanit(http.Request i) async {
+    final y = await _isle(i);
+    await beklet?.call(i);
+    if (yanitKaybi?.call(i) ?? false) throw http.ClientException('bağlantı koptu');
+    return y;
+  }
+
+  Future<http.Response> _isle(http.Request i) async {
     if (cevrimdisi) throw http.ClientException('ağ yok');
     istekler.add(i);
     if (zorla.isNotEmpty) return zorla.removeAt(0);

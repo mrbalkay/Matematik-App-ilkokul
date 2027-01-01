@@ -89,8 +89,11 @@ final class Uyelik
         return self::oturum($jeton) ?? throw Hata::yetkisiz();
     }
 
-    public static function oturumKapat(int $uyeId, int $oturumId): void
+    /** @param int $gecen çıkıştan bu yana geçen saniye: internetsiz çıkış sonradan bildirilir, üyelik çıkış anında biter */
+    public static function oturumKapat(int $uyeId, int $oturumId, int $gecen = 0): void
     {
+        Vt::calistir('UPDATE kurulum_uye SET bitis = GREATEST(baslangic, ?) WHERE oturum_id = ? AND bitis IS NULL', [Zaman::utc(-$gecen), $oturumId]);
+        Vt::calistir('UPDATE kurulumlar k SET k.uye_id = NULL WHERE k.uye_id = ? AND NOT EXISTS (SELECT 1 FROM kurulum_uye b WHERE b.kurulum_id = k.id AND b.bitis IS NULL)', [$uyeId]);
         Vt::calistir('DELETE FROM uye_oturumlari WHERE id = ?', [$oturumId]);
         Kurulum::kopukBaglariBitir(null, $uyeId);
     }

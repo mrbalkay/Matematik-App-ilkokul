@@ -36,7 +36,8 @@
         </activity>
         <!-- Zamanı gelen hatırlatmayı gösterir; telefon yeniden açılınca hatırlatmaları geri kurar -->
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"/>
-        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+        <!-- Eklentinin ScheduledNotificationBootReceiver alıcısı yerine: zamanı geçmiş hatırlatmaları kurmaz -->
+        <receiver android:exported="false" android:name=".HatirlatmaAlicisi">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>

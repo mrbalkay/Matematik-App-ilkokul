@@ -42,7 +42,8 @@ Biri değişirse bu belge ve App Store Connect birlikte güncellenir.
 - Kullanım kaydında takma ad yoktur. Takma ad yalnızca ebeveynin açtığı yedekte, şifreli saklanır. Şifrenin anahtarı
   sunucuda olduğu için Apple'a göre yine "toplanan" veridir.
 - Kurulum numarası reklam ya da cihaz numarası değildir; uygulama silinince biter.
-- Uygulama kayıtlarında IP adresi saklanmaz.
+- Uygulama kayıtlarında IP adresi saklanmaz. Yalnızca yönetim panelinin işlem günlüğünde bulunur (yöneticiler ve panele
+  girmeyi deneyenler; başarısız denemeler 30 gün).
 - Ham kayıtlar 13 ay sonra silinir ya da toplu sayılara çevrilir.
 - Ebeveyn, kullanım bilgisini ebeveyn bölümünden kapatır; hesabı ve bütün verisini uygulamadan siler.
 - Hesap ebeveyne aittir ve ebeveyn kapısının ardında açılır.
