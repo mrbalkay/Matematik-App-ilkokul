@@ -1,0 +1,47 @@
+{
+  "dil": "tr",
+  "urller": {
+    "gizlilik": "https://maths.balkay.net/gizlilik",
+    "destek": "https://maths.balkay.net/destek",
+    "tanitim": "https://maths.balkay.net"
+  },
+  "telif": "2027 Mehmet BALKAY",
+  "icerik_haklari": "DOES_NOT_USE_THIRD_PARTY_CONTENT",
+  "kategoriler": {
+    "primaryCategory": "EDUCATION",
+    "secondaryCategory": "GAMES",
+    "secondarySubcategoryOne": "GAMES_FAMILY",
+    "secondarySubcategoryTwo": "GAMES_PUZZLE"
+  },
+  "yas": {
+    "kidsAgeBand": "SIX_TO_EIGHT",
+    "alcoholTobaccoOrDrugUseOrReferences": "NONE",
+    "contests": "NONE",
+    "gamblingSimulated": "NONE",
+    "gunsOrOtherWeapons": "NONE",
+    "horrorOrFearThemes": "NONE",
+    "matureOrSuggestiveThemes": "NONE",
+    "medicalOrTreatmentInformation": "NONE",
+    "profanityOrCrudeHumor": "NONE",
+    "sexualContentGraphicAndNudity": "NONE",
+    "sexualContentOrNudity": "NONE",
+    "violenceCartoonOrFantasy": "NONE",
+    "violenceRealistic": "NONE",
+    "violenceRealisticProlongedGraphicOrSadistic": "NONE",
+    "advertising": false,
+    "ageAssurance": false,
+    "datingAndRelationships": false,
+    "gambling": false,
+    "healthOrWellnessTopics": false,
+    "lootBox": false,
+    "messagingAndChat": false,
+    "parentalControls": true,
+    "sharedLocation": false,
+    "socialMedia": false,
+    "socialMediaAgeRestricted": false,
+    "unrestrictedWebAccess": false,
+    "userGeneratedContent": false
+  },
+  "fiyat_bolgesi": "TUR",
+  "ekranlar": ["APP_IPHONE_67", "APP_IPAD_PRO_3GEN_129"]
+}

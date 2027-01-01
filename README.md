@@ -11,6 +11,8 @@
 | `app/lib/oyunlar/` | Oyun çatısı ve altı oyun |
 | `app/lib/ekranlar/` | Harita, profiller, ödül, dolap, ebeveyn bölümü |
 | `app/arac/` | Ses (`sesler.py`) ve simge (`simge.js`) üreticileri |
+| `app/magaza/` | App Store ve Google Play metinleri, ayarları, görselleri ([docs/MAGAZA.md](docs/MAGAZA.md)) |
+| `araclar/` | `guncelle.bat`: kaynak ve son paketleri bilgisayara indirir ([docs/INDIRME.md](docs/INDIRME.md)) |
 | `docs/` | Tasarım kararları, onaylanan ekranlar, kurulum |
 
 ## Çalıştırma

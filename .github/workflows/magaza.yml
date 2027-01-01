@@ -1,0 +1,63 @@
+name: Mağaza (App Store Connect)
+
+# App Store Connect alanlarını app/magaza/ içindekilerle doldurur. Uygulama kaydını açmaz, incelemeye GÖNDERMEZ.
+# Elle değiştirilmiş alanları ezmez; ezmesi için Run workflow > "zorla". Betik: .github/scripts/asc_doldur.py
+# TestFlight akışından çağırmak için iş olarak:  uses: ./.github/workflows/magaza.yml  (secrets: inherit)
+on:
+  push:
+    branches: ['**']
+    paths: ['app/magaza/**', '.github/scripts/asc_doldur.py', '.github/scripts/testler/**', '.github/workflows/magaza.yml']
+  workflow_dispatch:
+    inputs:
+      zorla: { description: "Elle değiştirilen alanları da depodaki değerlere çevir", type: boolean, default: false }
+  workflow_call:
+    inputs:
+      zorla: { type: boolean, default: false }
+
+permissions:
+  contents: read
+
+concurrency: { group: magaza, cancel-in-progress: false }
+
+jobs:
+  denetim:
+    name: Metin, görsel ve betik denetimi
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m venv "$RUNNER_TEMP/v" && "$RUNNER_TEMP/v/bin/pip" install --quiet 'pyjwt[crypto]' requests
+      - run: '"$RUNNER_TEMP/v/bin/python" .github/scripts/asc_doldur.py --denetle'
+      - name: Sahte App Store Connect'e karşı test
+        run: '"$RUNNER_TEMP/v/bin/python" -m unittest discover -s .github/scripts/testler'
+
+  doldur:
+    name: App Store Connect'i doldur
+    needs: denetim
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # Tam geçmiş: App Store Connect'teki bir değerin bizim eski metnimiz mi, elle yazılmış mı olduğu buradan anlaşılır
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Apple anahtarları
+        env:
+          APPLE_DEVELOPER: ${{ secrets.APPLE_DEVELOPER }}
+          S_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          S_ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          S_ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          S_ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: python3 .github/scripts/apple-anahtar.py
+      - run: python3 -m venv "$RUNNER_TEMP/v" && "$RUNNER_TEMP/v/bin/pip" install --quiet 'pyjwt[crypto]' requests
+      - name: Doldur
+        env:
+          ZORLA: ${{ inputs.zorla || false }}
+          GERI_BILDIRIM_EPOSTA: ${{ secrets.GERI_BILDIRIM_EPOSTA }}
+          INCELEME_AD: ${{ secrets.INCELEME_AD }}
+          INCELEME_SOYAD: ${{ secrets.INCELEME_SOYAD }}
+          INCELEME_TELEFON: ${{ secrets.INCELEME_TELEFON }}
+          INCELEME_EPOSTA: ${{ secrets.INCELEME_EPOSTA }}
+        run: '"$RUNNER_TEMP/v/bin/python" .github/scripts/asc_doldur.py'
+      - name: Temizlik
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc"

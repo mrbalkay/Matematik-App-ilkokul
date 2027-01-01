@@ -6,3 +6,7 @@
 *.jks
 *.keystore
 key.properties
+
+# Python ve guncelle.bat erişim anahtarı
+__pycache__/
+github-anahtari.txt
