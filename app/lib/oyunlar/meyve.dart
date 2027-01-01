@@ -142,16 +142,17 @@ class _MeyveSahnesiState extends State<MeyveSahnesi> with SingleTickerProviderSt
     if (_topla) {
       final sw = min(min(w * .56, h * .42), 380.0), sh = sw * .42;
       _sepet = Rect.fromLTWH(w * .475 - sw / 2, h - 16 * _b - sh, sw, sh);
-      _ayakY = _sepet.top + sh * .25;
+      // Ağaç sepetin arkasında, çimende durur: kulp gövdenin önünde kalır
+      _ayakY = _sepet.top - sw * .2;
       _kirpi = Offset(max(38 * _kb, _sepet.left * .5), h - 14 * _b);
     } else {
       _dugmeBoy = (h * .155).clamp(56.0, 130.0);
       final ust = h - _dugmeBoy - 20, sw = min(w * .36, h * .25);
-      _sepet = Rect.fromLTWH(w / 2 - sw / 2, ust - 12 * _b - sw * .4, sw, sw * .4);
-      _ayakY = _sepet.center.dy;
-      _kirpi = Offset(_sepet.left - 46 * _b, _sepet.bottom + 2);
+      _sepet = Rect.fromLTWH(w * .73 - sw / 2, ust - 12 * _b - sw * .4, sw, sw * .4);
+      _ayakY = _sepet.top + sw * .08;
+      _kirpi = Offset(w * .25, _sepet.bottom + 2);
     }
-    final bosluk = (_topla ? _sepet.top : _sepet.top + _sepet.height * .4) - _tac.bottom;
+    final bosluk = _ayakY - _tac.bottom;
     _yuvaKus = Offset(w / 2 + tw * .31, _tac.bottom + bosluk * .36);
     _tirtil = Offset(w / 2 - tw * .3, _tac.bottom - 12 * _b);
     _sepetYuvalari();
@@ -662,7 +663,7 @@ class _MeyveSahnesiState extends State<MeyveSahnesi> with SingleTickerProviderSt
     if ((p - _kirpi + Offset(0, 24 * _b)).distance < 38 * max(.8, _b)) return _kirpiDokun();
     if ((p - _yuvaKus + Offset(0, 8 * _b)).distance < 36 * max(.8, _b)) return _kusDokun();
     if (_tirtilBoy.x > .1 && (p - _tirtilM).distance < 28) return _tirtilDokun();
-    if (_tac.contains(p) || (p.dx - _tac.center.dx).abs() < 30 * _b && p.dy < _sepet.top) _salla(p);
+    if (_tac.contains(p) || (p.dx - _tac.center.dx).abs() < 30 * _b && p.dy < _ayakY) _salla(p);
   }
 
   String _elmaEtiketi(_Elma e) => switch (e) {
@@ -678,7 +679,7 @@ class _MeyveSahnesiState extends State<MeyveSahnesi> with SingleTickerProviderSt
         final sol = (w - en * n - ara * (n - 1)) / 2, pb = _dugmeBoy * 2.4, koyulan = _elmalar.where((e) => e.sepette).length;
         final tEn = min(w - _sepet.right - 24, 150.0);
         return Stack(
-          clipBehavior: Clip.hardEdge,
+          clipBehavior: Clip.none,
           children: [
             Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: _ZeminCizer()))),
             Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: _AgacCizer(this)))),

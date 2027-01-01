@@ -191,6 +191,20 @@ void main() {
       await kapat(t);
     });
 
+    testWidgets('ipucuna uyup dolu tabağa dokunmak yanıt sayılır', (t) async {
+      final y = <bool>[];
+      await yalin(t, pizzaSoru(2, 2, topla: true), y);
+      await dokun(t, 'dilim_0', 900);
+      await dokun(t, 'tamam', 900);
+      await dokun(t, 'dilim_1', 900);
+      // Bütün pizzada tabağın her yeri dilimdir
+      await t.tapAt(t.getCenter(k('tabak')) + const Offset(20, 5));
+      await bekle(t, 300);
+      expect(y, [false, true]);
+      await bekle(t, 2000);
+      await kapat(t);
+    });
+
     testWidgets('hareketi azalt: oynanır ve saat durur', (t) async {
       final y = <bool>[];
       await yalin(t, pizzaSoru(2, 3, topla: true), y, az: true);

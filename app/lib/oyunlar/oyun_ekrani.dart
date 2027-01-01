@@ -42,6 +42,9 @@ class _OyunEkraniState extends State<OyunEkrani> with WidgetsBindingObserver {
   late final Timer _sayac;
   bool _onde = true;
 
+  /// Son doğru yanıtta hemen yazılır: kutlama yarıda kesilse de tur kaybolmaz
+  TurSonucu? _sonuc;
+
   @override
   void initState() {
     super.initState();
@@ -65,8 +68,19 @@ class _OyunEkraniState extends State<OyunEkrani> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
-    _onde = s == AppLifecycleState.resumed;
-    if (!_onde) Ses.sus();
+    final onde = s == AppLifecycleState.resumed;
+    if (onde == _onde) return;
+    _onde = onde;
+    if (!onde) {
+      // Arka planda konuşulmaz, soru ilerlemez; dönünce kaldığı yerden sürer
+      _gecis?.cancel();
+      _bosluk?.cancel();
+      Ses.sus();
+    } else if (_dogruOldu) {
+      _gecisKur();
+    } else {
+      _bosluguIzle();
+    }
   }
 
   void _soruHazirla() {
@@ -118,13 +132,20 @@ class _OyunEkraniState extends State<OyunEkrani> with WidgetsBindingObserver {
       _dogruOldu = true;
       _ruh = Ruh.mutlu;
     });
+    if (_sira + 1 >= turSorusu) _sonuc = _durum.turBitir(widget.ada, _ilkDogru);
+    _gecisKur();
+  }
+
+  void _gecisKur() {
+    _gecis?.cancel();
     _gecis = Timer(kutlamaSuresi(_soru.oyun), _ilerle);
   }
 
   void _ilerle() {
-    if (!mounted) return;
-    if (_sira + 1 >= turSorusu) {
-      final sonuc = _durum.turBitir(widget.ada, _ilkDogru);
+    // Ekran kapanırken de mounted'dır: o sırada geçiş haritanın yerini alırdı
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    _gecis?.cancel();
+    if (_sonuc case final sonuc?) {
       unawaited(Navigator.of(context).pushReplacement(gecis<void>(OdulEkrani(sonuc: sonuc))));
       return;
     }
@@ -143,66 +164,82 @@ class _OyunEkraniState extends State<OyunEkrani> with WidgetsBindingObserver {
     final kisa = MediaQuery.sizeOf(context).height < 700;
     final islem = _soru.oyun == OyunTuru.balon || _soru.oyun == OyunTuru.roket;
     final mesaj = _dogruOldu ? _ovgu : (_yanlisOldu ? _soru.ipucu : _yonerge);
-    return Scaffold(
-      backgroundColor: zemin(_soru.oyun),
-      body: Listener(
-        behavior: HitTestBehavior.translucent,
-        onPointerDown: (_) {
-          if (!_dogruOldu) _bosluguIzle();
-        },
-        child: Column(
-          children: [
-            SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+    // Ödül ekranı yıldızları kendisi sayarak ekler; burada erken görünmesin
+    final yildiz = context.select<Durum, int>((d) => d.profil?.yildiz ?? 0) - (_sonuc?.yildiz ?? 0) * 5;
+    return PopScope(
+      // Tur bittiyse geri, kazanılanların gösterildiği ödül ekranına götürür
+      canPop: _sonuc == null,
+      onPopInvokedWithResult: (kapandi, _) => kapandi ? Navigator.of(context).overlay?.insert(_dokunusKalkani()) : _ilerle(),
+      child: Scaffold(
+        backgroundColor: zemin(_soru.oyun),
+        body: Listener(
+          behavior: HitTestBehavior.translucent,
+          onPointerDown: (_) {
+            if (!_dogruOldu) _bosluguIzle();
+          },
+          child: Column(
+            children: [
+              Expanded(
+                // Alttan üste dizilir ki başlık sahnenin üstüne çizilsin: uçanlar yazının arkasından geçer
                 child: Column(
+                  verticalDirection: VerticalDirection.up,
                   children: [
-                    Row(
-                      children: [
-                        ZiplayanDugme(
-                          key: const ValueKey('haritaya_don'),
-                          etiket: 'Haritaya dön',
-                          onTap: () => Navigator.of(context).maybePop(),
-                          kalinlik: 4,
-                          dolgu: EdgeInsets.zero,
-                          child: const Icon(Icons.arrow_back_ios_new_rounded, color: Renk.murekkep),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(child: _Ilerleme(oran: (_sira + (_dogruOldu ? 1 : 0)) / turSorusu)),
-                        const SizedBox(width: 12),
-                        YildizRozeti(context.select<Durum, int>((d) => d.profil?.yildiz ?? 0)),
-                      ],
+                  Expanded(
+                    child: ClipRect(
+                      clipper: const _UstuAcik(),
+                      child: sahneKur(key: ValueKey('sahne_$_sira'), soru: _soru, onYanit: _yanit, ipucu: _yanlisOldu, tur: tur, kiyafet: kiyafet),
                     ),
-                    SizedBox(height: kisa ? 2 : 8),
-                    Semantics(
-                      header: true,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(_soru.yazi, key: const ValueKey('soru'), textAlign: TextAlign.center, style: yazi(islem ? (kisa ? 50 : 66) : 29, renk: koyu ? Colors.white : Renk.murekkep, satir: 1.05)),
+                  ),
+                  SafeArea(
+                    bottom: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                      child: Column(
+                        children: [
+                          Row(
+                            children: [
+                              ZiplayanDugme(
+                                key: const ValueKey('haritaya_don'),
+                                etiket: 'Haritaya dön',
+                                onTap: () => Navigator.of(context).maybePop(),
+                                kalinlik: 4,
+                                dolgu: EdgeInsets.zero,
+                                child: const Icon(Icons.arrow_back_ios_new_rounded, color: Renk.murekkep),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(child: _Ilerleme(oran: (_sira + (_dogruOldu ? 1 : 0)) / turSorusu)),
+                              const SizedBox(width: 12),
+                              YildizRozeti(yildiz),
+                            ],
+                          ),
+                          SizedBox(height: kisa ? 2 : 8),
+                          Semantics(
+                            header: true,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(_soru.yazi, key: const ValueKey('soru'), textAlign: TextAlign.center, style: yazi(islem ? (kisa ? 50 : 66) : 29, renk: koyu ? Colors.white : Renk.murekkep, satir: 1.05)),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
+                  ),
                   ],
                 ),
               ),
-            ),
-            Expanded(
-              child: ClipRect(
-                child: sahneKur(key: ValueKey('sahne_$_sira'), soru: _soru, onYanit: _yanit, ipucu: _yanlisOldu, tur: tur, kiyafet: kiyafet),
+              _AltBolum(
+                mesaj: mesaj,
+                ruh: _ruh,
+                tur: tur,
+                kiyafet: kiyafet,
+                dogru: _dogruOldu,
+                kisa: kisa,
+                onDinle: () => Ses.konus(_yanlisOldu ? _soru.ipucuOkunus ?? _soru.ipucu : _soru.okunus),
               ),
-            ),
-            _AltBolum(
-              mesaj: mesaj,
-              ruh: _ruh,
-              tur: tur,
-              kiyafet: kiyafet,
-              dogru: _dogruOldu,
-              kisa: kisa,
-              onDinle: () => Ses.konus(_yanlisOldu ? _soru.ipucuOkunus ?? _soru.ipucu : _soru.okunus),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
+        ),
     );
   }
 
@@ -216,6 +253,50 @@ class _OyunEkraniState extends State<OyunEkrani> with WidgetsBindingObserver {
         OyunTuru.pizza => _soru.topla ? 'Dilimleri tabağa taşı.' : 'Kalan dilimleri say.',
         OyunTuru.dukkan => 'Paraları tezgâha koy.',
       };
+}
+
+/// Sahne yanlardan ve alttan kesilir, üstte ekranın kenarına kadar açıktır
+class _UstuAcik extends CustomClipper<Rect> {
+  const _UstuAcik();
+
+  @override
+  Rect getClip(Size b) => Rect.fromLTRB(0, -2000, b.width, b.height);
+
+  @override
+  bool shouldReclip(_UstuAcik o) => false;
+}
+
+/// Oyundan çıkarken kısa süre bütün dokunuşları tutar: geri düğmesine çift dokunuş haritaya geçmesin
+OverlayEntry _dokunusKalkani() {
+  late final OverlayEntry giris;
+  return giris = OverlayEntry(builder: (_) => _Kalkan(() => giris.remove()));
+}
+
+class _Kalkan extends StatefulWidget {
+  const _Kalkan(this.bitti);
+  final VoidCallback bitti;
+
+  @override
+  State<_Kalkan> createState() => _KalkanState();
+}
+
+class _KalkanState extends State<_Kalkan> {
+  late final Timer _sure;
+
+  @override
+  void initState() {
+    super.initState();
+    _sure = Timer(const Duration(milliseconds: 600), widget.bitti);
+  }
+
+  @override
+  void dispose() {
+    _sure.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => const AbsorbPointer(child: SizedBox.expand());
 }
 
 /// Yıldız sayısını gösteren beyaz rozet; sayı artınca zıplar
@@ -282,7 +363,7 @@ class _AltBolum extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final boy = kisa ? 84.0 : 104.0;
+    final tablet = MediaQuery.sizeOf(context).shortestSide >= 600, boy = tablet ? 156.0 : (kisa ? 84.0 : 104.0);
     return AnimatedContainer(
       duration: const Duration(milliseconds: 250),
       color: dogru ? const Color(0xFFB5EFC2) : const Color(0xFFDDF3F9),
@@ -313,7 +394,7 @@ class _AltBolum extends StatelessWidget {
                   child: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 250),
                     layoutBuilder: (c, o) => Stack(alignment: Alignment.centerLeft, children: [?c]),
-                    child: Text(mesaj, key: ValueKey(mesaj), maxLines: 3, overflow: TextOverflow.ellipsis, style: yazi(dogru ? 24 : 18, kalinlik: FontWeight.w700, satir: 1.18)),
+                    child: Text(mesaj, key: ValueKey(mesaj), maxLines: 3, overflow: TextOverflow.ellipsis, style: yazi((dogru ? 24 : 18) * (tablet ? 1.4 : 1), kalinlik: FontWeight.w700, satir: 1.18)),
                   ),
                 ),
               ),
@@ -324,9 +405,10 @@ class _AltBolum extends StatelessWidget {
                 altRenk: Colors.black,
                 kalinlik: 4,
                 sesli: false,
-                dolgu: const EdgeInsets.all(10),
+                yaricap: tablet ? 36 : 28,
+                dolgu: EdgeInsets.all(tablet ? 16 : 10),
                 onTap: onDinle,
-                child: const Icon(Icons.volume_up_rounded, color: Colors.white, size: 28),
+                child: Icon(Icons.volume_up_rounded, color: Colors.white, size: tablet ? 40 : 28),
               ),
               const SizedBox(width: 14),
             ],

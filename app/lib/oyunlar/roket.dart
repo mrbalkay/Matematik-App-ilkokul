@@ -186,9 +186,9 @@ class _RoketSahnesiState extends State<RoketSahnesi> with SingleTickerProviderSt
     sonra(1.0, () {
       if (_kilit) return;
       if (_bolme) {
-        if (_planlanan == widget.soru.a) _dagit();
+        if (_planlanan == widget.soru.a) _dagit(kendiliginden: true);
       } else if (_siralar.every((s) => s.gidis == null)) {
-        _siraUcur(0);
+        _siraUcur(0, kendiliginden: true);
       }
     });
     sonra(2.1, () => _elAn = t);
@@ -308,8 +308,13 @@ class _RoketSahnesiState extends State<RoketSahnesi> with SingleTickerProviderSt
 
   // ---- Sayma yardımcıları ----
 
+  /// Yardımın kendi attığı adım, okunmakta olan ipucunu bölmez
+  void _sayiSoyle(int n, bool kendiliginden) {
+    if (!kendiliginden || !Ses.konusuyor.value) Ses.konus('$n');
+  }
+
   /// Sıranın yıldızları art arda depoya uçar; sonuncusu varınca ara toplam artar
-  void _siraUcur(int i, {double gecikme = 0, double aralik = .07}) {
+  void _siraUcur(int i, {double gecikme = 0, double aralik = .07, bool kendiliginden = false}) {
     final s = _siralar[i], o = _o;
     if (s.gidis != null || o == null) return;
     final bas = t + gecikme, q = widget.soru, yuk = _siralar.fold(0, (x, e) => x + e.parca);
@@ -326,7 +331,7 @@ class _RoketSahnesiState extends State<RoketSahnesi> with SingleTickerProviderSt
           s.toplam = _toplam;
           s.zip.it(4);
           _sayiNabiz.it(6);
-          Ses.konus('$_toplam');
+          _sayiSoyle(_toplam, kendiliginden);
         }
       }));
     }
@@ -365,7 +370,7 @@ class _RoketSahnesiState extends State<RoketSahnesi> with SingleTickerProviderSt
   }
 
   /// Her rokete sırayla birer yıldız (ya da büyük sayılarda eşit paket) verir
-  void _dagit() {
+  void _dagit({bool kendiliginden = false}) {
     final o = _o, b = widget.soru.b;
     if (o == null || _planlanan < b) return;
     final herBiri = _planlanan ~/ b, paket = _tekTek ? 1 : (herBiri >= 10 ? 10 : (herBiri >= 5 ? 5 : 1));
@@ -375,14 +380,14 @@ class _RoketSahnesiState extends State<RoketSahnesi> with SingleTickerProviderSt
     _yiginZip.it(-3);
     for (var j = 0; j < b; j++) {
       sonra(bas + j * .06, () {
-        if (!_kilit) _ver(j, paket, .44);
+        if (!_kilit) _ver(j, paket, .44, kendiliginden: kendiliginden);
       });
     }
     if (_planlanan == 0) _elAn = null;
     uyandir();
   }
 
-  void _ver(int j, int paket, double sure) {
+  void _ver(int j, int paket, double sure, {bool kendiliginden = false}) {
     final o = _o!, m = _miniler[j], b = widget.soru.b, sira = m.aldi;
     final p0 = _tekTek ? _yiginYildiz(max(0, _yiginda - 1)) : Offset(_cubuk.left + _cubuk.width * (j + .5) / b, _cubuk.center.dy);
     _yiginda = max(0, _yiginda - paket);
@@ -393,7 +398,7 @@ class _RoketSahnesiState extends State<RoketSahnesi> with SingleTickerProviderSt
       m.zip.it(3);
       m.bas.hedef = 1;
       if (!_kilit) Ses.cal(Efekt.yildiz, ses: .25);
-      if (j == b - 1 && !_kilit) Ses.konus('${_gelen[j]}');
+      if (j == b - 1 && !_kilit) _sayiSoyle(_gelen[j], kendiliginden);
     }));
   }
 
@@ -580,7 +585,7 @@ class _RoketSahnesiState extends State<RoketSahnesi> with SingleTickerProviderSt
           final o = _o!, n = _bidonlar.length, q = widget.soru;
           return Stack(
             fit: StackFit.expand,
-            clipBehavior: Clip.hardEdge,
+            clipBehavior: Clip.none,
             children: [
               RepaintBoundary(child: CustomPaint(size: s, painter: _UzayCizer(o), isComplex: true)),
               RepaintBoundary(child: CustomPaint(size: s, painter: _RoketCizer(this))),
@@ -666,6 +671,7 @@ class _Astronot extends StatelessWidget {
         }
         if (olcek <= .01) return const SizedBox.shrink();
         return Stack(
+          clipBehavior: Clip.none,
           children: [
             Positioned(
               left: m.dx - boyut / 2,

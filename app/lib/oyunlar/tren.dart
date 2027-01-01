@@ -479,6 +479,7 @@ class _TrenSahnesiState extends State<TrenSahnesi> with SingleTickerProviderStat
           _yerlestir(s);
           final o = _o!, n = _adaylar.length, dizi = widget.soru.dizi;
           return Stack(
+            clipBehavior: Clip.none,
             fit: StackFit.expand,
             children: [
               RepaintBoundary(child: CustomPaint(size: s, painter: _ArkaCizer(_kamera, o), isComplex: true)),

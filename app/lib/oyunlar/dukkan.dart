@@ -403,6 +403,9 @@ class _DukkanSahnesiState extends State<DukkanSahnesi> with SingleTickerProvider
     widget.onYanit(dogru);
   }
 
+  /// Kesenin müşterinin yanında konduğu yer
+  double get _keseYeri => _d!.musteri.center.dx + _d!.musteriG * .5 + _d!.urunB * .3;
+
   void _kutla() {
     final d = _d!;
     _bitti = true;
@@ -454,7 +457,7 @@ class _DukkanSahnesiState extends State<DukkanSahnesi> with SingleTickerProvider
     _m.sonra(1.3, () {
       if (mounted) setState(() => _ruh = Ruh.dans);
       _musteriEz.v += 3.5;
-      final m = Offset(d.musteri.center.dx, d.musteri.top + d.musteri.height * .58);
+      final m = Offset(_keseYeri, d.urun.dy - d.urunB * .75);
       _zerre.sac(m, 12, Zerre.yildiz, hiz: d.b.width * .5, boy: 5 * d.b.width / 390, renkler: const [Renk.gunes, Renk.nar, Colors.white]);
       if (_urunTur < 3) {
         _isirildi = true;
@@ -771,8 +774,8 @@ class _OnCizer extends CustomPainter {
 
   void _urun(Canvas c, DukkanYer d) {
     final b = d.urunB, zip = max(0.0, s._urunZip.x), e = s._urunEz.x * .3, tur = s._urunTur;
-    // Kese müşterinin önüne zıplayarak gider
-    final kx = s._keseX.x, yer = Offset(d.urun.dx + (d.musteri.center.dx + d.musteriG * .2 - d.urun.dx) * kx, d.urun.dy - sin(kx.clamp(0, 1) * pi) * b * .5 + 4 * kx);
+    // Kese müşterinin yanına zıplayarak gider: gülen yüzü kapanmasın
+    final kx = s._keseX.x, yer = Offset(d.urun.dx + (s._keseYeri - d.urun.dx) * kx, d.urun.dy - sin(kx.clamp(0, 1) * pi) * b * .5 + 4 * kx);
     if (tur < 2) {
       final m = d.urun - Offset(0, b * .02);
       c

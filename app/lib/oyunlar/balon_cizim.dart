@@ -256,12 +256,13 @@ class _CayirCizer extends CustomPainter {
       ..translate(0, y)
       ..drawRRect(RRect.fromRectAndRadius(k.shift(const Offset(0, 5)), const Radius.circular(22)), boya(const Color(0xFF237A3F)))
       ..drawRRect(RRect.fromRectAndRadius(k, const Radius.circular(22)), boya(const Color(0xFFFFFBEF)));
-    final topla = q.konu == Konu.toplama, sonucBuyuk = max(q.cevap, q.a);
-    if (sonucBuyuk <= 20) {
-      final adim = topla ? min(q.a, q.b) : q.b;
-      adim <= 10 ? _sayiDogrusu(c, k, topla ? max(q.a, q.b) : q.a, adim, topla ? 1 : -1, az) : _onluk(c, k, q.a, q.b, az);
+    final topla = q.konu == Konu.toplama, bas = topla ? max(q.a, q.b) : q.a, adim = topla ? min(q.a, q.b) : q.b, yon = topla ? 1 : -1;
+    if (adim <= 5 || bas <= 20 && q.cevap <= 20 && adim <= 10) {
+      _sayiDogrusu(c, k, bas, adim, yon, az);
+    } else if (max(bas, q.cevap) <= 20) {
+      _onluk(c, k, q.a, q.b, az);
     } else {
-      _basamaklar(c, k, q.a, q.b, topla ? '+' : '−', az);
+      _atlamali(c, k, bas, _adimlar(bas, adim, yon), yon, az);
     }
     c.restore();
   }
@@ -353,45 +354,52 @@ class _CayirCizer extends CustomPainter {
     }
   }
 
-  static const _basRenk = [Renk.narKoyu, Color(0xFF1579B8), Renk.gece, Color(0xFFB0470A), Renk.yaprakKoyu];
+  /// Yazılı ipucunun adımları: önce en büyük basamak, kalan da yuvarlak sayıda durarak (93 − 29: 20, 3, 6)
+  static List<int> _adimlar(int bas, int adim, int yon) {
+    final us = adim >= 1000 ? 1000 : (adim >= 100 ? 100 : 10), ilk = adim ~/ us * us, son = adim - ilk, ara = bas + yon * ilk;
+    final yuvarlaga = yon > 0 ? (us - ara % us) % us : ara % us;
+    return [
+      if (ilk > 0) ilk,
+      if (yuvarlaga > 0 && yuvarlaga < son) ...[yuvarlaga, son - yuvarlaga] else if (son > 0) son,
+    ];
+  }
 
-  /// İki sayı basamaklarına ayrılmış olarak alt alta; birlerden başlayarak sütunlar sırayla öne çıkar
-  void _basamaklar(Canvas c, Rect k, int a, int b, String isaret, bool az) {
-    final hane = '${max(a, b)}'.length, sol = k.left + 24 + k.height * .2, bos = 8.0;
-    final en = min((k.right - 14 - sol - bos * (hane - 1)) / hane, 150.0), boy = (k.height - 22) / 2, fazla = (k.right - 14 - sol - bos * (hane - 1) - en * hane) / 2;
-    final vurgu = az ? -1 : (s._kartT / .9).floor() % (hane + 2) - 1;
-    for (var satir = 0; satir < 2; satir++) {
-      final n = satir == 0 ? a : b, y = k.top + 8 + satir * (boy + 6);
-      for (var i = 0; i < hane; i++) {
-        final us = pow(10, i).toInt(), d = n ~/ us % 10, x = k.right - 14 - fazla - (i + 1) * en - i * bos;
-        if (n < us) continue;
-        final gel = yumusak((s._kartT - .15 * (hane - i) - satir * .2) / .35), o = az ? 1.0 : gel * (1 + (vurgu == i ? .09 * sin(pi * ((s._kartT / .9) % 1)) : 0));
-        if (o <= 0) continue;
-        c
-          ..save()
-          ..translate(x + en / 2, y + boy / 2)
-          ..scale(o);
-        final kutu = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: en, height: boy), Radius.circular(boy * .28)), sifir = d == 0;
-        c.drawRRect(kutu, boya(sifir ? const Color(0xFFE3E7F2) : _basRenk[i]));
-        final pulBoy = boy * .17;
-        yaziCiz(c, '${d * us}', Offset(0, sifir ? 0 : -boy * .13), min(boy * .62, en * .36), sifir ? Renk.murekkep : Colors.white);
-        // Basamaktaki adet kadar pul
-        final ad = min(en * .88 / 9, pulBoy * 1.5), pb = boya(const Color(0xFFFFE08A));
-        for (var j = 0; j < d; j++) {
-          final m = Offset((j - (d - 1) / 2) * ad, boy * .33);
-          switch (i) {
-            case 0:
-              c.drawCircle(m, pulBoy * .42, pb);
-            case 1:
-              c.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: m, width: pulBoy * .5, height: pulBoy * 1.25), const Radius.circular(1.5)), pb);
-            default:
-              c.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: m, width: min(pulBoy, ad * .74), height: pulBoy), const Radius.circular(2)), pb);
-          }
-        }
-        c.restore();
+  /// Boş sayı doğrusu: tavşan büyük adımlarla zıplar, her durakta varılan sayı belirir
+  void _atlamali(Canvas c, Rect k, int bas, List<int> adimlar, int yon, bool az) {
+    final n = adimlar.length, hatY = k.bottom - k.height * .33, yuk = k.height * .3, yazB = k.height * .21;
+    // Büyük adım daha geniş çizilir
+    final pay = [for (final a in adimlar) 1 + .22 * (log(a) / ln10)], genis = min(k.width - 2 * (16 + yazB * .32 * '$bas'.length), k.height * 1.5 * n), birim = genis / pay.fold(0.0, (t, x) => t + x);
+    final yerler = [k.center.dx - yon * genis / 2], sayilar = [bas];
+    for (var i = 0; i < n; i++) {
+      yerler.add(yerler.last + yon * pay[i] * birim);
+      sayilar.add(sayilar.last + yon * adimlar[i]);
+    }
+    c.drawLine(Offset(k.center.dx - genis / 2 - 16, hatY), Offset(k.center.dx + genis / 2 + 16, hatY), _hat);
+    const hiz = 1.3;
+    final dongu = .8 + n * hiz + 2.8, t = az ? dongu - .01 : s._kartT % dongu, ilerle = ((t - .8) / hiz).clamp(0.0, n.toDouble()), tam = ilerle.floor();
+    // Her adımda önce zıplar, sonra konup sayıyı okutur
+    final ic = ((ilerle - tam) / .7).clamp(0.0, 1.0);
+    for (var i = 0; i <= n; i++) {
+      final ulasti = i < tam + (ic == 1 ? 2 : 1);
+      c.drawCircle(Offset(yerler[i], hatY), i == 0 || i == n ? 6.5 : 5, boya(ulasti ? Renk.turuncu : Renk.murekkep));
+      final yz = Offset(yerler[i], hatY + k.height * .18);
+      if (i == n) {
+        final nab = az ? 1.0 : 1 + .12 * sin(s.zaman * 5).abs();
+        c.drawCircle(yz, yazB * .68 * nab, boya(Renk.gunes));
+        yaziCiz(c, '?', yz, yazB, Renk.murekkep, olcek: nab);
+      } else if (ulasti) {
+        yaziCiz(c, '${sayilar[i]}', yz, yazB, Renk.murekkep);
+      }
+      if (i > 0 && (i <= tam || i == tam + 1 && ic > 0)) {
+        final x0 = yerler[i - 1], x1 = yerler[i], u = i <= tam ? 1.0 : yumusak(ic);
+        c.drawArc(Rect.fromLTRB(min(x0, x1) + 3, hatY - yuk - 5, max(x0, x1) - 3, hatY + yuk - 5), yon > 0 ? pi : 0, yon * pi * u, false, _atlama);
+        final m = '${yon > 0 ? '+' : '−'}${adimlar[i - 1]}', pb = k.height * .17, sm = Offset((x0 + x1) / 2, hatY - yuk - 5), o = i <= tam ? 1.0 : yumusak(ic * 3);
+        c.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: sm, width: (yaziEni(m, pb) + pb * .8) * o, height: pb * 1.3 * o), Radius.circular(pb * .65)), boya(Renk.turuncu));
+        yaziCiz(c, m, sm, pb, Colors.white, olcek: o);
       }
     }
-    yaziCiz(c, isaret, Offset(k.left + 12 + k.height * .1 + fazla, k.top + 8 + boy * 1.5 + 6), boy * .8, Renk.murekkep);
+    final zip = sin(pi * ic), x = tam >= n ? yerler[n] : yerler[tam] + (yerler[tam + 1] - yerler[tam]) * yumusak(ic);
+    _tavsan(c, Offset(x, hatY - 6 - zip * yuk * .9), k.height / 100 * .62, yon, ic == 0 || ic == 1 ? .05 * sin(s.zaman * 4) * s.canli : (ic < .15 || ic > .88 ? -.16 : .12), zip);
   }
 
   @override
@@ -536,9 +544,11 @@ class _BalonCizer extends CustomPainter {
 
   void _sayiUc(Canvas c, _Balon b, Size z) {
     final t = b.t, u = yumusak(t / .6), m = b.ev + b.sapma, h = Offset(z.width / 2, 58 * s._olcek.clamp(.8, 1.4) + 6);
-    final o = Offset.lerp(m - Offset(0, 30 * s._olcek), h, u)! - Offset(0, sin(pi * u) * 30);
+    final yol = Offset.lerp(m - Offset(0, 30 * s._olcek), h, u)! - Offset(0, sin(pi * u) * 30);
     final vur = t > .6 ? 1 + .22 * exp(-(t - .6) * 6) * cos((t - .6) * 18) : .7 + .3 * u, sy = '${b.deger}';
     final pb = 64 * s._olcek.clamp(.8, 1.4), en = max(yaziEni(sy, pb) + pb * .8, pb * 1.5), bY = pb * 1.35;
+    // Kart soru yazısının altında kalır
+    final o = Offset(yol.dx, max(yol.dy, bY / 2 * vur + 4));
     c
       ..save()
       ..translate(o.dx, o.dy)

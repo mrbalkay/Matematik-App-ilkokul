@@ -104,6 +104,8 @@ void main() {
         ('onluk', islem(19, 14, [5, 4, 6, 3], eksi: true)),
         ('dogru10', islem(20, 10, [10, 9, 11, 12], eksi: true)),
         ('iki', islem(34, 25, [59, 69, 49, 58])),
+        ('bozma', islem(93, 29, [64, 74, 54, 76], eksi: true)),
+        ('kucuk', islem(27, 8, [35, 45, 34, 36])),
       ]) {
         testWidgets('ipucu $kod $ad', (t) async {
           final y = await baslat(t, q, b);
