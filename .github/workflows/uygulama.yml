@@ -4,7 +4,7 @@ on:
   push:
     branches: ['**']
     tags: ['v*']
-    paths: ['app/**', '.github/workflows/uygulama.yml']
+    paths: ['app/**', 'sunucu/src/Hizmet/Mufredat.php', 'sunucu/src/Site/Sayfalar/gizlilik.php', 'sunucu/database/bildirimler.json', '.github/workflows/uygulama.yml']
   workflow_dispatch:
 
 permissions:

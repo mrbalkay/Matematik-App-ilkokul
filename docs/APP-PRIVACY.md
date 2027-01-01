@@ -5,6 +5,7 @@ Hazırlayan: Mehmet BALKAY
 App Store Connect > Uygulama > **Uygulama Gizliliği**. Apple bu bölümü API'ye kapalı tutar; aşağıdakiler elle girilir.
 Yanıtlar sunucuya bağlı sürüm içindir (kullanım bilgisi, isteğe bağlı ebeveyn hesabı, yedek).
 
+- Aynı türler `app/ios/Runner/PrivacyInfo.xcprivacy` içinde de yazılıdır; biri değişirse öteki de değişir.
 - Gizlilik politikası adresi: `https://maths.balkay.net/gizlilik`
 - **Bu uygulamadan veri topluyor musunuz?** Evet
 

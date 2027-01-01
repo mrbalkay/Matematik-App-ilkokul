@@ -40,7 +40,7 @@ Sunucu jetonların yalnızca özetini saklar.
 {"kurulum": "uuid", "platform": "android", "surum": "0.1.0+1", "dil": "tr", "isletim": "14", "model_turu": "telefon"}
 ```
 
-`platform`: `android`, `ios`, `web`. `model_turu`: `telefon`, `tablet`, `web`. `isletim` yalnızca ana sürümdür (`14`, `iOS 18`).
+`platform`: `android`, `ios`, `web`. `model_turu`: `telefon`, `tablet`, `web`. `isletim` yalnızca ana sürümdür (`14`, `iOS 18`); bilinmiyorsa `0`.
 
 Yanıt: `{"ok":true,"jeton":"…"}`. Kayıtlı numara ancak kendi jetonuyla yinelenir (bilgileri tazeler). Jetonsuz ya da başka jetonla gelirse 409 `kurulum_var`: uygulama yeni numara üretir.
 
@@ -68,7 +68,7 @@ Bir istekte 1-100 olay. `no` tekildir; yinelenen olay ikinci kez sayılmaz. İle
 | `bildirim_acildi` | `kalip` |
 | `sayfa` | `ad`: `harita`, `cikartmalar`, `dolap`, `ebeveyn` |
 
-`ada` sınıf ve konudur (`2-carpma`). Yeni konu, oyun ya da karakter `sunucu/src/Hizmet/Mufredat.php` dosyasına da eklenir; eklenmezse olayları reddedilir.
+`ada` sınıf ve konudur (`2-carpma`). Yeni konu, oyun ya da karakter `sunucu/src/Hizmet/Mufredat.php` dosyasına da eklenir; eklenmezse olayları reddedilir. `app/test/sozlesme_test.dart` iki tarafı karşılaştırır.
 
 Yanıt: `{"ok":true,"kabul":3}`. Reddedilen varsa `"reddedilen":[{"sira":1,"mesaj":"…"}]` eklenir; bunlar yeniden gönderilmez. 401 `kurulum_gecersiz`: kurulum silinmiştir, yeni numarayla yeniden kaydedilir.
 
@@ -87,7 +87,7 @@ Jeton istemez. `ETag` ile 304, 5 dakika önbellek.
 }
 ```
 
-`dilim`: `sabah`, `ogleden_sonra`, `aksam`, `herhangi`. `duyuru`: `null` ya da `{"baslik","metin"}`.
+`dilim`: `sabah`, `ogleden_sonra`, `aksam`, `herhangi`. Metinde `{ada}`, `{kalan}` ve hazır bulmacalarda `{a}`, `{b}` bulunabilir; uygulama doldurur. `duyuru`: `null` ya da `{"baslik","metin"}`.
 
 ### Üyelik (ebeveyn)
 

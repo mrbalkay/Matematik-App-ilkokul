@@ -239,7 +239,12 @@ void main() {
       expect(d.hesap.acik, isTrue);
       await d.hesap.sifreDegistir('gizli-sifre', 'yeni-sifre');
       expect(d.sunucu.uyeler['veli@example.com'], 'yeni-sifre');
+      d.kullanim.kuyruk.clear();
+      d.kullanim.yaz('oturum', {'saniye': 1});
+      d.kullanim.kuyruk.first['uye'] = false;
+      d.kullanim.yaz('oturum', {'saniye': 2});
       await d.hesap.sil('yeni-sifre');
+      expect(d.kullanim.kuyruk.map((o) => o['veri']), [{'saniye': 1}], reason: 'silinen hesapla oynananlar sonradan gönderilmez');
       expect(d.sunucu.uyeler, isEmpty);
       expect(d.hesap.acik, isFalse);
       d.sunucu.cevrimdisi = true;

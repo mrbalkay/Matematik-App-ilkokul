@@ -23,8 +23,7 @@ herkese görünür; Play Console'da siz girersiniz.
 - Gerekli veri türlerini topluyor ya da paylaşıyor mu: **Evet**
 - Aktarımda şifreleme: **Evet** (yalnızca HTTPS)
 - Kullanıcı verilerinin silinmesini isteyebilir mi: **Evet**. Uygulamada ebeveyn bölümünden hesap silme
-- Hesap oluşturma: **e-posta ve şifre**. Hesap silme adresi: `https://maths.balkay.net/destek`
-  (sayfada hesabın uygulamadan ve e-postayla nasıl silineceği yazmalıdır)
+- Hesap oluşturma: **e-posta ve şifre**. Hesap silme adresi: `https://maths.balkay.net/hesap-silme`
 
 Hiçbir veri **paylaşılmaz**. Hiçbiri geçici (ephemeral) işlenmez. Toplananların hepsi **isteğe bağlıdır**: hesap açmak
 zorunlu değildir, kullanım bilgisi ebeveyn bölümünden kapatılır.

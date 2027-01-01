@@ -23,7 +23,7 @@ esit(404, $t->git('/mathx/uyeler/999')['durum'], 'olmayan üye');
 $k = kurulumAc('ios', '1.2.3');
 $oyun = static fn (array $e = []): array => $e + ['ada' => '2-carpma', 'sinif' => 2, 'tur' => 'roket', 'yildiz' => 2, 'dogru' => 7, 'yanlis' => 3, 'saniye' => 130];
 api('POST', '/olay', ['olaylar' => [olay('acilis', ['kaynak' => 'bildirim'], 300), olay('oyun_basladi', ['ada' => '2-carpma', 'sinif' => 2, 'tur' => 'roket'], 290), olay('oyun_bitti', $oyun(), 150),
-    olay('oyun_birakildi', ['ada' => '2-carpma', 'sinif' => 2, 'tur' => 'roket', 'soru' => 6, 'saniye' => 20], 100), olay('bildirim_acildi', ['kalip' => 'sabah_deneme'], 301)]], $k['jeton']);
+    olay('oyun_birakildi', ['ada' => '2-carpma', 'sinif' => 2, 'tur' => 'roket', 'soru' => 6, 'saniye' => 20], 100), olay('bildirim_acildi', ['kalip' => 'sabah_deneme'], 301), olay('bildirim_acildi', ['kalip' => 'bulmaca_balik'], 302)]], $k['jeton']);
 $e = 'anne+test@ornek.test';
 $uye = api('POST', '/uye/kayit', ['eposta' => $e, 'sifre' => 'sifre-12345', 'onay' => true, 'metin_surumu' => '2027-01-01'], $k['jeton'])['json']['jeton'];
 api('POST', '/olay', ['olaylar' => [olay('oyun_bitti', $oyun(['yildiz' => 3]), -5)]], $k['jeton'], $uye);
@@ -90,11 +90,20 @@ $t->yolla("/mathx/kodlar/{$c['id']}/kapat", []);
 esit(1, (int) Vt::deger('SELECT devre_disi FROM uyelik_kodlari WHERE id = ?', [$c['id']]), 'kod kapandı');
 
 // Bildirimler
-$t->git('/mathx/bildirimler');
+icerir('<b>1</b> dokunma', $t->git('/mathx/bildirimler')['govde'], 'uygulamanın hazır metnine dokunma da görünür');
 $n = count(api('GET', '/ayar')['json']['bildirimler']['kaliplar']);
 $t->yolla('/mathx/bildirimler/yeni/ekle', ['kod' => 'deneme_1', 'baslik' => 'Deneme', 'metin' => 'Bir deneme metni', 'dilim' => 'aksam', 'sira' => '5', 'etkin' => '1']);
 esit($n + 1, count(api('GET', '/ayar')['json']['bildirimler']['kaliplar']), 'yeni metin uygulamaya gider');
 esit(400, $t->yolla('/mathx/bildirimler/deneme_1/kaydet', ['baslik' => 'X', 'metin' => 'Merhaba {ad}', 'dilim' => 'aksam', 'sira' => '5'])['durum'], 'çocuk adı yer tutucusu reddedilir');
+foreach (['{a} ile {b} kaç eder?' => 'yeni kodla bulmaca', 'Bak: https://ornek.test' => 'bağlantı', 'Yarım {ada' => 'kapanmamış parantez'] as $metin => $ad) {
+    $t->git('/mathx/bildirimler');
+    esit(400, $t->yolla('/mathx/bildirimler/deneme_1/kaydet', ['baslik' => 'X', 'metin' => $metin, 'dilim' => 'aksam', 'sira' => '5'])['durum'], "$ad reddedilir");
+}
+$t->git('/mathx/bildirimler');
+esit(303, $t->yolla('/mathx/bildirimler/bulmaca_balik/kaydet', ['baslik' => 'Balık', 'metin' => '{a} balık, {b} balık daha?', 'dilim' => 'aksam', 'sira' => '1', 'etkin' => '1'])['durum'], 'hazır bulmaca düzenlenir');
+dogru(!str_contains($t->git('/mathx/bildirimler')['govde'], 'En az 30 metin'), 'yeterli metin varken uyarı yok');
+Vt::calistir("UPDATE bildirim_kaliplari SET etkin = 0 WHERE kod LIKE 'bulmaca%'");
+icerir('En az 30 metin', $t->git('/mathx/bildirimler')['govde'], 'bulmacalar kapanınca uyarır');
 $t->git('/mathx/bildirimler');
 $t->yolla('/mathx/bildirimler/deneme_1/kaydet', ['baslik' => 'X', 'metin' => 'Yeni', 'dilim' => 'sabah', 'sira' => '5']);
 esit(['X', 0], array_values(Vt::satir("SELECT baslik, CAST(etkin AS SIGNED) FROM bildirim_kaliplari WHERE kod = 'deneme_1'")), 'düzenlendi ve kapatıldı');

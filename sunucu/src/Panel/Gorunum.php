@@ -63,12 +63,12 @@ final class Gorunum
         return ['android' => 'Android', 'ios' => 'iOS', 'web' => 'Web'][$p ?? ''] ?? self::e($p);
     }
 
-    /** "Android 14, telefon"; işletim sistemi adı platformla aynıysa yinelenmez @param array<string,mixed> $r */
+    /** "Android 14, telefon"; işletim sistemi adı platformla aynıysa yinelenmez, 0 bilinmiyor demektir @param array<string,mixed> $r */
     public static function cihaz(array $r): string
     {
         $p = self::platform($r['platform'] ?? '');
         $i = (string) ($r['isletim'] ?? '');
-        return ($i === '' || strcasecmp($i, $p) === 0 ? $p : (stripos($i, $p) === 0 ? self::e($i) : $p . ' ' . self::e($i))) . (($r['model_turu'] ?? 'web') !== 'web' ? ', ' . $r['model_turu'] : '');
+        return ($i === '' || $i === '0' || strcasecmp($i, $p) === 0 ? $p : (stripos($i, $p) === 0 ? self::e($i) : $p . ' ' . self::e($i))) . (($r['model_turu'] ?? 'web') !== 'web' ? ', ' . $r['model_turu'] : '');
     }
 
     /** Kurulumun kısa kodu: bağlantıyla ayrıntısına gider */

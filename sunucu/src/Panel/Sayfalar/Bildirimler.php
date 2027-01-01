@@ -16,6 +16,10 @@ final class Bildirimler
     public const DILIM = ['sabah' => 'Sabah', 'ogleden_sonra' => 'Öğleden sonra', 'aksam' => 'Akşam', 'herhangi' => 'Herhangi bir saat'];
     public const IZIN = ['verildi' => 'Verildi', 'acik' => 'Verildi', 'gecici' => 'Sessiz verildi', 'reddedildi' => 'Reddedildi', 'kapatildi' => 'Ebeveyn kapattı', 'kapali' => 'Kapalı', 'sorulmadi' => 'Sorulmadı', 'belirsiz' => 'Bilinmiyor'];
 
+    /** Uygulama ancak bu kadar açık metin (ve aralarında bu kadar bulmaca) varsa yalnızca bu listeyi kullanır (app: Kalip.birlestir) */
+    private const EN_AZ = 30;
+    private const EN_AZ_BULMACA = 8;
+
     public static function goster(string $hata = ''): void
     {
         $d = new Donem(30);
@@ -23,7 +27,10 @@ final class Bildirimler
         $acan = array_column(Vt::hepsi("SELECT deger, SUM(sayi) n FROM gunluk_sayac WHERE tur = 'bildirim' AND gun BETWEEN ? AND ? GROUP BY deger", [$d->bas, $d->son]), 'n', 'deger');
         $r = Vt::hepsi('SELECT * FROM bildirim_kaliplari ORDER BY sira, kod');
         $acik = count(array_filter($r, static fn (array $k): bool => (bool) $k['etkin']));
-        $h = ($hata !== '' ? '<p class="bildiri kotu" role="alert">' . Gorunum::e($hata) . '</p>' : '')
+        $bulmaca = count(array_filter($r, static fn (array $k): bool => $k['etkin'] && str_contains($k['baslik'] . $k['metin'], '{a}')));
+        $az = $etkin && ($acik < self::EN_AZ || $bulmaca < self::EN_AZ_BULMACA)
+            ? '<p class="bildiri kotu">En az ' . self::EN_AZ . ' metin ve ' . self::EN_AZ_BULMACA . ' bulmaca açık kalmalı (şu an ' . $acik . ' ve ' . $bulmaca . '). Daha azında uygulama kendi içindeki metinleri de kullanır; kapattıklarınız geri gelebilir.</p>' : '';
+        $h = $az . ($hata !== '' ? '<p class="bildiri kotu" role="alert">' . Gorunum::e($hata) . '</p>' : '')
             . '<div class="iki">' . Gorunum::bolum('Hatırlatmalar', '<p>' . ($etkin ? 'Açık. Uygulama ' . $acik . ' metinden seçip günün saatlerine dağıtır; saatleri ve günlük sayıyı ebeveyn belirler.' : 'Kapalı. Uygulama sunucudan yeni metin almaz ve hatırlatma planlamaz.') . '</p><p class="soluk">Değişiklik, uygulama bir sonraki açılışında internete bağlanınca geçerli olur. Hatırlatmayı cihaz gönderir; kaçının gönderildiği değil, kaçına dokunulduğu bilinir.</p>'
                 . Form::post('/bildirimler/' . ($etkin ? 'durdur' : 'baslat'), '', $etkin ? 'Bütün hatırlatmaları durdur' : 'Hatırlatmaları aç', $etkin ? 'sade' : ''))
             . Gorunum::bolum('Bildirim izni', Ozet::sayac($d, 'izin', static fn (string $x): string => self::IZIN[$x] ?? Gorunum::e($x), 'Bu dönemde izin yanıtı gelmedi.'), '<span class="soluk">' . $d->metin() . '</span>') . '</div>';
@@ -47,9 +54,25 @@ final class Bildirimler
     private static function form(string $adres, array $k): string
     {
         return Form::post($adres, ($k['kod'] === '' ? Form::metin('Kod', 'kod', '', 'required pattern="[a-z0-9]{1,20}([_\-][a-z0-9]{1,16}){0,4}" maxlength="40" autocapitalize="none"', 'Yalnızca istatistikte kullanılır: küçük harf, rakam, alt çizgi. Sonradan değişmez.') : '')
-            . Form::metin('Başlık', 'baslik', (string) $k['baslik'], 'required maxlength="60"') . Form::uzun('Metin', 'metin', (string) $k['metin'], 2, 'required maxlength="160"', 'Çocuğun adı kullanılamaz: kilit ekranında herkes görür.')
+            . Form::metin('Başlık', 'baslik', (string) $k['baslik'], 'required maxlength="60"') . Form::uzun('Metin', 'metin', (string) $k['metin'], 2, 'required maxlength="160"', 'Çocuğun adı kullanılamaz: kilit ekranında herkes görür. {ada} sıradaki adanın, {kalan} çıkartma sayfasındaki boş yerin yerine geçer; {a} ve {b} bulmacanın sayılarıdır.')
             . '<div class="yanyana">' . Form::secim('Zaman', 'dilim', self::DILIM, (string) $k['dilim']) . Form::metin('Sıra', 'sira', (string) $k['sira'], 'required min="0" max="9999"', '', 'number') . '</div>'
             . Form::kutu('Kullanılsın', 'etkin', (bool) $k['etkin']), $k['kod'] === '' ? 'Ekle' : 'Kaydet');
+    }
+
+    /** Uygulamanın dolduramayacağı metni göndermeden yakalar; uygunsa boş döner */
+    private static function yerTutucu(string $kod, string $metin): string
+    {
+        preg_match_all('/\{([^}]*)\}/', $metin, $m);
+        if (strpbrk((string) preg_replace('/\{[^}]*\}/', '', $metin), '{}') !== false || array_diff($m[1], ['a', 'b', 'ada', 'kalan']) !== []) {
+            return 'Yalnızca {ada}, {kalan}, {a} ve {b} kullanılabilir: çocuğun adı hatırlatmaya konmaz.';
+        }
+        $sayi = array_intersect(['a', 'b'], $m[1]);
+        if ($sayi === []) {
+            return '';
+        }
+        // Bulmacanın işlemini (+ - x) uygulama bilir; yeni kodla bulmaca kurulamaz
+        $hazir = array_column(json_decode((string) file_get_contents(MM_KOK . '/database/bildirimler.json'), true) ?: [], 'metin', 'kod');
+        return count($sayi) === 2 && str_contains($hazir[$kod] ?? '', '{a}') ? '' : '{a} ve {b} yalnızca hazır bulmaca metinlerinde, ikisi birlikte kullanılabilir.';
     }
 
     /** Kalıp kodu sayı değil metindir: adresten okunur */
@@ -79,7 +102,8 @@ final class Bildirimler
             preg_match('/^[a-z0-9]{1,20}([_-][a-z0-9]{1,16}){0,4}$/D', $kod) !== 1 || strlen($kod) > 40 => 'Kod yalnızca küçük harf, rakam ve alt çizgiden oluşmalı.',
             $v['baslik'] === '' || mb_strlen($v['baslik']) > 60 => 'Başlık 1-60 karakter olmalı.',
             $v['metin'] === '' || mb_strlen($v['metin']) > 160 => 'Metin 1-160 karakter olmalı.',
-            str_contains($v['baslik'] . $v['metin'], '{') => 'Metinde süslü parantez kullanılamaz: çocuğun adı hatırlatmaya konmaz.',
+            preg_match('~https?:|www\.~i', $v['baslik'] . ' ' . $v['metin']) === 1 => 'Çocuğa giden metinde bağlantı olamaz.',
+            ($yer = self::yerTutucu($kod, $v['baslik'] . ' ' . $v['metin'])) !== '' => $yer,
             !isset(self::DILIM[$v['dilim']]) => 'Zaman seçin.',
             default => '',
         };

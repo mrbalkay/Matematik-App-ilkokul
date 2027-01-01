@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Hatırlatma metinlerini (assets/bildirimler.json) üretir. Çalıştırma: cd app && python3 arac/bildirimler.py
 
+Yönetim panelinin hazır listesine (sunucu/database/bildirimler.json) de yazar. Sunucu o listeyi yalnızca kurulurken okur:
+yayındaki sunucuya yeni metin panelden ya da yeni bir göç adımıyla eklenir.
+
 {a} ve {b} bulmacanın sayılarıdır, sınıfa göre uygulamada seçilir. {ada}: sıradaki durak. {kalan}: çıkartma sayfasındaki boş yer.
 Kural: sıcak ve kısa. Suçlama, acele ettirme, "özledim, neredesin" yok. Çocuğun adı yazılmaz.
 """
@@ -100,5 +103,14 @@ ekle('hs_plan', 'Yeni hafta, yeni ada', 'Gelecek hafta hangi durağa gidelim? Ha
 
 assert len({x['kod'] for x in L}) == len(L) and len({x['metin'] for x in L}) == len(L)
 yer = pathlib.Path(__file__).resolve().parent.parent / 'assets' / 'bildirimler.json'
-yer.write_text('[\n' + ',\n'.join('  ' + json.dumps(x, ensure_ascii=False) for x in L) + '\n]\n', encoding='utf-8')
+
+
+def yaz(dosya, liste):
+    dosya.write_text('[\n' + ',\n'.join('  ' + json.dumps(x, ensure_ascii=False) for x in liste) + '\n]\n', encoding='utf-8')
+
+
+yaz(yer, L)
+panel = yer.parents[2] / 'sunucu' / 'database' / 'bildirimler.json'
+kodlar = {x['kod'] for x in L}
+yaz(panel, [{k: x[k] for k in ('kod', 'baslik', 'metin', 'dilim')} for x in L] + [x for x in json.loads(panel.read_text(encoding='utf-8')) if x['kod'] not in kodlar])
 print(len(L), 'metin')

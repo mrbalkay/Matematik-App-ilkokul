@@ -102,7 +102,7 @@ class Hesap extends ChangeNotifier {
   Yedek? cakisma;
 
   /// Oturum kapanmadan hemen önce (bekleyen kullanım kayıtları için)
-  VoidCallback? oturumBitti;
+  void Function({bool silindi})? oturumBitti;
 
   /// Kullanım bilgisi açıksa kurulum jetonu; girişte gönderilir, kurulum üyeye bağlanır
   String? Function() kurulumJetonu = () => null;
@@ -198,7 +198,7 @@ class Hesap extends ChangeNotifier {
 
   Future<void> sil(String sifre) async {
     await _iste('DELETE', '/uye', govde: {'sifre': sifre});
-    await _kapat();
+    await _kapat(silindi: true);
   }
 
   void _yedekSifirla() {
@@ -210,8 +210,8 @@ class Hesap extends ChangeNotifier {
     _yedekBilgisiYaz();
   }
 
-  Future<void> _kapat() async {
-    oturumBitti?.call();
+  Future<void> _kapat({bool silindi = false}) async {
+    oturumBitti?.call(silindi: silindi);
     _jeton = null;
     uye = null;
     _durum.proAyarla(false, null);

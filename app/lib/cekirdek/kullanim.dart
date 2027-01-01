@@ -157,8 +157,10 @@ class Kullanim extends ChangeNotifier {
     _gonderme ??= Timer(const Duration(seconds: 20), () => unawaited(gonder()));
   }
 
-  /// Oturum kapanınca: bekleyen kayıtlar sonradan girilen başka bir hesaba yazılmasın
-  void uyelikBitti() {
+  /// Oturum kapanınca: bekleyen kayıtlar sonradan girilen başka bir hesaba yazılmasın.
+  /// Hesap silindiyse hesapla oynananlar hiç gönderilmez: sunucudaki eşleri de silinmiştir.
+  void uyelikBitti({bool silindi = false}) {
+    if (silindi) _kuyruk.removeWhere((o) => o['uye'] == true);
     for (final o in _kuyruk) {
       o['uye'] = false;
     }
