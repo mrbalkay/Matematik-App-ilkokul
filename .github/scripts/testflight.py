@@ -54,6 +54,12 @@ def maske(eposta):
     return f'{ad[:2]}***@{alan}'
 
 
+def cikti(ad, deger):
+    if os.environ.get('GITHUB_OUTPUT'):
+        with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as f:
+            f.write(f'{ad}={deger}\n')
+
+
 def uygulama():
     v = istek('GET', '/v1/apps', params={'filter[bundleId]': BUNDLE})['data']
     return next((a for a in v if a['attributes']['bundleId'] == BUNDLE), None)
@@ -110,9 +116,11 @@ def hazirla():
         istek('POST', '/v1/bundleIds', {'data': {'type': 'bundleIds', 'attributes': {'identifier': BUNDLE, 'name': AD, 'platform': 'IOS'}}})
         print(f'Bundle ID oluşturuldu: {BUNDLE}')
     app = uygulama()
+    cikti('kayit', 'var' if app else 'yok')
     if not app:
-        dur(f"App Store Connect'te uygulama kaydı yok. Apple bunu yalnızca elle açtırıyor: appstoreconnect.apple.com > Uygulamalar > + > "
-            f"Yeni Uygulama > iOS, Türkçe, Bundle ID {BUNDLE}. Sonra bu akışı yeniden çalıştırın (docs/TESTFLIGHT.md).")
+        # Apple'ın API'si uygulama kaydı açmaz. Derleme ve imza yine de yapılır; imzalı IPA hazır bekler.
+        print(f"::warning::App Store Connect'te {BUNDLE} için uygulama kaydı yok; derleme yine de hazırlanıyor (docs/TESTFLIGHT.md).")
+        return
     print(f"Uygulama kaydı var: {app['attributes'].get('name')}")
     grup = ic_grup(app['id'])
     if not grup:
