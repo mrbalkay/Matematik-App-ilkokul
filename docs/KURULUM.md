@@ -16,8 +16,35 @@ Uygulama yalnızca telefona indirilmiş Türkçe sesi kullanır. Konuşma yoksa 
 ## Demoda bilinmesi gerekenler
 
 - Ebeveyn bölümü önce kilidi basılı tutmayı, sonra bir çarpma sorusunu ister.
-- "Demo: tüm adaları aç" anahtarı bütün oyunları açar. Yayından önce kaldırılacaktır.
-- Kayıtlar yalnızca cihazdadır. Uygulama silinirse ilerleme de silinir.
+- "Demo: tüm adaları aç" anahtarı bütün oyunları açar. Mağaza sürümünde yoktur ([MAGAZA.md](MAGAZA.md)).
+- İlerleme cihazdadır. Uygulama silinirse, ebeveyn hesabıyla yedeklenmemişse o da silinir.
+- Sunucu yayında değilse oyunlar yine çalışır; kullanım kayıtları cihazda bekler, hesap işlemleri bağlantı hatası verir.
+
+## Hatırlatmalar
+
+Hatırlatmaları telefonun kendisi kurar; bildirim sunucusu ve Apple push anahtarı gerekmez.
+
+- İlk turdan sonra karakter sorar, ebeveyn kapısından geçilince telefon izin ister. Ebeveyn bölümünden de açılır.
+- Başlangıçta günde 3 kezdir. Ebeveyn 1-4 arasında seçer, saatleri değiştirir ya da kapatır.
+- Hafta içi 15.30-19.30, hafta sonu 09.00-19.30 dışında hatırlatma kurulmaz.
+- Çocuk o gün oynadıysa ya da süresi dolduysa günün kalanı iptal edilir.
+- Takvim iki haftalıktır ve uygulama her açılıp kapanınca yenilenir. İki hafta hiç açılmazsa hatırlatma durur.
+- Metinler `app/assets/bildirimler.json` içindedir, `app/arac/bildirimler.py` üretir. Aynı metinler yönetim panelinde de durur (`sunucu/database/bildirimler.json`); orada değiştirilen ya da kapatılan metin uygulamanın sonraki açılışında geçerli olur. Panelde 30'dan az metin ya da 8'den az bulmaca açık kalırsa uygulama kendi metinlerini de kullanır.
+
+Android pil tasarrufu yüzünden hatırlatmayı geciktirebilir. Telefon kapalıyken zamanı geçen hatırlatma, telefon açılınca gösterilmez. Bazı Xiaomi, Oppo ve Huawei telefonlarda uygulamaya "otomatik başlatma" izni de gerekir.
+
+## Gizlilik ve mağaza yanıtları
+
+| Veri | Ne zaman gider |
+|---|---|
+| Rastgele kurulum numarası, işletim sistemi ana sürümü, telefon/tablet ayrımı, uygulama sürümü | "Kullanım bilgisi gönder" açıkken |
+| Açılış, süre, açılan sayfa, oynanan oyun ve sonucu, hatırlatma izni | "Kullanım bilgisi gönder" açıkken |
+| Ebeveynin e-postası | Hesap açılırsa |
+| Çocukların takma adları ve ilerlemesi | Ebeveyn yedeklemeyi başlatırsa |
+
+Mağaza formlarındaki karşılıkları: [APP-PRIVACY.md](APP-PRIVACY.md) (App Store; `app/ios/Runner/PrivacyInfo.xcprivacy` ile aynı olmalı) ve [GOOGLE-PLAY.md](GOOGLE-PLAY.md).
+
+"Kullanım bilgisi gönder" kapatılınca cihazdaki kuyruk silinir ve sunucudan kayıtların silinmesi istenir; o anda internet yoksa istek cihazda bekler (kartta yazar) ve sonraki açılışlarda yinelenir. Uygulama o arada kaldırılırsa kayıtlar saklama süresi sonunda silinir. Hesap uygulamadan silinebilir.
 
 ## Demo imzası
 
@@ -37,11 +64,7 @@ Anahtar tanımlanana kadar imza yalnızca aynı dalda ve en çok 7 gün arayla k
 
 ## iPhone ve iPad: TestFlight
 
-Demo iPhone'a henüz kurulamaz. Bunun için şunlar gerekir:
-
-1. Apple geliştirici hesabında `net.balkay.matematik` kimliğiyle uygulama kaydı.
-2. App Store Connect API anahtarının GitHub Secrets'a eklenmesi.
-3. İş akışına imzalama ve TestFlight'a gönderme adımının eklenmesi.
+[TESTFLIGHT.md](TESTFLIGHT.md). Mağaza sayfası: [MAGAZA.md](MAGAZA.md).
 
 ## Google Play
 
@@ -49,6 +72,5 @@ Demo iPhone'a henüz kurulamaz. Bunun için şunlar gerekir:
 
 ## Sıradaki aşamalar
 
-1. **Sunucu:** maths.balkay.net, ebeveyn hesabı, ilerlemenin eşitlenmesi. Android'e internet izni o zaman eklenir, Gizlilik metni de yenilenir.
-2. **Pro:** App Store ve Google Play abonelikleri.
-3. **Yayın:** mağaza metinleri, TestFlight ve Google Play kapalı testi.
+1. **Pro:** App Store ve Google Play abonelikleri.
+2. **Yayın:** App Store ve Google Play incelemesi ([MAGAZA.md](MAGAZA.md)).

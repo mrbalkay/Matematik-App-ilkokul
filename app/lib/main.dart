@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'cekirdek/durum.dart';
 import 'cekirdek/ses.dart';
+import 'cekirdek/yasam.dart';
 import 'uygulama.dart';
 
 /// Baloo 2 yazı tipinin lisansı (SIL OFL 1.1), lisans sayfasında görünür
@@ -19,9 +20,12 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(yaziLisansi);
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  final durum = Durum(await SharedPreferences.getInstance());
+  final kayit = await SharedPreferences.getInstance();
+  final durum = Durum(kayit);
   Ses.acik = durum.sesAcik;
   durum.addListener(() => Ses.acik = durum.sesAcik);
   unawaited(Ses.hazirla());
-  runApp(ChangeNotifierProvider.value(value: durum, child: const Uygulama()));
+  final yasam = await Yasam.kur(kayit, durum);
+  runApp(MultiProvider(providers: yasam.saglayicilar, child: const Uygulama()));
+  unawaited(yasam.baslat());
 }

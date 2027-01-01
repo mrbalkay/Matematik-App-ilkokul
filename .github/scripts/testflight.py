@@ -18,7 +18,7 @@ import requests
 
 API = 'https://api.appstoreconnect.apple.com'
 BUNDLE = 'net.balkay.matematik'
-AD = 'Matematik Macerasi'
+AD = 'Matematik Maceram'
 GRUP = 'Dahili Test'
 
 

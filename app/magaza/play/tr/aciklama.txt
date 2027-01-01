@@ -1,0 +1,27 @@
+Matematik Maceram, ilkokul çocukları için hazırlanmış oyunlarla matematik uygulamasıdır. Çocuk bir karakter seçer, sınıfının dünyasına girer ve oynayarak çalışır.
+
+OYUNLAR
+• Meyve Adaları (1. sınıf): elmaları sayar, sepete toplar.
+• Tren Vadisi (2. sınıf): ritmik sayarak eksik vagonu bulur.
+• Yıldız Üssü (3. sınıf): çarpar, roketin yakıtını doldurur.
+• Buluş Şehri (4. sınıf): büyük sayıları toplar, doğru balonu patlatır.
+
+Bu sürümde her dünyanın ilk adası açıktır. Diğer adalar haritada kilitli görünür ve sonraki sürümlerde açılacaktır.
+
+ÇOCUĞA GÖRE
+• Sorular başarıya göre kolaylaşır ya da zorlaşır.
+• Yanlışta ceza yoktur, ipucu vardır. Geri sayım ve can kaybı yoktur.
+• Yönergeler Türkçe seslendirilir; okumayı yeni öğrenenler de oynar.
+• Kedi Mırnav, köpek Karabaş, tavşan Pamuk ve penguen Paytak dokununca tepki verir.
+• Yıldızlarla kıyafet alınır, çıkartmalar toplanır.
+
+EBEVEYNE
+• Günlük oyun süresi ve konulara göre gelişim tek ekranda.
+• Zorlanılan konu için evde yapılacak küçük öneriler.
+• Günlük süre sınırı: süre dolunca Mırnav uykuya geçer.
+• Ebeveyn bölümü kilitlidir; çocuk kendi başına giremez.
+
+GÜVENLİ
+• Reklam, sohbet ve üçüncü taraf izleme yoktur.
+• Hesap açmadan ve internetsiz oynanır.
+• Kullanım bilgisi yalnızca kendi sunucumuza gider, çocuğun takma adını içermez ve ebeveyn bölümünden kapatılabilir.

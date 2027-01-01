@@ -1,0 +1,19 @@
+Matematik Maceram (Math Adventure) is a math practice app for Turkish primary school children aged 6-10. The interface and the voice prompts are in Turkish.
+
+No account is needed: everything the child uses works without signing in and offline.
+
+HOW TO TRY IT
+1. First screen: tap the card to add a child, type any nickname, pick a grade and a character, tap the yellow button.
+2. Map: tap the island with the yellow label to play. Each round is a few questions. Wrong answers show a hint; there is no penalty.
+3. Other grades: tap the grade name at the top of the map, or swipe.
+
+WHAT IS FREE
+The first island of each of the four grades is free and complete. The other islands are shown as locked. This version sells nothing and has no code entry or link to buy elsewhere. A parent account that already has a membership from our Android app opens all islands after signing in.
+
+PARENTAL GATE
+Map > "Ebeveyn" (Parent): press and hold the lock, then answer the multiplication question. Settings, reports, the daily time limit and anything meant for parents are only behind this gate.
+
+PARENT ACCOUNT (OPTIONAL)
+Only behind the parental gate. It belongs to the parent, backs up progress and can be deleted in the same place. Nothing in the app requires it, so no demo account is provided.
+
+There are no ads, no chat, no user-generated content, no third-party analytics or SDKs, and no purchases in this version.

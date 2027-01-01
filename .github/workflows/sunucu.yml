@@ -1,0 +1,80 @@
+name: Sunucu (PHP + MySQL)
+
+on:
+  push:
+    branches: ['**']
+    paths: ['sunucu/**', '.github/workflows/sunucu.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test (PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix: { php: ['8.1', '8.3'] }
+    services:
+      mysql:
+        image: mysql:8.0
+        env: { MYSQL_ROOT_PASSWORD: root, MYSQL_DATABASE: mm_test, MYSQL_USER: mm, MYSQL_PASSWORD: mm }
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    # Yalnızca bu işin geçici veritabanı
+    env:
+      MM_VT_SUNUCU: 127.0.0.1
+      MM_VT_PORT: '3306'
+      MM_VT_AD: mm_test
+      MM_VT_KULLANICI: mm
+      MM_VT_SIFRE: mm
+    defaults: { run: { working-directory: sunucu } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '${{ matrix.php }}', extensions: 'pdo_mysql, curl, openssl, mbstring', coverage: none }
+      - name: Sözdizimi
+        run: |
+          find . -name '*.php' -print0 | xargs -0 -n1 -P4 php -l > /dev/null
+          bash -n deploy/paketle.sh && bash -n deploy/otomatik-guncelle.sh
+      - name: Uçtan uca testler
+        run: php tests/calistir.php
+      - name: Paket ve güncelleyici
+        run: sudo --preserve-env=PATH,MM_VT_SUNUCU,MM_VT_PORT,MM_VT_AD,MM_VT_KULLANICI,MM_VT_SIFRE env "PATH=$PATH" bash tests/guncelleyici_test.sh
+
+  # Sunucudaki matematik-guncelle bu sürümü indirir: public_html.zip + SURUM.txt (docs/SUNUCU.md)
+  yayin:
+    name: Paketi yayımla (sunucu-son)
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/epic-gauss-sqsw9f'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: write }
+    concurrency: { group: sunucu-son, cancel-in-progress: false }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      R: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Paketle
+        run: MG_SIRA=${{ github.run_number }} MG_COMMIT="$GITHUB_SHA" bash sunucu/deploy/paketle.sh dist
+      - name: Yayımla
+        run: |
+          # Eski bir çalıştırma yeniden başlatılırsa daha yeni paketin üstüne yazmaz
+          if gh release download sunucu-son -R "$R" -p SURUM.txt -O eski.txt 2> /dev/null; then
+            eski="$(head -1 eski.txt | cut -d- -f1)"
+            if [[ "$eski" =~ ^[0-9]+$ ]] && [ "$eski" -gt "${{ github.run_number }}" ]; then
+              echo "Yayımdaki paket daha yeni ($eski); atlandı."
+              exit 0
+            fi
+          fi
+          gh release view sunucu-son -R "$R" > /dev/null 2>&1 \
+            || gh release create sunucu-son -R "$R" --target "$GITHUB_SHA" --prerelease \
+                 --title 'Son sunucu paketi' --notes 'Sunucudaki matematik-guncelle bu paketi kurar. Ayar dosyası ve şifre içermez.'
+          # Önce paket, sonra sürüm bilgisi: güncelleyici yeni sürümü gördüğünde paket hazırdır
+          gh release upload sunucu-son dist/public_html.zip --clobber -R "$R"
+          gh release upload sunucu-son dist/SURUM.txt --clobber -R "$R"
+          cat dist/SURUM.txt

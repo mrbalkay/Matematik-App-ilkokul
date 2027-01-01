@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matematik/cekirdek/durum.dart';
 import 'package:matematik/cekirdek/ses.dart';
+import 'package:matematik/cekirdek/yasam.dart';
 import 'package:matematik/uygulama.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -37,8 +38,8 @@ Future<Durum> testDurumu({Map<String, Object> ilk = const {}}) async {
   return Durum(await SharedPreferences.getInstance(), saat: () => DateTime(2027, 1, 5, 10));
 }
 
-/// [ekran] uygulama içinde kurulur. Sürekli hareket olduğundan pumpAndSettle KULLANILMAZ; pump(süre) kullanın.
-Future<void> kur(WidgetTester t, Widget ekran, {required Durum durum, Size boyut = telefon, bool hareketAz = false}) async {
+/// [ekran] uygulama içinde kurulur; [yasam] verilirse hesap, hatırlatma ve kullanım hizmetleri de sağlanır. Sürekli hareket olduğundan pumpAndSettle KULLANILMAZ; pump(süre) kullanın.
+Future<void> kur(WidgetTester t, Widget ekran, {required Durum durum, Size boyut = telefon, bool hareketAz = false, Yasam? yasam}) async {
   await t.runAsync(yaziYukle);
   t.view
     ..physicalSize = boyut * 2
@@ -48,7 +49,7 @@ Future<void> kur(WidgetTester t, Widget ekran, {required Durum durum, Size boyut
     t.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
     addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
   }
-  await t.pumpWidget(RepaintBoundary(key: _kok, child: ChangeNotifierProvider.value(value: durum, child: Uygulama(ilkEkran: ekran))));
+  await t.pumpWidget(RepaintBoundary(key: _kok, child: MultiProvider(providers: yasam?.saglayicilar ?? [ChangeNotifierProvider.value(value: durum)], child: Uygulama(ilkEkran: ekran))));
   await t.pump(const Duration(milliseconds: 600));
 }
 

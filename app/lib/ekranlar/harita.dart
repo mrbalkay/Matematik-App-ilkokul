@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../cekirdek/derleme.dart';
 import '../cekirdek/durum.dart';
 import '../cekirdek/mufredat.dart';
 import '../cekirdek/ses.dart';
@@ -432,7 +433,7 @@ class DunyaSayfasiState extends State<DunyaSayfasi> with SingleTickerProviderSta
     final simdiki = d.siradaki(widget.sinif), durakAdi = const ['adasını', 'durağını', 'gezegenini', 'binasını'][widget.sinif - 1];
     final String metin;
     if (d.proGerekli(_adalar[i])) {
-      metin = 'Burası yakında açılacak! Şimdi ${simdiki.ad} oynayalım.';
+      metin = '${Derleme.magaza ? 'Burası şimdilik kilitli.' : 'Burası yakında açılacak!'} Şimdi ${simdiki.ad} oynayalım.';
     } else {
       metin = 'Önce ${_adalar[max(0, i - 1)].ad} $durakAdi bitir!';
     }
@@ -532,7 +533,7 @@ class DunyaSayfasiState extends State<DunyaSayfasi> with SingleTickerProviderSta
                               motor: m,
                               yildiz: p.adalar[_adalar[i].id] ?? 0,
                               acik: _acik!.contains(_adalar[i].id),
-                              yakinda: d.proGerekli(_adalar[i]),
+                              yakinda: !Derleme.magaza && d.proGerekli(_adalar[i]),
                               simdiki: i == simdiki && _acik!.contains(_adalar[i].id),
                               onTap: () => _durakDokun(i),
                             ),

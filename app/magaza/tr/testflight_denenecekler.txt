@@ -1,0 +1,12 @@
+Çocuğunuzla birlikte deneyin:
+
+1. İlk açılışta takma ad, sınıf ve karakter seçimi
+2. Haritada sarı düğmeli ada: bir tur oynayın, bilerek yanlış da yapın ve ipucuna bakın
+3. Oyun sonu ödülü, çıkartma albümü ve dolap
+4. Ebeveyn bölümü: kilidi basılı tutun, çarpma sorusunu yanıtlayın, günlük süre sınırını deneyin
+5. Uygulamayı kapatıp açınca ilerlemenin yerinde durması
+6. Ses, konuşma ve sessiz kullanım
+
+Bütün adaları görmek için: Ebeveyn bölümü > Demo: tüm adaları aç. Bu anahtar yalnızca deneme sürümlerinde vardır.
+
+Sorun bildirirken telefon modelini ve hangi oyunda olduğunu yazın. Ekran görüntüsü alıp TestFlight'tan doğrudan da gönderebilirsiniz.
