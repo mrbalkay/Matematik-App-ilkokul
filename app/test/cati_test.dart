@@ -62,6 +62,7 @@ Future<void> sesiDinle(WidgetTester t, List<String> soylenen) async {
   final m = t.binding.defaultBinaryMessenger;
   m.setMockMethodCallHandler(const MethodChannel('flutter_tts'), (c) async {
     if (c.method == 'speak') soylenen.add(c.arguments is Map ? '${(c.arguments as Map)['text']}' : '${c.arguments}');
+    if (c.method == 'getVoices') return [{'name': 'tr', 'locale': 'tr-TR'}];
     return 1;
   });
   for (final ad in ['xyz.luan/audioplayers', 'xyz.luan/audioplayers.global']) {

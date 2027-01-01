@@ -55,6 +55,7 @@ Future<List<String>> sesiDinle(WidgetTester t) async {
   const tts = MethodChannel('flutter_tts');
   m.setMockMethodCallHandler(tts, (c) async {
     if (c.method == 'speak') l.add((c.arguments is Map ? (c.arguments as Map)['text'] : c.arguments) as String);
+    if (c.method == 'getVoices') return [{'name': 'tr', 'locale': 'tr-TR'}];
     return 1;
   });
   for (final k in ['xyz.luan/audioplayers', 'xyz.luan/audioplayers.global']) {
