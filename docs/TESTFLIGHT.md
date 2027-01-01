@@ -26,8 +26,8 @@ Apple bu adımı yalnızca elle yaptırıyor.
 
 1. developer.apple.com/account/resources/identifiers/add/bundleId > App > Explicit `net.balkay.matematik` > Register.
    (Anahtarlar girildikten sonra akış bir kez çalıştıysa bu kayıt zaten açılmıştır.)
-2. appstoreconnect.apple.com > Uygulamalar > **+** > Yeni Uygulama: iOS, ad `Matematik Macerası` (alınmışsa
-   benzeri), dil Türkçe, paket kimliği `net.balkay.matematik`, SKU `matematik`.
+2. appstoreconnect.apple.com > Uygulamalar > **+** > Yeni Uygulama: iOS, ad `Maths: Matematik Maceram`. Kayıt 01.01.2027'de açıldı (Apple ID 6855209990); yeniden
+   açmak gerekmez. Dil Türkçe, paket kimliği `net.balkay.matematik`, SKU `matematik`.
 
 ## Gönderim
 

@@ -42,7 +42,7 @@ class _UygulamaState extends State<Uygulama> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'Matematik Macerası',
+        title: 'Matematik Maceram',
         debugShowCheckedModeBanner: false,
         theme: uygulamaTemasi(),
         locale: const Locale('tr'),

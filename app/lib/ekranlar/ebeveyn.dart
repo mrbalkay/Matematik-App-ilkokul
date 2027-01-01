@@ -514,7 +514,7 @@ class _GizlilikKarti extends StatelessWidget {
               altRenk: const Color(0xFFA9D3DE),
               kalinlik: 4,
               yaricap: 22,
-              onTap: () => showLicensePage(context: context, applicationName: 'Matematik Macerası'),
+              onTap: () => showLicensePage(context: context, applicationName: 'Matematik Maceram'),
               child: Row(
                 children: [
                   const Icon(Icons.description_rounded, color: Renk.murekkep, size: 24),
