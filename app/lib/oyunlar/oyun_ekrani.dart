@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../cekirdek/durum.dart';
+import '../cekirdek/kullanim.dart';
 import '../cekirdek/mufredat.dart';
 import '../cekirdek/ses.dart';
 import '../cekirdek/sorular.dart';
@@ -42,6 +43,9 @@ class _OyunEkraniState extends State<OyunEkrani> with WidgetsBindingObserver {
   late final Timer _sayac;
   bool _onde = true;
 
+  /// Oyunun ekranda durduğu süre
+  final _gecen = Stopwatch()..start();
+
   /// Sahnenin durumuna ulaşmak için; her soruda yenilenir ki sahne baştan kurulsun
   GlobalKey _sahne = GlobalKey();
 
@@ -59,13 +63,17 @@ class _OyunEkraniState extends State<OyunEkrani> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _soruHazirla();
+    _kullanim('oyun_basladi');
     _sayac = Timer.periodic(const Duration(seconds: 5), (_) {
       if (_onde) _durum.sureEkle(5);
     });
   }
 
+  void _kullanim(String olay, [Map<String, Object> ek = const {}]) => Kullanim.olay(olay, {'ada': widget.ada.id, 'sinif': widget.ada.sinif, 'tur': widget.ada.oyun.name, ...ek});
+
   @override
   void dispose() {
+    if (_sonuc == null) _kullanim('oyun_birakildi', {'soru': _sira + 1, 'saniye': _gecen.elapsed.inSeconds});
     WidgetsBinding.instance.removeObserver(this);
     _gecis?.cancel();
     _bosluk?.cancel();
@@ -80,6 +88,7 @@ class _OyunEkraniState extends State<OyunEkrani> with WidgetsBindingObserver {
     final onde = s == AppLifecycleState.resumed;
     if (onde == _onde) return;
     _onde = onde;
+    onde ? _gecen.start() : _gecen.stop();
     if (!onde) {
       // Arka planda soru ilerlemez (Ses kendiliğinden susar); dönünce kaldığı yerden sürer
       _gecis?.cancel();
@@ -152,7 +161,10 @@ class _OyunEkraniState extends State<OyunEkrani> with WidgetsBindingObserver {
       _dogruOldu = true;
       _ruh = Ruh.mutlu;
     });
-    if (_sira + 1 >= turSorusu) _sonuc = _durum.turBitir(widget.ada, _ilkDogru);
+    if (_sira + 1 >= turSorusu) {
+      _sonuc = _durum.turBitir(widget.ada, _ilkDogru);
+      _kullanim('oyun_bitti', {'yildiz': _sonuc!.yildiz, 'dogru': _ilkDogru, 'yanlis': turSorusu - _ilkDogru, 'saniye': _gecen.elapsed.inSeconds});
+    }
     _gecisKur();
   }
 

@@ -1,4 +1,4 @@
-// Çocuk profilleri, ilerleme ve ayarlar. Yalnızca cihazda saklanır.
+// Çocuk profilleri, ilerleme ve ayarlar. Cihazda saklanır; ebeveyn isterse hesabına yedekler (hesap.dart).
 
 import 'dart:async';
 import 'dart:convert';
@@ -142,6 +142,11 @@ class Durum extends ChangeNotifier {
   /// Yalnızca demo: ebeveyn bütün adaları açabilir. Yayından önce kaldırılacak.
   bool demoAcik = false;
 
+  /// Ebeveyn hesabından gelen Pro. Bitiş tarihine kadar internetsiz de geçerlidir; null süresizdir.
+  bool _pro = false;
+  DateTime? proBitis;
+  bool get proEtkin => _pro && (proBitis == null || _saat().isBefore(proBitis!));
+
   Profil? get profil => profiller.where((p) => p.id == _secili).firstOrNull;
 
   void _yukle() {
@@ -154,6 +159,8 @@ class Durum extends ChangeNotifier {
       sureSiniri = j['sureSiniri'] as int? ?? 0;
       sesAcik = j['sesAcik'] as bool? ?? true;
       demoAcik = j['demoAcik'] as bool? ?? false;
+      _pro = j['pro'] as bool? ?? false;
+      proBitis = DateTime.tryParse(j['proBitis'] as String? ?? '');
     } catch (e) {
       // Bozuk kayıt uygulamayı kilitlemesin; ham metin yedeklenir, baştan başlanır
       debugPrint('Kayıt okunamadı: $e');
@@ -172,6 +179,7 @@ class Durum extends ChangeNotifier {
           'sureSiniri': sureSiniri,
           'sesAcik': sesAcik,
           'demoAcik': demoAcik,
+          if (_pro) ...{'pro': true, 'proBitis': proBitis?.toIso8601String()},
         })));
     notifyListeners();
   }
@@ -213,8 +221,8 @@ class Durum extends ChangeNotifier {
   }
 
   // --- Adalar
-  /// Ücretsiz değilse Pro gerekir (satış henüz yok: "yakında")
-  bool proGerekli(Ada ada) => !ada.ucretsiz && !demoAcik;
+  /// Ücretsiz değilse Pro gerekir (satış henüz yok: "yakında"; üyelik koduyla açılır)
+  bool proGerekli(Ada ada) => !ada.ucretsiz && !demoAcik && !proEtkin;
 
   /// Önceki ada bitirilmeden sıradaki açılmaz
   bool sirasiGeldi(Ada ada) {
@@ -224,7 +232,7 @@ class Durum extends ChangeNotifier {
   }
 
   /// Demoda bütün adalar sıra beklemeden açılır
-  bool acikMi(Ada ada) => demoAcik || (ada.ucretsiz && sirasiGeldi(ada));
+  bool acikMi(Ada ada) => demoAcik || (!proGerekli(ada) && sirasiGeldi(ada));
 
   /// Haritada Mırnav'ın durduğu ada: açık olup bitirilmemiş ilk ada, yoksa son açık ada
   Ada siradaki(int sinif) {
@@ -318,6 +326,57 @@ class Durum extends ChangeNotifier {
   void demoAyarla(bool v) {
     demoAcik = v;
     _kaydet();
+  }
+
+  void proAyarla(bool pro, DateTime? bitis) {
+    if (_pro == pro && proBitis == bitis) return;
+    _pro = pro;
+    proBitis = pro ? bitis : null;
+    _kaydet();
+  }
+
+  // --- Yedek
+  /// Bugün herhangi bir çocuk bir dakikadan uzun oynadıysa o profiller
+  Iterable<Profil> get bugunOynayanlar => profiller.where((p) => (p.saniyeler[gunAnahtari()] ?? 0) >= 60);
+
+  /// Hesaba yedeklenen kısım: profiller ve süre sınırı. Ses, demo ve Pro cihazda kalır. Dakikaların son 60 günü yeter.
+  Map<String, dynamic> disaAktar() {
+    final sinir = gunAnahtari(_saat().subtract(const Duration(days: 60)));
+    return {
+      'bicim': 1,
+      'profiller': [
+        for (final p in profiller)
+          p.toJson()
+            ..['saniyeler'] = {
+              for (final e in p.saniyeler.entries)
+                if (e.key.compareTo(sinir) >= 0) e.key: e.value,
+            },
+      ],
+      'sureSiniri': sureSiniri,
+    };
+  }
+
+  /// Yedekteki profiller buradakilerin yerine geçer. Okunamayan yedekte false döner, hiçbir şey değişmez.
+  bool iceAktar(Map<String, dynamic> j) {
+    final yeni = yedekProfilleri(j);
+    if (yeni == null) return false;
+    profiller
+      ..clear()
+      ..addAll(yeni);
+    if (profil == null) _secili = profiller.firstOrNull?.id;
+    if (j['sureSiniri'] case final int s) sureSiniri = s.clamp(0, 120);
+    _kaydet();
+    return true;
+  }
+
+  static List<Profil>? yedekProfilleri(Map<String, dynamic> j) {
+    try {
+      final l = [for (final p in j['profiller'] as List) Profil.fromJson((p as Map).cast<String, dynamic>())];
+      final gecerli = l.length <= enCokProfil && {for (final p in l) p.id}.length == l.length && l.every((p) => p.ad.trim().isNotEmpty && p.sinif >= 1 && p.sinif <= 4);
+      return gecerli ? l : null;
+    } catch (_) {
+      return null;
+    }
   }
 }
 

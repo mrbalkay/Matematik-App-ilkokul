@@ -1,9 +1,23 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
+import 'cekirdek/bildirim_plan.dart';
+import 'cekirdek/bildirimler.dart';
+import 'cekirdek/durum.dart';
+import 'cekirdek/kullanim.dart';
+import 'cekirdek/ses.dart';
 import 'cekirdek/tema.dart';
+import 'ekranlar/bildirim_daveti.dart';
+import 'ekranlar/bulmaca.dart';
+import 'ekranlar/cikartmalar.dart';
+import 'ekranlar/dolap.dart';
+import 'ekranlar/ebeveyn.dart';
+import 'ekranlar/harita.dart';
+import 'ekranlar/odul.dart';
 import 'ekranlar/profiller.dart';
+import 'ekranlar/sure_doldu.dart';
 
 class Uygulama extends StatefulWidget {
   const Uygulama({super.key, this.ilkEkran = const ProfillerEkrani()});
@@ -15,21 +29,65 @@ class Uygulama extends StatefulWidget {
 
 /// Sistemin geri tuşuna art arda basılınca yalnızca bir ekran kapanır: ekran değişirken gelen ikinci basış yutulur.
 class _UygulamaState extends State<Uygulama> with WidgetsBindingObserver {
-  late final _izci = _GecisIzci(_kilitle);
-  Timer? _kilit;
+  late final _izci = _GecisIzci(_kilitle, acildi: _ekranAcildi, donuldu: _ekranaDonuldu);
+  final _gezgin = GlobalKey<NavigatorState>();
+  Timer? _kilit, _davet;
+  Bildirimler? _bildirimler;
 
   // MaterialApp'ten önce eklenir, geri tuşunu ondan önce görür
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _bildirimler = context.read<Bildirimler?>()?..dokunulan.addListener(_hatirlatma);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _hatirlatma());
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _bildirimler?.dokunulan.removeListener(_hatirlatma);
     _kilit?.cancel();
+    _davet?.cancel();
     super.dispose();
+  }
+
+  void _ekranAcildi(Widget? e) {
+    final ad = switch (e) { HaritaEkrani() => 'harita', CikartmalarEkrani() => 'cikartmalar', DolapEkrani() => 'dolap', EbeveynEkrani() => 'ebeveyn', _ => null };
+    if (ad != null) Kullanim.olay('sayfa', {'ad': ad});
+  }
+
+  /// Ödül ekranından haritaya dönünce, sırası geldiyse karakter hatırlatma için izin ister
+  void _ekranaDonuldu(Widget? kapanan, Widget? ustteki) {
+    _davet?.cancel();
+    final b = _bildirimler;
+    if (b == null || kapanan is! OdulEkrani || ustteki is! HaritaEkrani || !b.sorulsun) return;
+    // Haritada yeni adaya yürüyüş bitsin
+    _davet = Timer(const Duration(milliseconds: 2800), () {
+      final c = _gezgin.currentContext;
+      if (!mounted || c == null || _izci.ustteki is! HaritaEkrani || !b.sorulsun || WidgetsBinding.instance.lifecycleState == AppLifecycleState.paused) return;
+      unawaited(bildirimDavetiAc(c, b));
+    });
+  }
+
+  /// Dokunulan hatırlatmanın yerini açar. Süren oyunu ve ebeveyn bölümünü bölmez; süre dolduysa uyku ekranı gelir.
+  void _hatirlatma() {
+    final b = _bildirimler, h = b?.dokunulan.value, n = _gezgin.currentState;
+    if (b == null || h == null || n == null || !mounted) return;
+    final d = context.read<Durum>();
+    b.dokunulan.value = null;
+    if (d.profiller.isEmpty || !_izci.cocukEkrani) return;
+    if (d.profil == null) d.profilSec(d.profiller.first.id);
+    Ses.sus();
+    n.popUntil((r) => r.isFirst || _ekran(r) is HaritaEkrani);
+    if (_izci.ustteki is! HaritaEkrani && widget.ilkEkran is! HaritaEkrani) unawaited(n.push(gecis<void>(const HaritaEkrani())));
+    if (d.sureDoldu) {
+      unawaited(n.push(gecis<void>(const SureDolduEkrani())));
+    } else if (h.hedef == Hedef.bulmaca) {
+      unawaited(n.push(gecis<void>(BulmacaEkrani(h))));
+    } else if (h.hedef == Hedef.cikartma) {
+      unawaited(n.push(gecis<void>(const CikartmalarEkrani())));
+    }
   }
 
   void _kilitle() {
@@ -50,29 +108,57 @@ class _UygulamaState extends State<Uygulama> with WidgetsBindingObserver {
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         // Çok büyük yazı ayarı oyun alanını taşırmasın; büyütme yine de çalışır
         builder: (context, child) => MediaQuery.withClampedTextScaling(maxScaleFactor: 1.25, child: child!),
+        navigatorKey: _gezgin,
         navigatorObservers: [_izci],
         home: widget.ilkEkran,
       );
 }
 
+/// [gecis] ile açılan ekran; pencere ve alt sayfalarda null
+Widget? _ekran(Route<dynamic>? r) => r?.settings.arguments is Widget ? r!.settings.arguments! as Widget : null;
+
 class _GecisIzci extends NavigatorObserver {
-  _GecisIzci(this.degisti);
+  _GecisIzci(this.degisti, {required this.acildi, required this.donuldu});
   final VoidCallback degisti;
+  final void Function(Widget? ekran) acildi;
+  final void Function(Widget? kapanan, Widget? ustteki) donuldu;
+  final _yigin = <Route<dynamic>>[];
+
+  Widget? get ustteki => _ekran(_yigin.lastOrNull);
+
+  /// Yalnızca çocuğun gezindiği ekranlar açık: oyun, ebeveyn bölümü, kapı ve pencereler değil
+  bool get cocukEkrani => _yigin.skip(1).every((r) => switch (_ekran(r)) { HaritaEkrani() || CikartmalarEkrani() || DolapEkrani() || OdulEkrani() || SureDolduEkrani() || BulmacaEkrani() => true, _ => false });
 
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _yigin.add(route);
+    acildi(_ekran(route));
     if (previousRoute != null) degisti();
   }
 
   @override
-  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) => degisti();
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _yigin.remove(route);
+    donuldu(_ekran(route), _ekran(previousRoute));
+    degisti();
+  }
 
   @override
-  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) => degisti();
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) => _yigin.remove(route);
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    final i = oldRoute == null ? -1 : _yigin.indexOf(oldRoute);
+    if (newRoute != null) i < 0 ? _yigin.add(newRoute) : _yigin[i] = newRoute;
+    acildi(_ekran(newRoute));
+    degisti();
+  }
 }
 
 /// Ekran geçişi: hafif büyüyerek açılır ("hareketi azalt" açıksa yalnızca belirir)
 Route<T> gecis<T>(Widget ekran) => PageRouteBuilder<T>(
+      // Geçiş izleyicisi hangi ekranın açıldığını buradan bilir
+      settings: RouteSettings(arguments: ekran),
       transitionDuration: const Duration(milliseconds: 420),
       reverseTransitionDuration: const Duration(milliseconds: 260),
       pageBuilder: (_, _, _) => ekran,

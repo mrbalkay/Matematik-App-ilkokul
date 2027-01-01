@@ -8,11 +8,16 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../cekirdek/bildirimler.dart';
 import '../cekirdek/durum.dart';
+import '../cekirdek/hesap.dart';
+import '../cekirdek/kullanim.dart';
 import '../cekirdek/ses.dart';
 import '../cekirdek/tema.dart';
 import '../karakterler/karakter.dart';
 import 'ebeveyn_grafik.dart';
+import 'ebeveyn_hatirlatma.dart';
+import 'ebeveyn_hesap.dart';
 import 'ebeveyn_kapi.dart';
 import 'ebeveyn_konular.dart';
 import 'ebeveyn_parcalar.dart';
@@ -172,7 +177,10 @@ class _PanelState extends State<_Panel> with SingleTickerProviderStateMixin {
   }
 
   /// (grafik, konular, sol alt, sağ alt)
-  (Widget?, Widget?, List<Widget?>, List<Widget?>) _kartlar(Durum d, Profil? p, bool cift) => (
+  (Widget?, Widget?, List<Widget?>, List<Widget?>) _kartlar(Durum d, Profil? p, bool cift) {
+    final b = context.watch<Bildirimler?>(), h = context.watch<Hesap?>(), kullanim = context.watch<Kullanim?>();
+    final duyuru = kullanim?.uzak.duyuru, enDusuk = kullanim?.uzak.enDusukSurum;
+    return (
         p == null
             ? EbeveynKart(baslik: 'Çocuk profili yok', child: Text('Geri dönüp yeni bir profil ekleyebilirsiniz.', style: yazi(16, kalinlik: FontWeight.w600)))
             : EbeveynKart(
@@ -182,7 +190,11 @@ class _PanelState extends State<_Panel> with SingleTickerProviderStateMixin {
               ),
         p == null ? null : EbeveynKart(key: ValueKey('konular_${p.id}'), baslik: 'Konular', child: KonuListesi(konuSatirlari(p), ad: p.ad)),
         [
+          if (enDusuk != null && surumEski(kullanim!.cihaz.surum, enDusuk))
+            const EbeveynKart(baslik: 'Yeni sürüm var', child: Text('Uygulamayı mağazadan güncelleyin; yedekleme eski sürümde durabilir.', style: TextStyle(fontFamily: 'Baloo2', fontSize: 16, fontWeight: FontWeight.w600, height: 1.3))),
+          if (duyuru != null) EbeveynKart(key: const ValueKey('duyuru'), baslik: duyuru.baslik, child: Text(duyuru.metin, style: yazi(16, kalinlik: FontWeight.w600, satir: 1.3))),
           _SureKarti(d, onDegis: _sevindir),
+          if (b != null && b.durum != HatirlatmaDurumu.desteklenmiyor) HatirlatmaKarti(b),
           EbeveynKart(
             child: Column(
               children: [
@@ -216,11 +228,12 @@ class _PanelState extends State<_Panel> with SingleTickerProviderStateMixin {
               },
             ),
           ),
-          if (cift) const _GizlilikKarti(),
+          if (cift) _GizlilikKarti(kullanim),
         ],
         [
-          const _ProKarti(),
-          if (!cift) const _GizlilikKarti(),
+          if (h != null) HesapKarti(h),
+          _ProKarti(d),
+          if (!cift) _GizlilikKarti(kullanim),
           if (p != null)
             EbeveynKart(
               baslik: 'Profil',
@@ -246,6 +259,7 @@ class _PanelState extends State<_Panel> with SingleTickerProviderStateMixin {
             ),
         ],
       );
+  }
 }
 
 /// Kartlar ilk açılışta sırayla yükselir
@@ -404,35 +418,27 @@ class _SureKarti extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          _dugme('sure_eksi', Icons.remove_rounded, 'Süreyi 15 dakika azalt', s > 0 ? () => _ayarla(s - 15) : null),
+          AdimDugmesi('sure_eksi', Icons.remove_rounded, 'Süreyi 15 dakika azalt', s > 0 ? () => _ayarla(s - 15) : null),
           const SizedBox(width: 8),
-          _dugme('sure_arti', Icons.add_rounded, 'Süreyi 15 dakika artır', s < 120 ? () => _ayarla(s + 15) : null),
+          AdimDugmesi('sure_arti', Icons.add_rounded, 'Süreyi 15 dakika artır', s < 120 ? () => _ayarla(s + 15) : null),
         ],
       ),
     );
   }
-
-  Widget _dugme(String k, IconData i, String e, VoidCallback? f) => ZiplayanDugme(
-        key: ValueKey(k),
-        etiket: e,
-        renk: f == null ? const Color(0xFFF0F4F8) : const Color(0xFFDDE8F1),
-        altRenk: f == null ? const Color(0xFFE2E9F0) : const Color(0xFFB4C6D6),
-        kalinlik: 4,
-        dolgu: EdgeInsets.zero,
-        onTap: f,
-        child: SizedBox.square(dimension: 48, child: Icon(i, size: 30, color: Renk.murekkep.withValues(alpha: f == null ? .3 : 1))),
-      );
 }
 
 class _ProKarti extends StatelessWidget {
-  const _ProKarti();
+  const _ProKarti(this.d);
+  final Durum d;
 
   @override
   Widget build(BuildContext context) => EbeveynKart(
         renk: Renk.gunes,
-        baslik: 'Pro yakında',
+        baslik: d.proEtkin ? 'Pro açık' : 'Pro yakında',
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (d.proEtkin) Text(d.proBitis == null ? 'Süresiz' : '${tarihYazi(d.proBitis!)} gününe kadar', style: yazi(16, kalinlik: FontWeight.w600)),
             for (final (i, m) in const [(Icons.map_rounded, 'Tüm adalar'), (Icons.groups_rounded, '4 çocuk profili'), (Icons.insights_rounded, 'Ayrıntılı rapor')])
               Padding(
                 padding: const EdgeInsets.only(top: 6),
@@ -485,12 +491,14 @@ class _SesPaketiYok extends StatelessWidget {
 }
 
 class _GizlilikKarti extends StatelessWidget {
-  const _GizlilikKarti();
+  const _GizlilikKarti(this.kullanim);
+  final Kullanim? kullanim;
 
   @override
   Widget build(BuildContext context) => EbeveynKart(
         baslik: 'Gizlilik',
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -499,31 +507,29 @@ class _GizlilikKarti extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'Bu sürümde takma ad, ilerleme ve ayarlar yalnızca bu cihazda tutulur. Uygulama hiçbir bilgi göndermez, reklam göstermez. '
-                    'Soruları cihazın kendi metin okuma hizmeti seslendirir.'
+                    'Takma ad ve ilerleme bu cihazda tutulur; yalnızca siz hesap açıp yedeklerseniz sunucumuza şifreli olarak kopyalanır. '
+                    'Reklam ve üçüncü taraf izleme yoktur. Soruları cihazın kendi metin okuma hizmeti seslendirir.'
                     '${defaultTargetPlatform == TargetPlatform.iOS ? ' iCloud yedeği açıksa kayıtlar sizin yedeğinizde de yer alır.' : ''}',
                     style: yazi(16, kalinlik: FontWeight.w600, satir: 1.32),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 10),
-            ZiplayanDugme(
-              key: const ValueKey('lisanslar'),
-              renk: const Color(0xFFDDF1F6),
-              altRenk: const Color(0xFFA9D3DE),
-              kalinlik: 4,
-              yaricap: 22,
-              onTap: () => showLicensePage(context: context, applicationName: 'Matematik Macerası'),
-              child: Row(
-                children: [
-                  const Icon(Icons.description_rounded, color: Renk.murekkep, size: 24),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text('Lisanslar', style: yazi(17))),
-                  const Icon(Icons.chevron_right_rounded, color: Renk.murekkep, size: 26),
-                ],
+            if (kullanim case final k?) ...[
+              const SizedBox(height: 12),
+              AnahtarSatiri(key: const ValueKey('kullanim'), baslik: 'Kullanım bilgisi gönder', aciklama: k.acik ? 'Açık' : 'Kapalı', simge: Icons.insights_rounded, acik: k.acik, onDegis: k.acikAyarla),
+              const SizedBox(height: 6),
+              Text(
+                k.acik
+                    ? 'Uygulamayı geliştirmek için açılışlar, oynanan oyunlar ve sonuçları rastgele bir kurulum numarasıyla sunucumuza gider. Takma ad gönderilmez. Hesabınız varsa bu kayıtlar hesabınıza bağlanır. Kapatınca kayıtların sunucudan da silinmesi istenir.'
+                    : 'Hiçbir kullanım kaydı tutulmaz. Hesap açmadıysanız uygulama sunucumuza bağlanmaz.',
+                style: yazi(15, kalinlik: FontWeight.w600, renk: solukMurekkep, satir: 1.32),
               ),
-            ),
+              const SizedBox(height: 12),
+              SatirDugmesi(key: const ValueKey('gizlilik_metni'), simge: Icons.open_in_new_rounded, metin: 'Gizlilik metni', onTap: () => unawaited(gizlilikAc(context))),
+            ],
+            const SizedBox(height: 10),
+            SatirDugmesi(key: const ValueKey('lisanslar'), simge: Icons.description_rounded, metin: 'Lisanslar', onTap: () => showLicensePage(context: context, applicationName: 'Matematik Macerası')),
           ],
         ),
       );
@@ -551,7 +557,7 @@ class _SilmeOnayi extends StatelessWidget {
                 const SizedBox(height: 10),
                 Semantics(header: true, child: Text('${p.ad} profili silinsin mi?', textAlign: TextAlign.center, style: yazi(24))),
                 const SizedBox(height: 8),
-                Text('Yıldızları, çıkartmaları ve ilerlemesi bu cihazdan silinir. Bu işlem geri alınamaz.', textAlign: TextAlign.center, style: yazi(16, kalinlik: FontWeight.w600, satir: 1.3)),
+                Text('Yıldızları, çıkartmaları ve ilerlemesi bu cihazdan silinir${context.read<Hesap?>()?.otomatikYedek ?? false ? ', sonraki yedekte de yer almaz' : ''}. Bu işlem geri alınamaz.', textAlign: TextAlign.center, style: yazi(16, kalinlik: FontWeight.w600, satir: 1.3)),
                 const SizedBox(height: 18),
                 ZiplayanDugme(key: const ValueKey('sil_vazgec'), renk: const Color(0xFFDDF1F6), altRenk: const Color(0xFFA9D3DE), onTap: () => Navigator.of(context).pop(false), child: Text('Vazgeç', style: yazi(20))),
                 const SizedBox(height: 10),

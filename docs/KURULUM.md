@@ -17,7 +17,34 @@ Uygulama yalnızca telefona indirilmiş Türkçe sesi kullanır. Konuşma yoksa 
 
 - Ebeveyn bölümü önce kilidi basılı tutmayı, sonra bir çarpma sorusunu ister.
 - "Demo: tüm adaları aç" anahtarı bütün oyunları açar. Yayından önce kaldırılacaktır.
-- Kayıtlar yalnızca cihazdadır. Uygulama silinirse ilerleme de silinir.
+- İlerleme cihazdadır. Uygulama silinirse, ebeveyn hesabıyla yedeklenmemişse o da silinir.
+- Sunucu yayında değilse oyunlar yine çalışır; kullanım kayıtları cihazda bekler, hesap işlemleri bağlantı hatası verir.
+
+## Hatırlatmalar
+
+Hatırlatmaları telefonun kendisi kurar; bildirim sunucusu ve Apple push anahtarı gerekmez.
+
+- İlk turdan sonra karakter sorar, ebeveyn kapısından geçilince telefon izin ister. Ebeveyn bölümünden de açılır.
+- Başlangıçta günde 3 kezdir. Ebeveyn 1-4 arasında seçer, saatleri değiştirir ya da kapatır.
+- Hafta içi 15.30-19.30, hafta sonu 09.00-19.30 dışında hatırlatma kurulmaz.
+- Çocuk o gün oynadıysa ya da süresi dolduysa günün kalanı iptal edilir.
+- Takvim iki haftalıktır ve uygulama her açılıp kapanınca yenilenir. İki hafta hiç açılmazsa hatırlatma durur.
+- Metinler `app/assets/bildirimler.json` içindedir, `app/arac/bildirimler.py` üretir. Sunucunun `/ayar` yanıtındaki metinler aynı kodlu olanın yerini alır.
+
+Android pil tasarrufu yüzünden hatırlatmayı geciktirebilir. Bazı Xiaomi, Oppo ve Huawei telefonlarda uygulamaya "otomatik başlatma" izni de gerekir.
+
+## Gizlilik ve mağaza yanıtları
+
+| Veri | Ne zaman gider | Apple'daki karşılığı |
+|---|---|---|
+| Rastgele kurulum numarası, işletim sistemi ana sürümü, telefon/tablet ayrımı, uygulama sürümü | "Kullanım bilgisi gönder" açıkken | User ID |
+| Açılış, süre, açılan sayfa, oynanan oyun ve sonucu, hatırlatma izni | "Kullanım bilgisi gönder" açıkken | Product Interaction, Gameplay Content |
+| Ebeveynin e-postası | Hesap açılırsa | Email Address |
+| Çocukların takma adları ve ilerlemesi | Ebeveyn yedeklemeyi başlatırsa | Name, Gameplay Content |
+
+App Store Connect'te hepsi için "Linked to the user: Yes", "Tracking: No" seçilir; amaçlar `app/ios/Runner/PrivacyInfo.xcprivacy` dosyasındakiyle aynıdır. Google Play'de "veriler aktarımda şifrelenir" ve "silme istenebilir" işaretlenir.
+
+"Kullanım bilgisi gönder" kapatılınca cihazdaki kuyruk silinir ve sunucudan kayıtların silinmesi istenir; o anda internet yoksa bu istek yinelenmez, kayıtlar saklama süresi sonunda silinir. Hesap uygulamadan silinebilir.
 
 ## Demo imzası
 
@@ -49,6 +76,5 @@ Demo iPhone'a henüz kurulamaz. Bunun için şunlar gerekir:
 
 ## Sıradaki aşamalar
 
-1. **Sunucu:** maths.balkay.net, ebeveyn hesabı, ilerlemenin eşitlenmesi. Android'e internet izni o zaman eklenir, Gizlilik metni de yenilenir.
-2. **Pro:** App Store ve Google Play abonelikleri.
-3. **Yayın:** mağaza metinleri, TestFlight ve Google Play kapalı testi.
+1. **Pro:** App Store ve Google Play abonelikleri.
+2. **Yayın:** mağaza metinleri, TestFlight ve Google Play kapalı testi.

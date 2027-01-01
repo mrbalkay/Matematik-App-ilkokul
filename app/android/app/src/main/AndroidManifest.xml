@@ -1,5 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- İnternet izni yoktur: uygulama tamamen cihazda çalışır. Sunucu aşamasında eklenecek. -->
+    <!-- Kullanım bilgisi ve ebeveyn hesabı için. Oyunlar internetsiz de çalışır. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Oyun hatırlatmaları: yalnızca ebeveyn izin verince. Tam zamanlı alarm izni bilerek yoktur. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application
         android:label="@string/uygulama_adi"
         android:allowBackup="false"
@@ -30,6 +34,16 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Zamanı gelen hatırlatmayı gösterir; telefon yeniden açılınca hatırlatmaları geri kurar -->
+        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"/>
+        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON"/>
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
+            </intent-filter>
+        </receiver>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
@@ -49,6 +63,11 @@
         <!-- Türkçe seslendirme (flutter_tts), Android 11 ve sonrası -->
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE"/>
+        </intent>
+        <!-- Ebeveyn bölümündeki gizlilik ve koşullar bağlantıları (url_launcher) -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
         </intent>
     </queries>
 </manifest>

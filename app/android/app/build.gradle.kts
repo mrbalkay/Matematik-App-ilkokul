@@ -14,10 +14,13 @@ val imza = Properties().apply {
 
 android {
     namespace = "net.balkay.matematik"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications en az 37 ister
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        // Zamanlanmış bildirimler java.time kullanır; Android 7'de de çalışsın
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -53,6 +56,10 @@ kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
 
 flutter {

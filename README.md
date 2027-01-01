@@ -1,16 +1,18 @@
 # Matematik Macerası
 
-İlkokul çocukları (6-10 yaş) için oyunlarla matematik. Tek Flutter kodundan Android, iOS ve deneme amaçlı web çıkar. Bu sürüm tamamen cihazda çalışır; hesap, reklam ve internet izni yoktur. Web çıktısı da sunulduğu adres dışında bir yere bağlanmaz; yalnızca konuşmayı tarayıcının kendi ses hizmeti okur.
+İlkokul çocukları (6-10 yaş) için oyunlarla matematik. Tek Flutter kodundan Android, iOS ve deneme amaçlı web çıkar. Oyunlar hesapsız ve internetsiz oynanır; reklam ve üçüncü taraf izleme yoktur.
+
+Uygulama yalnızca https://maths.balkay.net ile konuşur: kullanım kayıtları (ebeveyn kapatabilir), isteğe bağlı ebeveyn hesabı ve ilerleme yedeği. Nelerin gittiği [docs/KURULUM.md](docs/KURULUM.md#gizlilik-ve-mağaza-yanıtları) içindedir. Web çıktısında konuşmayı tarayıcının kendi ses hizmeti okur, hatırlatma yoktur.
 
 ## Klasörler
 
 | Yer | İçerik |
 |---|---|
-| `app/lib/cekirdek/` | Tema, müfredat, soru üretimi, kayıt, ses |
+| `app/lib/cekirdek/` | Tema, müfredat, soru üretimi, kayıt, ses, hatırlatma planı, sunucu istemcisi |
 | `app/lib/karakterler/` | Hareketli karakterler ve efektler |
 | `app/lib/oyunlar/` | Oyun çatısı ve altı oyun |
-| `app/lib/ekranlar/` | Harita, profiller, ödül, dolap, ebeveyn bölümü |
-| `app/arac/` | Ses (`sesler.py`) ve simge (`simge.js`) üreticileri |
+| `app/lib/ekranlar/` | Harita, profiller, ödül, dolap, bulmaca, ebeveyn bölümü ve hesap |
+| `app/arac/` | Ses (`sesler.py`), simge (`simge.js`) ve hatırlatma metni (`bildirimler.py`) üreticileri |
 | `docs/` | Tasarım kararları, onaylanan ekranlar, kurulum |
 
 ## Çalıştırma
@@ -22,6 +24,12 @@ cd app
 flutter pub get
 flutter run              # bağlı telefon
 flutter run -d chrome    # tarayıcı
+```
+
+Geliştirirken canlı sunucuya kayıt gitmemesi için başka bir adres verin. `https` zorunludur; yalnızca `localhost`, `127.0.0.1` ve `10.0.2.2` düz `http` olabilir:
+
+```bash
+flutter run --dart-define=SUNUCU=http://10.0.2.2:8000
 ```
 
 ## Denetim
