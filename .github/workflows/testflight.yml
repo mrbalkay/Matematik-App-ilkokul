@@ -1,0 +1,120 @@
+name: iOS → TestFlight
+
+# Kendiliğinden: app/pubspec.yaml'daki sürüm değişip gönderilince. Elle: Actions > Run workflow
+# (iş akışı ana dala alındıktan sonra görünür). Her kod gönderiminde çalışmaz: macOS dakikaları pahalıdır.
+on:
+  push:
+    branches: ['**']
+    paths: ['app/pubspec.yaml', '.github/workflows/testflight.yml', '.github/scripts/testflight.py']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Yükleme yarıda kesilmesin: aynı anda tek gönderim, yenisi sırada bekler
+concurrency: { group: testflight, cancel-in-progress: false }
+
+env:
+  FLUTTER_VERSION: '3.50.2'
+
+jobs:
+  hazirla:
+    name: Anahtarlar ve App Store Connect kaydı
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - &anahtar
+        name: Apple anahtarları
+        env:
+          APPLE_DEVELOPER: ${{ secrets.APPLE_DEVELOPER }}
+          S_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          S_ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          S_ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          S_ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: python3 .github/scripts/apple-anahtar.py
+      - &paket
+        name: Betik paketleri
+        run: python3 -m venv "$RUNNER_TEMP/v" && "$RUNNER_TEMP/v/bin/pip" install --quiet 'pyjwt[crypto]' requests
+      - name: Bundle ID, uygulama kaydı, test grubu
+        env:
+          TESTER_EMAIL: ${{ secrets.TESTER_EMAIL }}
+        run: '"$RUNNER_TEMP/v/bin/python" .github/scripts/testflight.py hazirla'
+
+  denetim:
+    name: Analiz ve test
+    needs: hazirla
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults: { run: { working-directory: app } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+  yukle:
+    name: Derle, imzala, yükle
+    needs: denetim
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - *anahtar
+      - *paket
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
+      - name: Flutter ayarları
+        working-directory: app
+        run: |
+          xcodebuild -version
+          flutter build ios --release --config-only --no-codesign --build-number ${{ github.run_number }}
+          if [ -f ios/Podfile ]; then (cd ios && pod install); fi
+      - name: Arşivle (Apple bulut imzası)
+        working-directory: app
+        run: |
+          "$RUNNER_TEMP/v/bin/python" ../.github/scripts/testflight.py sertifika-once "$RUNNER_TEMP/sertifikalar.txt"
+          xcodebuild archive -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            -allowProvisioningUpdates -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic > "$RUNNER_TEMP/arsiv.log" 2>&1 || {
+              grep -E 'error:' "$RUNNER_TEMP/arsiv.log" | sort -u | head -50; tail -40 "$RUNNER_TEMP/arsiv.log"; exit 1; }
+      - name: App Store Connect'e yükle
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$APPLE_TEAM_ID</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Runner.xcarchive" -exportPath "$RUNNER_TEMP/cikti" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          echo "Build ${{ github.run_number }} App Store Connect'e yüklendi." >> "$GITHUB_STEP_SUMMARY"
+      - name: Temizlik
+        if: always()
+        run: |
+          "$RUNNER_TEMP/v/bin/python" .github/scripts/testflight.py sertifika-temizle "$RUNNER_TEMP/sertifikalar.txt" || true
+          rm -rf "$RUNNER_TEMP/asc"
+
+  bekle:
+    name: Apple işlemesi ve test grubu
+    needs: yukle
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - *anahtar
+      - *paket
+      - env:
+          TESTER_EMAIL: ${{ secrets.TESTER_EMAIL }}
+        run: '"$RUNNER_TEMP/v/bin/python" .github/scripts/testflight.py bekle ${{ github.run_number }}'
