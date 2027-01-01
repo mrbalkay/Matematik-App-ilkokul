@@ -123,7 +123,10 @@ class _OyunEkraniState extends State<OyunEkrani> with WidgetsBindingObserver {
     });
   }
 
-  void _oku() => Ses.konus(_yanlisOldu ? _soru.ipucuOkunus ?? _soru.ipucu : _soru.okunus);
+  /// Miktar konan oyunlarda ipucu o ana uyar: eksikse ekletir, fazlaysa geri aldırır
+  String get _ipucu => switch (_sahne.currentState) { final TamamliSahne s => s.ipucuYazi, _ => _soru.ipucu };
+
+  void _oku() => Ses.konus(_yanlisOldu ? _soru.ipucuOkunus ?? _ipucu : _soru.okunus);
 
   void _yanit(bool dogru) {
     if (_dogruOldu || !mounted) return;
@@ -135,7 +138,7 @@ class _OyunEkraniState extends State<OyunEkrani> with WidgetsBindingObserver {
         _ruh = Ruh.dusunuyor;
       });
       Ses.cal(Efekt.yanlis, ses: .5);
-      Ses.konus(_soru.ipucuOkunus ?? _soru.ipucu);
+      _oku();
       _ruhSure = Timer(const Duration(milliseconds: 2600), () {
         if (mounted && !_dogruOldu) setState(() => _ruh = Ruh.bosta);
       });
@@ -190,7 +193,7 @@ class _OyunEkraniState extends State<OyunEkrani> with WidgetsBindingObserver {
     final koyu = koyuZemin(_soru.oyun);
     final kisa = MediaQuery.sizeOf(context).height < 700;
     final islem = _soru.oyun == OyunTuru.balon || _soru.oyun == OyunTuru.roket;
-    final mesaj = _dogruOldu ? _ovgu : (_yanlisOldu ? _soru.ipucu : _yonerge);
+    final mesaj = _dogruOldu ? _ovgu : (_yanlisOldu ? _ipucu : _yonerge);
     // Ödül ekranı yıldızları kendisi sayarak ekler; burada erken görünmesin
     final yildiz = context.select<Durum, int>((d) => d.profil?.yildiz ?? 0) - (_sonuc?.yildiz ?? 0) * 5;
     return PopScope(
@@ -199,7 +202,6 @@ class _OyunEkraniState extends State<OyunEkrani> with WidgetsBindingObserver {
       onPopInvokedWithResult: (kapandi, _) {
         if (!kapandi) return _ilerle();
         _sus();
-        Navigator.of(context).overlay?.insert(_dokunusKalkani());
       },
       child: Scaffold(
         backgroundColor: zemin(_soru.oyun),
@@ -218,7 +220,13 @@ class _OyunEkraniState extends State<OyunEkrani> with WidgetsBindingObserver {
                   Expanded(
                     child: ClipRect(
                       clipper: const _UstuAcik(),
-                      child: sahneKur(key: _sahne, soru: _soru, onYanit: _yanit, ipucu: _yanlisOldu, tur: tur, kiyafet: kiyafet),
+                      child: NotificationListener<KonanDegisti>(
+                        onNotification: (_) {
+                          if (_yanlisOldu) setState(() {});
+                          return true;
+                        },
+                        child: sahneKur(key: _sahne, soru: _soru, onYanit: _yanit, ipucu: _yanlisOldu, tur: tur, kiyafet: kiyafet),
+                      ),
                     ),
                   ),
                   SafeArea(
@@ -295,39 +303,6 @@ class _UstuAcik extends CustomClipper<Rect> {
 
   @override
   bool shouldReclip(_UstuAcik o) => false;
-}
-
-/// Oyundan çıkarken kısa süre bütün dokunuşları tutar: geri düğmesine çift dokunuş haritaya geçmesin
-OverlayEntry _dokunusKalkani() {
-  late final OverlayEntry giris;
-  return giris = OverlayEntry(builder: (_) => _Kalkan(() => giris.remove()));
-}
-
-class _Kalkan extends StatefulWidget {
-  const _Kalkan(this.bitti);
-  final VoidCallback bitti;
-
-  @override
-  State<_Kalkan> createState() => _KalkanState();
-}
-
-class _KalkanState extends State<_Kalkan> {
-  late final Timer _sure;
-
-  @override
-  void initState() {
-    super.initState();
-    _sure = Timer(const Duration(milliseconds: 600), widget.bitti);
-  }
-
-  @override
-  void dispose() {
-    _sure.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => const AbsorbPointer(child: SizedBox.expand());
 }
 
 /// Yıldız sayısını gösteren beyaz rozet; sayı artınca zıplar

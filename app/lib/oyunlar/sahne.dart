@@ -29,10 +29,18 @@ abstract class Sahne extends StatefulWidget {
   final Kiyafet kiyafet;
 }
 
+/// Sahneden çatıya: konan miktar değişti, ipucu yenilensin
+class KonanDegisti extends Notification {
+  const KonanDegisti();
+}
+
 /// Yanıtı "Tamam" düğmesiyle verilen sahneler. Çatı, koyup bekleyen çocuğa düğmeyi bununla hatırlatır.
 mixin TamamliSahne<T extends Sahne> on State<T> {
   /// Sepete, tabağa ya da tezgâha konan miktar; yanıt seçenekle veriliyorsa 0
   int get konan;
+
+  /// Yanlıştan sonra karakterin söylediği; konana göre değişiyorsa sahne [KonanDegisti] de bildirir
+  String get ipucuYazi => widget.soru.ipucu;
 
   int tamamCagri = 0;
   void tamamiGoster() => setState(() => tamamCagri++);

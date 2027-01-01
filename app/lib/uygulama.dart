@@ -65,10 +65,47 @@ class _GecisIzci extends NavigatorObserver {
   }
 
   @override
-  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) => degisti();
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    degisti();
+    // Pencere kapanınca çocuk aynı ekranda kalır, beklemesi gerekmez
+    if (route is PageRoute) navigator?.overlay?.insert(_dokunusKalkani());
+  }
 
   @override
   void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) => degisti();
+}
+
+/// Bir ekran kapanırken kısa süre bütün dokunuşları tutar: geri düğmesine çift dokunuş alttaki ekrana geçmesin
+OverlayEntry _dokunusKalkani() {
+  late final OverlayEntry giris;
+  return giris = OverlayEntry(builder: (_) => _Kalkan(() => giris.remove()));
+}
+
+class _Kalkan extends StatefulWidget {
+  const _Kalkan(this.bitti);
+  final VoidCallback bitti;
+
+  @override
+  State<_Kalkan> createState() => _KalkanState();
+}
+
+class _KalkanState extends State<_Kalkan> {
+  late final Timer _sure;
+
+  @override
+  void initState() {
+    super.initState();
+    _sure = Timer(const Duration(milliseconds: 500), widget.bitti);
+  }
+
+  @override
+  void dispose() {
+    _sure.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => const AbsorbPointer(child: SizedBox.expand());
 }
 
 /// Ekran geçişi: hafif büyüyerek açılır ("hareketi azalt" açıksa yalnızca belirir)

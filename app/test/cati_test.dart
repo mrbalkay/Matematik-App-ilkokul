@@ -6,6 +6,9 @@ import 'package:matematik/cekirdek/durum.dart';
 import 'package:matematik/cekirdek/mufredat.dart';
 import 'package:matematik/cekirdek/ses.dart';
 import 'package:matematik/cekirdek/sorular.dart';
+import 'package:matematik/ekranlar/cikartmalar.dart';
+import 'package:matematik/ekranlar/dolap.dart';
+import 'package:matematik/ekranlar/ebeveyn_kapi.dart';
 import 'package:matematik/ekranlar/harita.dart';
 import 'package:matematik/ekranlar/odul.dart';
 import 'package:matematik/ekranlar/profiller.dart';
@@ -67,6 +70,7 @@ Future<void> sesiDinle(WidgetTester t, List<String> soylenen, [List<String>? cag
     return 1;
   });
   m.setMockMethodCallHandler(const MethodChannel('xyz.luan/audioplayers.global'), (_) async => null);
+  m.setMockMethodCallHandler(const MethodChannel('xyz.luan/audioplayers.global/events'), (_) async => null);
   // Testte oynatıcı açılmaz; seslendirme bundan etkilenmez
   m.setMockMethodCallHandler(const MethodChannel('xyz.luan/audioplayers'), (_) async => throw PlatformException(code: 'yok'));
   Ses.devreDisi = false;
@@ -105,6 +109,74 @@ void main() {
       expect(find.byType(HaritaEkrani), findsNothing);
       await kapat(t);
     }
+  });
+
+  testWidgets('dolap, albüm, ebeveyn kapısı ve ödülden çift dokunuşla çıkış haritada kalır', (t) async {
+    final ekranlar = <(Widget Function(), Finder)>[
+      (() => const DolapEkrani(), find.bySemanticsLabel('Haritaya dön')),
+      (() => const CikartmalarEkrani(), find.bySemanticsLabel('Haritaya dön')),
+      (() => EbeveynKapisi(onGecti: () {}, onVazgec: () => t.state<NavigatorState>(find.byType(Navigator)).pop()), k('kapi_geri')),
+      (() => OdulEkrani(sonuc: TurSonucu(ada: adaBul('1-toplama'), yildiz: 3, cikartma: null, acilanAda: null)), k('odul_don')),
+    ];
+    for (final (ekran, dugme) in ekranlar) {
+      for (final ara in [60, 250, 400]) {
+        await yigin(t, _soru(OyunTuru.balon));
+        final n = t.state<NavigatorState>(find.byType(Navigator))..pop();
+        await akis(t, 1000);
+        final e = ekran();
+        n.push(gecis<void>(e));
+        await akis(t, 5000);
+        final yer = t.getCenter(dugme);
+        await t.tapAt(yer);
+        await akis(t, ara);
+        await t.tapAt(yer);
+        await akis(t, 1500);
+        expect(find.byType(HaritaEkrani), findsOneWidget, reason: '${e.runtimeType} $ara ms');
+        expect(find.byType(e.runtimeType, skipOffstage: false), findsNothing);
+        expect(find.byType(DolapEkrani, skipOffstage: false), findsNothing, reason: '$ara ms');
+        await kapat(t);
+      }
+    }
+  });
+
+  testWidgets('ipucu tezgâhtaki ve tabaktaki duruma uyar', (t) async {
+    final soylenen = <String>[];
+    Finder yazan(String s) => find.text(s);
+    const dukkan = Soru(oyun: OyunTuru.dukkan, konu: Konu.para, yazi: 'Tam 5 lira öde', okunus: 'soru', ipucu: 'ipucu', a: 5, b: 0, cevap: 5, topla: true, secenekler: [1, 5]);
+    await yigin(t, dukkan, soylenen: soylenen);
+    await t.tap(k('para_1'));
+    await akis(t, 800);
+    await t.tap(k('tamam'));
+    await akis(t, 600);
+    expect(soylenen.last, '4 lira daha gerek. Önce 1 lira koy.');
+    expect(yazan(soylenen.last), findsOneWidget);
+    await goruntuAl(t, 'cati_ipucu_dukkan_az');
+    await t.tap(k('para_5'));
+    await akis(t, 600);
+    expect(yazan('Fazla oldu. 1 lirayı geri al.'), findsOneWidget);
+    await t.tap(k('tamam'));
+    await akis(t, 600);
+    expect(soylenen.last, 'Fazla oldu. 1 lirayı geri al.');
+    await goruntuAl(t, 'cati_ipucu_dukkan_fazla');
+    await kapat(t);
+
+    const pizza = Soru(oyun: OyunTuru.pizza, konu: Konu.kesir, yazi: 'Tabağa pizzanın yarısını koy', okunus: 'soru', ipucu: 'ipucu', a: 2, b: 4, dizi: [0], cevap: 2, topla: true);
+    await yigin(t, pizza, soylenen: soylenen);
+    for (var i = 0; i < 3; i++) {
+      await t.tap(k('dilim_$i'));
+      await akis(t, 800);
+    }
+    await t.tap(k('tamam'));
+    await akis(t, 600);
+    expect(soylenen.last, 'Fazla oldu. 1 dilimi geri al.');
+    await goruntuAl(t, 'cati_ipucu_pizza_fazla');
+    await t.tap(k('dilim_0'));
+    await akis(t, 600);
+    expect(yazan('Tam oldu. Şimdi Tamam’a dokun.'), findsOneWidget);
+    await t.tap(k('tamam'));
+    await akis(t, 300);
+    expect(yazan('Tam oldu. Şimdi Tamam’a dokun.'), findsNothing);
+    await kapat(t);
   });
 
   testWidgets('son kutlamada geri: tur yazılır, ödül ekranı gelir, harita yerinde kalır', (t) async {
@@ -215,10 +287,10 @@ void main() {
 
   testWidgets('bir şey koyup bekleyen çocuğa Tamam hatırlatılır', (t) async {
     final soylenen = <String>[];
-    for (final (s, koy) in [
-      (const Soru(oyun: OyunTuru.meyve, konu: Konu.sayma, yazi: 'y', okunus: 'soru', ipucu: 'ipucu', a: 3, b: 5, cevap: 3, topla: true), 'elma_'),
-      (const Soru(oyun: OyunTuru.pizza, konu: Konu.kesir, yazi: 'y', okunus: 'soru', ipucu: 'ipucu', a: 3, b: 4, dizi: [0], cevap: 3, topla: true), 'dilim_'),
-      (const Soru(oyun: OyunTuru.dukkan, konu: Konu.para, yazi: 'y', okunus: 'soru', ipucu: 'ipucu', a: 9, b: 0, cevap: 9, topla: true, secenekler: [1, 5]), 'para_'),
+    for (final (s, koy, ipucu) in [
+      (const Soru(oyun: OyunTuru.meyve, konu: Konu.sayma, yazi: 'y', okunus: 'soru', ipucu: 'ipucu', a: 3, b: 5, cevap: 3, topla: true), 'elma_', 'ipucu'),
+      (const Soru(oyun: OyunTuru.pizza, konu: Konu.kesir, yazi: 'y', okunus: 'soru', ipucu: 'ipucu', a: 3, b: 4, dizi: [0], cevap: 3, topla: true), 'dilim_', 'Tabakta 3 dilim olmalı. 2 dilim daha taşı.'),
+      (const Soru(oyun: OyunTuru.dukkan, konu: Konu.para, yazi: 'y', okunus: 'soru', ipucu: 'ipucu', a: 9, b: 0, cevap: 9, topla: true, secenekler: [1, 5]), 'para_', '4 lira daha gerek. Önce 1 lira koy.'),
     ]) {
       await yigin(t, s, soylenen: soylenen);
       soylenen.clear();
@@ -233,7 +305,7 @@ void main() {
       // Yanlış miktar duruyorsa ipucu yinelenir; değişince yine Tamam hatırlatılır
       await t.tap(k('tamam'));
       await akis(t, 15000);
-      expect(soylenen.sublist(soylenen.length - 2), ['ipucu', 'ipucu']);
+      expect(soylenen.sublist(soylenen.length - 2), [ipucu, ipucu]);
       await t.tap(k('$koy${s.oyun == OyunTuru.dukkan ? 5 : 1}'));
       await akis(t, 14300);
       expect(soylenen.last, 'Bitince Tamam’a dokun.');

@@ -502,8 +502,9 @@ class _MeyveSahnesiState extends State<MeyveSahnesi> with SingleTickerProviderSt
     _kusT = 0;
     _kus.v = 6;
     _yaprakDok(_tac.center, 12);
-    // Kirpi ağaçtan bir elma kapar
-    final kapilan = _elmalar.where((e) => e.yer == _Yer.agac).lastOrNull;
+    // Sepet görevinde kirpi ağaçtan bir elma kapar; saymada ağaç yanıtla aynı kalsın diye yalnızca yuvarlanır
+    if (!_topla) _kirpiT = 0;
+    final kapilan = _topla ? _elmalar.where((e) => e.yer == _Yer.agac).lastOrNull : null;
     if (kapilan != null) {
       kapilan
         ..yer = _Yer.yeniyor

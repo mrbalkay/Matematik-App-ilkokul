@@ -204,6 +204,7 @@ void main() {
           await akis(t, 1000);
           expect(y, [false, true]);
           expect(t.takeException(), isNull);
+          expect([for (var i = 0; i < n; i++) elma(i).evaluate().length], everyElement(1), reason: 'kutlamada ağaç yanıtla aynı kalır');
           await kapat(t);
         });
       }

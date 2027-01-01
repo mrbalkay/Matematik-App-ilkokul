@@ -130,6 +130,57 @@ void main() {
     }
   });
 
+  test('kesirde aynı görev art arda gelmez', () {
+    for (final ada in dunyalar.expand((d) => d.adalar).where((a) => a.konu == Konu.kesir)) {
+      for (var s = 0; s <= enYuksekSeviye; s++) {
+        for (var tohum = 0; tohum < 100; tohum++) {
+          final u = SoruUretici(Random(tohum)), once = <String>{};
+          String? son;
+          for (var i = 0; i < turSorusu; i++) {
+            final q = u.uret(ada, s, oncekiler: once);
+            once.add(q.imza);
+            expect(q.gorev, isNot(son), reason: '${ada.id} s$s');
+            son = q.gorev;
+          }
+        }
+      }
+    }
+  });
+
+  test('"en küçüğe dokun" kestirmesi işe yaramaz: çıkarma ve kesir', () {
+    final en = <String, int>{}, toplam = <String, int>{};
+    for (final (ada, s, q) in hepsi(12, 3000, sec: (a) => a.konu == Konu.cikarma || (a.konu == Konu.kesir && a.sinif > 2))) {
+      if (q.topla) continue;
+      final k = '${ada.id} s$s';
+      toplam.update(k, (v) => v + 1, ifAbsent: () => 1);
+      en.update(k, (v) => v + (q.secenekler.reduce(min) == q.cevap ? 1 : 0), ifAbsent: () => q.secenekler.reduce(min) == q.cevap ? 1 : 0);
+    }
+    // Çok küçük sayılarda (1. sınıf ilk basamak, üçte bir) altta yer yoktur
+    for (final k in toplam.keys.where((k) => k != '1-cikarma s0' && k != '3-kesir s0')) {
+      expect(en[k]! / toplam[k]!, lessThan(k.contains('kesir') ? .37 : .38), reason: k);
+    }
+  });
+
+  test('tek parayla ödenen fiyatta ipucu kalandan söz etmez', () {
+    for (final (_, _, q) in hepsi(13, 400, sec: (a) => a.konu == Konu.para)) {
+      expect(q.ipucu.contains('kalan'), !q.secenekler.contains(q.a), reason: '${q.yazi}: ${q.ipucu}');
+    }
+  });
+
+  test('para ipucu duruma uyar ve uygulanınca sonuca götürür', () {
+    final r = Random(14);
+    for (final (_, _, q) in hepsi(14, 60, sec: (a) => a.konu == Konu.para)) {
+      final konan = [for (var i = 0; i < 1 + r.nextInt(6); i++) q.secenekler[r.nextInt(q.secenekler.length)]];
+      for (var adim = 0; konan.fold(0, (t, p) => t + p) != q.a; adim++) {
+        expect(adim, lessThan(40), reason: '${q.a}: $konan');
+        final ipucu = konan.isEmpty ? '' : q.paraIpucu(konan, enCok: 40);
+        final geri = RegExp(r'(\d+) lirayı geri al').firstMatch(ipucu), koy = RegExp(r'(?:Önce (\d+) lira koy|^(\d+) lira daha koy)').firstMatch(ipucu.isEmpty ? q.ipucu.replaceFirst(RegExp(r'^(?=\d)'), 'Önce ') : ipucu);
+        geri != null ? expect(konan.remove(int.parse(geri[1]!)), isTrue, reason: ipucu) : konan.add(int.parse((koy![1] ?? koy[2])!));
+      }
+      expect(q.paraIpucu(konan, enCok: 40), contains('Tamam'));
+    }
+  });
+
   test('üleştirme ekleri', () {
     expect([for (var i = 1; i <= 10; i++) ulestirme(i)], ['1’er', '2’şer', '3’er', '4’er', '5’er', '6’şar', '7’şer', '8’er', '9’ar', '10’ar']);
   });

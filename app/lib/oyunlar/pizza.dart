@@ -143,6 +143,9 @@ class _PizzaSahnesiState extends State<PizzaSahnesi> with SingleTickerProviderSt
   int get _sayi => _dilimler.where((d) => d.tabakta).length;
   @override
   int get konan => _topla ? _sayi : 0;
+
+  @override
+  String get ipucuYazi => _topla ? s.dilimIpucu(_sayi) : s.ipucu;
   double _yuvaAci(int i) => (i + .5) * 2 * pi / _b;
   Offset _ev(_Dilim d) => d.tabakta ? _d!.tabakM : _d!.pizzaM;
 
@@ -330,6 +333,7 @@ class _PizzaSahnesiState extends State<PizzaSahnesi> with SingleTickerProviderSt
       ..olcek.v += 2.2;
     d.p.sertlik(120, 15);
     setState(() {});
+    const KonanDegisti().dispatch(context);
   }
 
   void _tamam() {

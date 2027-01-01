@@ -55,6 +55,30 @@ class Soru {
   /// Çocuğun gözünde sorunun kendisi. Ağaçtaki toplam elma, satılan ürün, pizza çeşidi gibi süsler sayılmaz.
   String get gorev => '$yazi|$a|${oyun == OyunTuru.pizza ? b : ''}|${oyun == OyunTuru.tren ? dizi : ''}|$topla#';
   String get imza => oyun == OyunTuru.pizza ? '$gorev$dizi' : gorev;
+
+  static const _tamOldu = 'Tam oldu. Şimdi Tamam’a dokun.';
+
+  /// Yanlıştan sonraki ipucu, tabakta [konan] dilim varken
+  String dilimIpucu(int konan) {
+    if (konan == 0) return ipucu;
+    if (konan == a) return _tamOldu;
+    return konan > a ? 'Fazla oldu. ${konan - a} dilimi geri al.' : 'Tabakta $a dilim olmalı. ${a - konan} dilim daha taşı.';
+  }
+
+  /// Yanlıştan sonraki ipucu, tezgâhta [konan] paralar varken; tezgâha en çok [enCok] para sığar
+  String paraIpucu(List<int> konan, {required int enCok}) {
+    if (konan.isEmpty) return ipucu;
+    final kalan = a - konan.fold(0, (t, p) => t + p);
+    if (kalan == 0) return _tamOldu;
+    if (kalan < 0) {
+      // Fazlayı karşılayan en küçük para; yoksa en büyüğü
+      final sirali = [...konan]..sort();
+      return 'Fazla oldu. ${sirali.firstWhere((p) => p >= -kalan, orElse: () => sirali.last)} lirayı geri al.';
+    }
+    if (konan.length >= enCok) return 'Tezgâh doldu. Küçük paraları geri al, büyük para koy.';
+    final en = secenekler.where((p) => p <= kalan).reduce(max);
+    return en == kalan ? '$kalan lira daha koy, sonra Tamam’a dokun.' : '$kalan lira daha gerek. Önce $en lira koy.';
+  }
 }
 
 /// Üleştirme sayısı, ekranda rakamla: 2’şer, 6’şar, 9’ar
@@ -73,11 +97,11 @@ class SoruUretici {
 
   int _ara(int enAz, int enCok) => enAz + _r.nextInt(max(1, enCok - enAz + 1));
 
-  /// [seviye] 0..4. Aynı turda [oncekiler] içindeki bir sorunun aynısı sorulmaz (mümkünse).
+  /// [seviye] 0..4. [oncekiler] soruluş sırasındadır. Aynı turda [oncekiler] içindeki bir sorunun aynısı sorulmaz (mümkünse).
   Soru uret(Ada ada, int seviye, {Set<String> oncekiler = const {}}) {
     final s = seviye.clamp(0, enYuksekSeviye);
     late Soru soru;
-    for (var i = 0; i < 40; i++) {
+    for (var i = 0; i < 100; i++) {
       soru = switch (ada.oyun) {
         OyunTuru.balon => _balon(ada, s),
         OyunTuru.meyve => _meyve(ada, s),
@@ -87,7 +111,8 @@ class SoruUretici {
         OyunTuru.dukkan => _dukkan(ada, s),
       };
       // Önce bambaşka bir görev aranır; kalmadıysa yalnızca süsü farklı olan da olur
-      if (i < 25 ? !oncekiler.any((o) => o.startsWith(soru.gorev)) : !oncekiler.contains(soru.imza)) return soru;
+      // ama aynı görev art arda gelmez
+      if (i < 25 ? !oncekiler.any((o) => o.startsWith(soru.gorev)) : !oncekiler.contains(soru.imza) && !oncekiler.last.startsWith(soru.gorev)) return soru;
     }
     return soru;
   }
@@ -148,6 +173,8 @@ class SoruUretici {
       );
     }
     final kalan = sonuc - parca;
+    // Küçük sonuçta onar onar inecek yer yoktur: yanlışlar birer birer uzaklaşır, yoksa cevap hep en küçük sayı olurdu
+    final kalanAdim = yuvarla == 1 && kalan < 30 ? 1 : adim;
     return Soru(
       oyun: ada.oyun,
       konu: ada.konu,
@@ -157,7 +184,7 @@ class SoruUretici {
       yazi: '$sonuc − $parca',
       okunus: '$sonuc eksi $parca kaç eder? Doğru balona dokun.',
       ipucu: _cikarmaIpucu(sonuc, parca),
-      secenekler: _secenek(kalan, 4, adim: adim, yakin: [if (kalan > 200) ...[kalan + 100, kalan - 100]]),
+      secenekler: _secenek(kalan, 4, adim: kalanAdim, yakin: [if (kalan > 200) ...[kalan + 100, kalan - 100]]),
     );
   }
 
@@ -320,7 +347,9 @@ class SoruUretici {
     // Kesir yazısı (3/4) 2. sınıfta yalnızca üst basamaklarda ve dört dilimle görünür
     final kesirli = !kucuk || (ada.sinif == 2 && s >= 3 && payda == 4 && _r.nextBool());
     final boluler = [1, 2, if (ada.sinif == 2 && payda >= 4) 4];
-    final pay = kesirli ? _ara(1, payda - 1) : payda ~/ boluler[_r.nextInt(boluler.length)];
+    var pay = kesirli ? _ara(1, payda - 1) : payda ~/ boluler[_r.nextInt(boluler.length)];
+    // 1 hep en küçük seçenektir: seyrek gelsin
+    if (kesirli && pay == 1 && payda > 3) pay = _ara(1, payda - 1);
     final cesit = _r.nextInt(pizzaCesitleri.length);
     if (!kesirli || (!kucuk && _r.nextBool())) {
       final tam = pay == payda, yarim = pay * 2 == payda;
@@ -382,7 +411,7 @@ class SoruUretici {
       topla: true,
       yazi: 'Tam $fiyat lira öde',
       okunus: 'Bu $urun $fiyat lira. Tam $fiyat lira öde. $_tamam',
-      ipucu: 'Önce $en lira koy, sonra kalanı tamamla.',
+      ipucu: en == fiyat ? '$fiyat lira koy, sonra Tamam’a dokun.' : 'Önce $en lira koy, sonra kalanı tamamla.',
       secenekler: paralar,
     );
   }

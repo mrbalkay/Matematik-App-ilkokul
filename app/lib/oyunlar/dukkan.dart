@@ -111,6 +111,9 @@ class _DukkanSahnesiState extends State<DukkanSahnesi> with SingleTickerProvider
   @override
   int get konan => _toplam;
 
+  @override
+  String get ipucuYazi => widget.soru.paraIpucu([for (final p in _konan) p.deger], enCok: _enCokPara);
+
   /// Kalanı aşmayan en büyük para; ipucunda parlar
   int? get _uygun {
     final kalan = _fiyat - _toplam, u = _degerler.where((d) => d <= kalan);
@@ -316,6 +319,7 @@ class _DukkanSahnesiState extends State<DukkanSahnesi> with SingleTickerProvider
     _tus = 1;
     _diz();
     setState(() {});
+    const KonanDegisti().dispatch(context);
   }
 
   bool _koy(_Para p) {
