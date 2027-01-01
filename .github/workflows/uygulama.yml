@@ -43,8 +43,23 @@ jobs:
         with: { distribution: temurin, java-version: '21' }
       - uses: subosito/flutter-action@v2
         with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
-      # Deneme imzası saklanır ki yeni APK eskisinin üstüne kurulabilsin
+      # Yeni APK eskisinin üstüne ancak aynı imzayla kurulur. Kalıcı anahtar: docs/KURULUM.md "Demo imzası".
+      - name: Demo imzası
+        id: imza
+        env:
+          ANAHTAR: ${{ secrets.DEMO_IMZA_ANAHTARI }}
+          SIFRE: ${{ secrets.DEMO_IMZA_SIFRESI }}
+        run: |
+          if [ -z "$ANAHTAR" ]; then
+            echo "::warning::DEMO_IMZA_ANAHTARI tanımlı değil. Bu APK başka dalda derlenmiş demonun üstüne kurulamayabilir."
+            exit 0
+          fi
+          echo "$ANAHTAR" | base64 -d > "$RUNNER_TEMP/demo.jks"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=demo\nkeyPassword=%s\n' "$RUNNER_TEMP/demo.jks" "$SIFRE" "$SIFRE" > android/key.properties
+          echo "kalici=evet" >> "$GITHUB_OUTPUT"
+      # Anahtar tanımlanana kadar: deneme imzası yalnızca aynı dalda ve en çok 7 gün arayla korunur
       - uses: actions/cache@v4
+        if: steps.imza.outputs.kalici != 'evet'
         with:
           path: ~/.android/debug.keystore
           key: deneme-imzasi-v1
@@ -65,7 +80,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
-      - run: flutter build web --release
+      # Çizim motoru ve yedek yazı tipi pakete girer: internetsiz ağda da açılır, Google'a bağlanmaz
+      - run: flutter build web --release --no-web-resources-cdn
       - uses: actions/upload-artifact@v4
         with:
           name: web

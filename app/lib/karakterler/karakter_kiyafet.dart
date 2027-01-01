@@ -157,12 +157,13 @@ void uzayGogsu(Canvas c, {required bool ayrinti}) {
     ..drawCircle(const Offset(109, 181), 2.4, dolgu(Renk.yaprak));
 }
 
-const _cam = Offset(100, 86);
+/// Kask camının ortası ve yarıçapı
+const camM = Offset(100, 86), camR = 82.0;
 
 void camBaslik(Canvas c) {
   c
-    ..drawCircle(_cam, 82, dolgu(const Color(0x33BFF0FF)))
-    ..drawCircle(_cam, 82, cizgi(Colors.white, 8))
-    ..drawArc(Rect.fromCircle(center: _cam, radius: 69), pi * 1.14, pi * .2, false, cizgi(Colors.white, 8))
-    ..drawArc(Rect.fromCircle(center: _cam, radius: 69), pi * 1.4, .01, false, cizgi(Colors.white, 8));
+    ..drawCircle(camM, camR, dolgu(const Color(0x33BFF0FF)))
+    ..drawCircle(camM, camR, cizgi(Colors.white, 8))
+    ..drawArc(Rect.fromCircle(center: camM, radius: 69), pi * 1.14, pi * .2, false, cizgi(Colors.white, 8))
+    ..drawArc(Rect.fromCircle(center: camM, radius: 69), pi * 1.4, .01, false, cizgi(Colors.white, 8));
 }

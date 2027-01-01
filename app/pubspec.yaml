@@ -27,6 +27,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/ses/
+    - assets/yazi/OFL.txt
   fonts:
     - family: Baloo2
       fonts:

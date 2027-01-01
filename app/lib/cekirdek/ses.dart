@@ -23,9 +23,21 @@ abstract final class Ses {
   static final ValueNotifier<bool> konusuyor = ValueNotifier(false);
   static Timer? _sustur;
 
+  /// Cihazda internetsiz çalışan Türkçe ses yoksa true: seslendirme kapalı kalır, ebeveyne söylenir.
+  /// Ağ gerektiren ses kullanılmaz; okunan metin (takma ad da) cihazdan çıkmasın.
+  static final ValueNotifier<bool> turkceSesYok = ValueNotifier(false);
+
+  /// Son konuşma isteğinin numarası; susunca da artar
+  static int _istek = 0;
+
+  /// Motor şu an konuşuyorsa bitince tamamlanır
+  static Completer<void>? _surenKonusma;
+
   static Future<void> hazirla() async {
     if (devreDisi) return;
     try {
+      // Efektler birbirini ve arka plandaki müziği susturmasın
+      await AudioPlayer.global.setAudioContext(AudioContextConfig(focus: AudioContextConfigFocus.mixWithOthers).build());
       for (var i = 0; i < 4; i++) {
         final p = AudioPlayer();
         await p.setReleaseMode(ReleaseMode.stop);
@@ -36,17 +48,43 @@ abstract final class Ses {
     }
     try {
       final t = FlutterTts();
-      await t.setLanguage('tr-TR');
+      if (!await _turkceSec(t)) {
+        turkceSesYok.value = true;
+        return;
+      }
       await t.setSpeechRate(kIsWeb ? .95 : .46);
       await t.setPitch(1.18);
-      t.setCompletionHandler(_bitti);
-      t.setCancelHandler(_bitti);
-      t.setErrorHandler((_) => _bitti());
+      t.setStartHandler(_basladi);
+      t.setCompletionHandler(_motorSustu);
+      t.setCancelHandler(_motorSustu);
+      t.setErrorHandler((_) => _motorSustu());
       _tts = t;
     } catch (e) {
       debugPrint('Seslendirme açılamadı: $e');
     }
   }
+
+  static Future<bool> _turkceSec(FlutterTts t) async {
+    var sesler = await _sesler(t);
+    // Tarayıcı ses listesini açılıştan biraz sonra doldurur
+    for (var i = 0; kIsWeb && sesler.isEmpty && i < 15; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      sesler = await _sesler(t);
+    }
+    if (await t.setLanguage('tr-TR') != 1) return false;
+    // Liste alınamıyorsa motorun kendi Türkçe sesi kalır
+    if (sesler.isEmpty) return !kIsWeb;
+    final turkce = sesler.where((s) => RegExp(r'^(tr|tur)([-_]|$)', caseSensitive: false).hasMatch(s['locale'] ?? ''));
+    if (turkce.isEmpty) return false;
+    // Yalnızca Android bildirir
+    if (!turkce.any((s) => s.containsKey('network_required'))) return true;
+    final yerel = turkce.where((s) => s['network_required'] == '0' && !(s['features'] ?? '').contains('notInstalled')).firstOrNull;
+    return yerel != null && await t.setVoice({'name': yerel['name']!, 'locale': yerel['locale']!}) == 1;
+  }
+
+  static Future<List<Map<String, String>>> _sesler(FlutterTts t) async => [
+        for (final s in (await t.getVoices as List?) ?? const []) {for (final e in (s as Map).entries) '${e.key}': '${e.value}'},
+      ];
 
   static void cal(Efekt e, {double ses = .8}) {
     if (!acik || devreDisi || _havuz.isEmpty) return;
@@ -58,22 +96,61 @@ abstract final class Ses {
 
   static void konus(String metin) {
     if (!acik || devreDisi || _tts == null) return;
+    final istek = ++_istek;
     konusuyor.value = true;
-    _sustur?.cancel();
-    // Bitiş bildirimi gelmeyen cihazlarda ağız açık kalmasın
-    _sustur = Timer(Duration(milliseconds: 900 + metin.length * 90), _bitti);
-    unawaited(_tts!.stop().then((_) => _tts!.speak(metin)).catchError((Object h) {
-      _bitti();
-      return null;
+    _agizSuresi(metin);
+    unawaited(_soyle(_tts!, metin, istek).catchError((Object h) {
+      debugPrint('Seslendirilemedi: $h');
+      if (istek == _istek) _agizKapat();
     }));
   }
 
+  static Future<void> _soyle(FlutterTts t, String metin, int istek) async {
+    await t.stop();
+    final suren = _surenKonusma?.future;
+    // Motor sustuğunu sonradan bildirir. Beklenmezse o bildirim yeni konuşmanın sanılır, web de yenisini hiç söylemez.
+    if (suren != null) await suren.timeout(const Duration(milliseconds: 400), onTimeout: () {});
+    if (istek != _istek) return;
+    _surenKonusma = null;
+    _metin = metin;
+    _suren = istek;
+    await t.speak(metin);
+  }
+
   static void sus() {
-    _bitti();
+    _istek++;
+    _agizKapat();
     if (_tts != null) unawaited(_tts!.stop().catchError((Object _) => null));
   }
 
-  static void _bitti() {
+  /// Motora en son verilen metin ve isteği
+  static String _metin = '';
+  static int _suren = 0;
+
+  static void _basladi() {
+    _surenKonusma = Completer();
+    if (_suren != _istek) return;
+    konusuyor.value = true;
+    _agizSuresi(_metin);
+  }
+
+  /// Konuşma bitti, kesildi ya da hata verdi
+  static void _motorSustu() {
+    final k = _surenKonusma;
+    // Başlamamış konuşmanın bildirimi: kesilen bir öncekinden kalmadır
+    if (k == null) return;
+    _surenKonusma = null;
+    k.complete();
+    if (_suren == _istek) _agizKapat();
+  }
+
+  /// Bitiş bildirimi gelmeyen cihazlarda ağız açık kalmasın
+  static void _agizSuresi(String metin) {
+    _sustur?.cancel();
+    _sustur = Timer(Duration(milliseconds: 900 + metin.length * 90), _agizKapat);
+  }
+
+  static void _agizKapat() {
     _sustur?.cancel();
     konusuyor.value = false;
   }

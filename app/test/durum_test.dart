@@ -22,6 +22,12 @@ void main() {
     expect(d.profiller.map((p) => p.id).toSet().length, 4);
   });
 
+  test('takma ad: emoji ortadan bölünmez, en çok 12 karakter', () async {
+    final d = await kur();
+    expect(d.profilEkle('Ela${'🐱' * 5}', 1, KarakterTuru.kedi)!.ad, 'Ela${'🐱' * 5}');
+    expect(d.profilEkle('🐱' * 20, 1, KarakterTuru.kedi)!.ad, '🐱' * 12);
+  });
+
   test('ücretsiz ada açık, diğerleri yakında; demo hepsini açar', () async {
     final d = await kur();
     d.profilEkle('Ela', 1, KarakterTuru.kedi);

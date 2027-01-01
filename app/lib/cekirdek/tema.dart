@@ -36,7 +36,8 @@ TextStyle yazi(double boy, {FontWeight kalinlik = FontWeight.w800, Color renk = 
     TextStyle(fontFamily: 'Baloo2', fontSize: boy, fontWeight: kalinlik, color: renk, height: satir);
 
 /// Cihazda "hareketi azalt" açık mı? Açıksa sürekli (kendiliğinden) hareketler çalıştırılmaz.
-bool hareketAz(BuildContext context) => MediaQuery.disableAnimationsOf(context);
+/// Android bunu disableAnimations, iOS reduceMotion ile bildirir.
+bool hareketAz(BuildContext context) => MediaQuery.disableAnimationsOf(context) || MediaQuery.reduceMotionOf(context);
 
 /// Basınca ezilip zıplayan, altı kalın çocuk düğmesi. En küçük dokunma yüksekliği 48.
 class ZiplayanDugme extends StatefulWidget {

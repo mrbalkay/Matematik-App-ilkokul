@@ -3,7 +3,7 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../karakterler/karakter.dart';
@@ -165,7 +165,7 @@ class Durum extends ChangeNotifier {
     while (profiller.any((p) => p.id == 'p$no')) {
       no++;
     }
-    final p = Profil(id: 'p$no', ad: temiz.length > 12 ? temiz.substring(0, 12) : temiz, sinif: sinif, tur: tur);
+    final p = Profil(id: 'p$no', ad: temiz.characters.take(12).toString(), sinif: sinif, tur: tur);
     profiller.add(p);
     _secili = p.id;
     _kaydet();

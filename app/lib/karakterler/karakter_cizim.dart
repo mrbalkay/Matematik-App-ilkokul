@@ -334,8 +334,8 @@ class _Cizim {
   bool get uzay => k.kiyafet == Kiyafet.astronot;
   bool get sapkali => const {Kiyafet.kasif, Kiyafet.konduktor, Kiyafet.asci}.contains(k.kiyafet);
 
-  /// Tavşanın kulakları bu şapkaların deliğinden, alçak kasketin ise arkasından çıkar
-  bool get delikli => k.kiyafet == Kiyafet.kasif || k.kiyafet == Kiyafet.asci;
+  /// Tavşanın kulakları kâşif şapkasının deliğinden, diğer şapkaların arkasından çıkar
+  bool get delikli => k.kiyafet == Kiyafet.kasif;
 
   /// Çizgi kalınlığı: ekranda en az [px] piksel
   double en(double v, [double px = 1.5]) => max(v, px / olcek);
@@ -654,8 +654,23 @@ class _Cizim {
         _tavsanKulaklari(delik: true);
       }
     }
-    if (uzay) camBaslik(c);
+    if (uzay) {
+      camBaslik(c);
+      if (tavsan) {
+        // Uzun kulaklar cama sığmaz: tepesindeki halkalardan dışarı çıkar
+        c.save();
+        c.clipPath(_camDisi);
+        _tavsanKulaklari();
+        c.restore();
+        _tavsanKulaklari(halka: true);
+      }
+    }
   }
+
+  static final _camDisi = Path()
+    ..fillType = PathFillType.evenOdd
+    ..addRect(const Rect.fromLTRB(-100, -150, 300, 300))
+    ..addOval(Rect.fromCircle(center: camM, radius: camR - 5));
 
   void _kediKulaklari(double dx, double dy) {
     for (final sol in const [true, false]) {
@@ -716,19 +731,25 @@ class _Cizim {
     }
   }
 
-  void _tavsanKulaklari({bool delik = false}) {
+  void _tavsanKulaklari({bool delik = false, bool halka = false}) {
     for (final sol in const [true, false]) {
       final yan = sol ? -1.0 : 1.0;
       var uc = sol ? k.kulUcL : k.kulUcR;
       // İçe doğru az, dışa doğru çok savrulur: kulaklar birbirine girmez
       if (uc * yan < 0) uc *= .35;
       final aci = p[sol ? K.kulL : K.kulR];
-      final kok = delik ? Offset(100 + yan * 18 + p[K.donX] * 2, (k.kiyafet == Kiyafet.kasif ? 41 : 38) + k.sapka) : Offset(100 + yan * 22, 56);
-      // Sol kulak dik, sağ kulağın ucu düşük; camın içinde ikisi de yana yatar
-      final a = -pi / 2 + yan * (uzay ? 1.0 : .16) + aci + uc * .25;
-      final bukul = uzay ? yan * 1.5 : (sol ? -.1 : 1.15);
-      final b = a + bukul + uc * 1.5;
-      final l1 = uzay ? 24.0 : 33.0, l2 = uzay ? 26.0 : 30.0;
+      final kok = delik ? Offset(100 + yan * 18 + p[K.donX] * 2, 41 + k.sapka) : Offset(100 + yan * 22, switch (k.kiyafet) { Kiyafet.asci => 34, Kiyafet.astronot => 46, _ => 56 });
+      // Sol kulak dik, sağ kulağın ucu düşük
+      final a = -pi / 2 + yan * .16 + aci + uc * .25;
+      final b = a + (sol ? -.1 : 1.15) + uc * 1.5;
+      const l1 = 33.0, l2 = 30.0;
+      if (halka) {
+        // Kulağın camı deldiği yer
+        final u = Offset(cos(a), sin(a)), f = kok - camM, e = f.dx * u.dx + f.dy * u.dy;
+        final m = kok + u * (sqrt(max(0, e * e - f.distanceSquared + camR * camR)) - e), yon = (m - camM).direction;
+        c.drawArc(Rect.fromCircle(center: camM, radius: camR), yon - .19, .38, false, cizgi(const Color(0xFFD4E3F0), 11));
+        continue;
+      }
       if (delik) c.drawOval(Rect.fromCenter(center: kok, width: 31, height: 13), dolgu(const Color(0x731C2B5A)));
       final orta = kok + Offset(cos(a), sin(a)) * l1, son = orta + Offset(cos(b), sin(b)) * l2;
       final yol = Path()

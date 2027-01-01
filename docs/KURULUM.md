@@ -11,13 +11,29 @@ Hazırlayan: Mehmet BALKAY
 
 Android 7 ve üzeri gerekir. "Uygulama yüklenmedi" hatası çıkarsa önce eski demoyu kaldırın; kaldırınca o telefondaki ilerleme silinir.
 
-Türkçe ses gelmiyorsa telefonun ayarlarında metin okuma bölümünden Türkçe ses paketini indirin.
+Uygulama yalnızca telefona indirilmiş Türkçe sesi kullanır. Konuşma yoksa telefonun ayarlarında metin okuma bölümünden Türkçe ses paketini indirip uygulamayı yeniden açın.
 
 ## Demoda bilinmesi gerekenler
 
 - Ebeveyn bölümü önce kilidi basılı tutmayı, sonra bir çarpma sorusunu ister.
 - "Demo: tüm adaları aç" anahtarı bütün oyunları açar. Yayından önce kaldırılacaktır.
 - Kayıtlar yalnızca cihazdadır. Uygulama silinirse ilerleme de silinir.
+
+## Demo imzası
+
+Yeni demo eskisinin üstüne ancak ikisi aynı anahtarla imzalandıysa kurulur. Kalıcı anahtar bir kez tanımlanır:
+
+1. Anahtarı üretin (şifreyi not edin):
+
+   ```bash
+   keytool -genkeypair -keystore demo.jks -storetype PKCS12 -alias demo -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Matematik Demo"
+   base64 -w0 demo.jks
+   ```
+
+2. GitHub'da **Settings > Secrets and variables > Actions** altına `DEMO_IMZA_ANAHTARI` (base64 çıktısı) ve `DEMO_IMZA_SIFRESI` (şifre) ekleyin.
+3. `demo.jks` dosyasını depo dışında saklayın.
+
+Anahtar tanımlanana kadar imza yalnızca aynı dalda ve en çok 7 gün arayla korunur; müşteriye verilen demoları aynı daldan çıkarın. Anahtar ilk tanımlandığında eski demo bir kez kaldırılıp yeniden kurulur.
 
 ## iPhone ve iPad: TestFlight
 
