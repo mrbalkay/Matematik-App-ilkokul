@@ -1,58 +1,42 @@
 <!DOCTYPE html>
-<html>
+<html lang="tr">
 <head>
-  <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
-  -->
+  <!-- flutter build --base-href bu değeri doldurur -->
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
-  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="description" content="İlkokul çocukları için oyunlarla matematik">
+  <meta name="theme-color" content="#FFC928">
 
-  <!--
-    Uncomment the tag below to lay the app out underneath the parts of the
-    screen that the device obstructs, such as a display cutout, the rounded
-    corners of the screen, or a home indicator.
-
-    Without it, the browser keeps the app clear of them, and `SafeArea` and
-    `MediaQuery.paddingOf` report no padding. With it, the app covers the whole
-    screen, and it is up to the app to keep its own content out of the way,
-    which is what `SafeArea` is for.
-  -->
-  <!-- <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"> -->
-
-  <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="matematik">
-  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Matematik">
+  <link rel="apple-touch-icon" href="icons/Icon-maskable-192.png">
+  <link rel="icon" type="image/png" href="favicon.png">
 
-  <!-- Favicon -->
-  <link rel="icon" type="image/png" href="favicon.png"/>
-
-  <title>matematik</title>
+  <title>Matematik Macerası</title>
   <link rel="manifest" href="manifest.json">
+  <style>
+    /* Flutter yüklenene kadar: sarı zemin ve zıplayan Mırnav */
+    html, body { margin: 0; height: 100%; background: #FFC928; }
+    #acilis { position: fixed; inset: 0; display: grid; place-items: center; transition: opacity .3s; }
+    #acilis img { width: 160px; height: 160px; transform-origin: 50% 90%; animation: zipla 1.1s ease-in-out infinite; }
+    @keyframes zipla {
+      0%, 100% { transform: scale(1.07, .93); }
+      45% { transform: translateY(-26px) scale(.96, 1.05); }
+    }
+    @media (prefers-reduced-motion: reduce) { #acilis img { animation: none; } }
+  </style>
 </head>
 <body>
-  <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
-
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
-  -->
+  <div id="acilis" role="status" aria-label="Matematik Macerası açılıyor"><img src="acilis.png" alt=""></div>
+  <script>
+    addEventListener('flutter-first-frame', () => {
+      const a = document.getElementById('acilis');
+      a.style.opacity = 0;
+      setTimeout(() => a.remove(), 350);
+    });
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
