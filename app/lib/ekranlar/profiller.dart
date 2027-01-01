@@ -164,7 +164,7 @@ class _ProfillerEkraniState extends State<ProfillerEkrani> {
     return Column(
       children: [
         SizedBox(height: h * .045),
-        DalgaliBaslik(const ['Matematik', 'Macerası'], saat, boy: bas),
+        DalgaliBaslik(const ['Matematik', 'Maceram'], saat, boy: bas),
         const Spacer(flex: 2),
         ConstrainedBox(
           constraints: BoxConstraints(maxWidth: min(w - 60, 330 * o)),

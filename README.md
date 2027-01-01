@@ -1,4 +1,4 @@
-# Matematik Macerası
+# Matematik Maceram
 
 İlkokul çocukları (6-10 yaş) için oyunlarla matematik. Tek Flutter kodundan Android, iOS ve deneme amaçlı web çıkar. Bu sürüm tamamen cihazda çalışır; hesap, reklam ve internet izni yoktur. Web çıktısı da sunulduğu adres dışında bir yere bağlanmaz; yalnızca konuşmayı tarayıcının kendi ses hizmeti okur.
 
