@@ -1,4 +1,4 @@
-// Ebeveyn kapısı: önce basılı tutma, sonra iki basamaklı çarpma. Çocuk ayarlara tek başına giremesin diye.
+// Ebeveyn kapısı: önce basılı tutma, sonra iki basamaklı iki sayının çarpımı. Çocuk ayarlara tek başına giremesin diye.
 
 import 'dart:async';
 import 'dart:math';
@@ -76,7 +76,8 @@ class _EbeveynKapisiState extends State<EbeveynKapisi> with TickerProviderStateM
   }
 
   void _yeniSoru() {
-    _a = 6 + _rastgele.nextInt(4);
+    // Oyunda bir çarpan hep tek basamaklıdır; burada ikisi de iki basamaklı ki oynayan çocuk geçemesin
+    _a = 12 + _rastgele.nextInt(8);
     _b = 12 + _rastgele.nextInt(8);
     _yanit = '';
   }

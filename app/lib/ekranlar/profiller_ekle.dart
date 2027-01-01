@@ -46,6 +46,7 @@ class _CocukEkleEkraniState extends State<CocukEkleEkrani> with SingleTickerProv
     super.initState();
     _ad.addListener(() => setState(() {}));
     _odak.addListener(() => setState(() {}));
+    Ses.konus('Merhaba! Sana ne diyelim? Arkadaşını ve sınıfını da seç.');
   }
 
   @override
@@ -55,6 +56,8 @@ class _CocukEkleEkraniState extends State<CocukEkleEkrani> with SingleTickerProv
     _ad.dispose();
     _odak.dispose();
     _titre.dispose();
+    // Başlarken söylenen selam harita açılırken kesilmesin
+    if (!_bitti) Ses.sus();
     super.dispose();
   }
 
@@ -62,6 +65,7 @@ class _CocukEkleEkraniState extends State<CocukEkleEkrani> with SingleTickerProv
     if (_bitti) return;
     HapticFeedback.lightImpact();
     Ses.cal(karakterSesi(t));
+    Ses.konus('Merhaba! Ben ${t.ad}.');
     _sevincSure?.cancel();
     setState(() {
       _tur = t;
@@ -76,6 +80,7 @@ class _CocukEkleEkraniState extends State<CocukEkleEkrani> with SingleTickerProv
     if (_hazir || _bitti) return;
     _odak.requestFocus();
     unawaited(_titre.forward(from: 0));
+    Ses.konus('Önce takma adını yaz.');
   }
 
   void _basla() {
@@ -88,6 +93,7 @@ class _CocukEkleEkraniState extends State<CocukEkleEkrani> with SingleTickerProv
     }
     _odak.unfocus();
     Ses.cal(Efekt.kutlama);
+    Ses.konus('Merhaba, ${p.ad}!');
     setState(() {
       _bitti = true;
       _sevinen = _tur;
@@ -219,7 +225,12 @@ class _CocukEkleEkraniState extends State<CocukEkleEkrani> with SingleTickerProv
 
   Widget _baslik(String s) => Padding(
     padding: const EdgeInsets.only(bottom: 6),
-    child: Text(s, style: yazi(20 * _g)),
+    // Okuyamayan çocuk dokununca duyar
+    child: GestureDetector(
+      excludeFromSemantics: true,
+      onTap: () => Ses.konus(s),
+      child: Text(s, style: yazi(20 * _g)),
+    ),
   );
 
   Widget _adBolumu() => AnimatedBuilder(

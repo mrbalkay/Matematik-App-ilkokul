@@ -393,6 +393,7 @@ class _SureKarti extends StatelessWidget {
                     child: Text(s == 0 ? 'Sınırsız' : '$s dakika', key: ValueKey('sinir_$s'), style: yazi(17, kalinlik: FontWeight.w600)),
                   ),
                 ),
+                if (s > 0) FittedBox(fit: BoxFit.scaleDown, child: Text('Her çocuk için ayrı', style: yazi(14, kalinlik: FontWeight.w600))),
               ],
             ),
           ),

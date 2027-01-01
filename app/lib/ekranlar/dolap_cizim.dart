@@ -170,7 +170,6 @@ class AskiCizer extends CustomPainter {
         const x = -22.0, y = 39.0, o = .72;
         d('M62 44q4-34 38-34 34 0 38 34z', Renk.yaprak, x, y, o);
         d('M112 12q22 6 26 32H120q2-18-8-32z', const Color(0xFF2A9950), x, y, o);
-        d('M60 42q40-16 80 0v-7q-40-14-80 0z', Renk.gunes, x, y, o);
         d('M44 46q56-20 112 0 6 10-4 10-52-16-104 0-10 0-4-10z', Renk.yaprakKoyu, x, y, o);
       case Kiyafet.konduktor:
         const x = -24.0, y = 42.0, o = .74;
@@ -184,6 +183,11 @@ class AskiCizer extends CustomPainter {
         d('M128 11q18-3 20 11 2 16-14 24h-18q20-12 12-35z', const Color(0xFFDCE8F3), x, y, o);
         d('M66 46q34-12 68 0v12q-34-12-68 0z', const Color(0xFFC4D6E7), x, y, o);
       case Kiyafet.astronot:
+        // Giysi, yakasındaki cam başlıkla birlikte asılır
+        canvas
+          ..save()
+          ..translate(13, 30)
+          ..scale(.74);
         d('M37 32h26l22 11-6 19-12-5 1 38H52V78h-4v17H32l1-38-12 5-6-19z', const Color(0xFFFF9A3D));
         d('M60 32h3l22 11-6 19-12-5 1 38H56q10-30 4-63z', const Color(0xFFE2761B));
         c('M21 59l-4-13M79 59l4-13M33 92h14M53 92h14', Colors.white, 4);
@@ -191,13 +195,22 @@ class AskiCizer extends CustomPainter {
         d('M40 50h20v15H40z', const Color(0xFFF1F6FB));
         canvas
           ..drawCircle(const Offset(45.5, 57.5), 3, _dolu..color = Renk.nar)
-          ..drawCircle(const Offset(54, 57.5), 3, _dolu..color = Renk.deniz);
+          ..drawCircle(const Offset(54, 57.5), 3, _dolu..color = Renk.deniz)
+          ..restore()
+          ..drawCircle(const Offset(50, 36), 19, _dolu..color = const Color(0x66BFF0FF));
+        canvas.drawCircle(
+            const Offset(50, 36),
+            19,
+            _ince
+              ..color = Colors.white
+              ..strokeWidth = 4);
+        c('M37.500 32q3-7 9-8.500', Colors.white, 3);
       case Kiyafet.kral:
         const x = -42.0, y = 46.0, o = .92;
         d('M66 44l-6-36 22 16 18-24 18 24 22-16-6 36q-34-10-68 0z', Renk.gunes, x, y, o);
         d('M118 24l22-16-6 36q-8-3-17-4 4-8 1-16z', const Color(0xFFF2B000), x, y, o);
         d('M64 34q36-11 72 0l-2 10q-34-10-68 0z', const Color(0xFFE8A400), x, y, o);
-        for (final (a, b, r, rr) in const [(100.0, 21.0, 5.5, Renk.nar), (80.0, 35.0, 3.5, Renk.deniz), (120.0, 35.0, 3.5, Renk.deniz)]) {
+        for (final (a, b, r, rr) in const [(100.0, 21.0, 5.5, Renk.nar), (78.0, 35.0, 3.5, Colors.white), (122.0, 35.0, 3.5, Colors.white)]) {
           canvas.drawCircle(Offset(x + a * o, y + b * o), r * o, _dolu..color = rr);
         }
     }

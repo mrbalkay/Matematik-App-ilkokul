@@ -15,19 +15,10 @@ import '../karakterler/efektler.dart';
 import '../karakterler/karakter.dart';
 import '../uygulama.dart';
 import 'ebeveyn_kapi.dart';
+import 'gunluk_sure.dart';
 import 'harita.dart';
 
 const _gokUst = Color(0xFF1B1560), _gokAlt = Color(0xFF5243B8), _tepe = Color(0xFF17124C);
-
-/// 15 dakika eklenince geçerli olacak sınır. En az 10 dakika oyun kalmıyorsa (sınır
-/// oynanan sürenin altına çekildiyse) bir basamak daha eklenir. 120'yi aşarsa 0: sınırsız.
-int yeniSinir(int sinir, int bugunSaniye) {
-  var y = sinir + 15;
-  while (y * 60 - bugunSaniye < 600) {
-    y += 15;
-  }
-  return y > 120 ? 0 : y;
-}
 
 /// Yıldız yerleri: gökyüzü alanının oranı
 const _yerler = [
@@ -130,7 +121,7 @@ class _SureDolduEkraniState extends State<SureDolduEkrani> with SingleTickerProv
     Ses.sus();
     final gecti = await ebeveynKapisiAc(context);
     if (!gecti || !mounted) return;
-    d.sureSiniriAyarla(yeniSinir(d.sureSiniri, d.bugunSaniye));
+    d.bugunEkSureVer();
     _haritaya();
   }
 
@@ -139,7 +130,6 @@ class _SureDolduEkraniState extends State<SureDolduEkrani> with SingleTickerProv
     final d = context.watch<Durum>();
     final p = d.profil;
     final n = _sahne.sayilan;
-    final sinir = yeniSinir(d.sureSiniri, d.bugunSaniye);
     return Scaffold(
       backgroundColor: _tepe,
       body: AnnotatedRegion(
@@ -210,10 +200,7 @@ class _SureDolduEkraniState extends State<SureDolduEkrani> with SingleTickerProv
                                   children: [
                                     const Icon(Icons.lock_rounded, color: Color(0xFFD9D3FF), size: 20),
                                     const SizedBox(width: 8),
-                                    Text(
-                                      sinir == 0 ? 'Ebeveyn: süre sınırını kaldır' : 'Ebeveyn: 15 dakika ekle',
-                                      style: yazi(17, kalinlik: FontWeight.w700, renk: Colors.white),
-                                    ),
+                                    Text('Ebeveyn: 15 dakika ekle', style: yazi(17, kalinlik: FontWeight.w700, renk: Colors.white)),
                                   ],
                                 ),
                               ),
@@ -268,7 +255,7 @@ class _SureDolduEkraniState extends State<SureDolduEkrani> with SingleTickerProv
                   top: 30 * b,
                   child: Karakter(tur: p?.tur ?? KarakterTuru.kedi, ruh: _ruh, boyut: 132 * b, onDokun: _karakter),
                 ),
-                Positioned.fill(child: IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: _YorganCizer(_sahne))))),
+                Positioned.fill(child: IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: _YorganCizer(_sahne, kuyruklu: (p?.tur ?? KarakterTuru.kedi) == KarakterTuru.kedi))))),
                 Positioned(
                   left: 30 * b,
                   right: 30 * b,
@@ -583,7 +570,7 @@ class _GokCizer extends CustomPainter {
 /// 300x260 birim: bulut, başlık ve yastık (karakterin arkası)
 class _YatakArka extends CustomPainter {
   const _YatakArka();
-  static const ahsap = Color(0xFFC9803F), ahsapKoyu = Color(0xFFA8612F);
+  static const yastik = Color(0xFFB3A6F2), ahsap = Color(0xFFC9803F), ahsapKoyu = Color(0xFFA8612F);
 
   @override
   void paint(Canvas c, Size s) {
@@ -622,19 +609,22 @@ class _YatakArka extends CustomPainter {
           b..color = ahsapKoyu)
       ..restore()
       ..drawPath(yildizYolu(const Offset(150, 27), 9), b..color = Renk.gunes);
-    // Yastık
+    // Yastık: beyaz karakterler üstünde seçilsin diye leylak rengi
     c
-      ..drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(60, 74, 184, 84), const Radius.circular(36)), b..color = const Color(0xFFC9DCF0))
-      ..drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(56, 70, 182, 82), const Radius.circular(36)), b..color = Colors.white);
+      ..drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(60, 74, 184, 84), const Radius.circular(36)), b..color = const Color(0xFF8273D2))
+      ..drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(56, 70, 182, 82), const Radius.circular(36)), b..color = yastik);
   }
 
   @override
   bool shouldRepaint(_YatakArka o) => false;
 }
 
-/// Karakterin önündeki yorgan ve ayak ucu. Yorgan nefesle kabarır, dokununca dalgalanır. Zzz de buradan yükselir.
+/// Karakterin önündeki yorgan ve ayak ucu. Yorgan nefesle kabarır, dokununca dalgalanır.
 class _YorganCizer extends CustomPainter {
-  _YorganCizer(this.g) : super(repaint: g);
+  _YorganCizer(this.g, {required this.kuyruklu}) : super(repaint: g);
+
+  /// Kedinin yanağının yanından taşan kuyruk, yastığın öne kabaran köşesiyle örtülür
+  final bool kuyruklu;
   final _GeceDurumu g;
   static final _desen = yildizYolu(Offset.zero, 8.5);
   static const _benek = [Offset(66, 180), Offset(108, 196), Offset(150, 178), Offset(194, 197), Offset(236, 180)];
@@ -654,6 +644,15 @@ class _YorganCizer extends CustomPainter {
       ..lineTo(272, 222)
       ..lineTo(28, 222)
       ..close();
+    if (kuyruklu) {
+      c.drawPath(
+          Path()
+            ..moveTo(218, 102)
+            ..quadraticBezierTo(186, 108, 168, 150)
+            ..lineTo(218, 150)
+            ..close(),
+          b..color = _YatakArka.yastik);
+    }
     c
       ..drawPath(yorgan, b..color = Renk.deniz)
       ..save()
@@ -702,28 +701,8 @@ class _YorganCizer extends CustomPainter {
         ..drawCircle(Offset(x + 10, 189), 11, b..color = Renk.gunes)
         ..drawCircle(Offset(x + 6.5, 185.5), 3, b..color = const Color(0xFFFFE9A8));
     }
-    // Zzz
-    final z = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    for (var i = 0; i < 3; i++) {
-      final f = g.az ? .14 + i * .33 : (t * .26 + i / 3) % 1, k = 4 + 7 * f;
-      c.save();
-      c.translate(226 + 46 * f + 5 * sin(f * 9), 52 - 76 * f);
-      c.drawPath(
-          Path()
-            ..moveTo(-k, -k)
-            ..lineTo(k, -k)
-            ..lineTo(-k, k)
-            ..lineTo(k, k),
-          z
-            ..strokeWidth = 3 + 2.4 * f
-            ..color = Colors.white.withValues(alpha: sin(f * pi).clamp(0, 1)));
-      c.restore();
-    }
   }
 
   @override
-  bool shouldRepaint(_YorganCizer o) => false;
+  bool shouldRepaint(_YorganCizer o) => o.kuyruklu != kuyruklu;
 }

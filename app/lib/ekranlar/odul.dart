@@ -14,8 +14,9 @@ import '../karakterler/cikartma.dart';
 import '../karakterler/cikartma_cizim.dart';
 import '../karakterler/efektler.dart';
 import '../karakterler/karakter.dart';
-import '../oyunlar/oyun_ekrani.dart';
+import '../oyunlar/oyun_ekrani.dart' show YildizRozeti;
 import '../uygulama.dart';
+import 'gunluk_sure.dart';
 import 'odul_cizim.dart';
 
 class OdulEkrani extends StatefulWidget {
@@ -115,6 +116,7 @@ class _OdulEkraniState extends State<OdulEkrani> with TickerProviderStateMixin {
   void _don() {
     if (_cikiyor) return;
     _cikiyor = true;
+    Ses.sus();
     unawaited(Navigator.of(context).maybePop().then((oldu) {
       if (!oldu) _cikiyor = false;
     }));
@@ -123,7 +125,8 @@ class _OdulEkraniState extends State<OdulEkrani> with TickerProviderStateMixin {
   void _tekrar() {
     if (_cikiyor) return;
     _cikiyor = true;
-    unawaited(Navigator.of(context).pushReplacement(gecis<void>(OyunEkrani(ada: widget.sonuc.ada))));
+    Ses.sus();
+    unawaited(Navigator.of(context).pushReplacement(gecis<void>(context.read<Durum>().oyunEkrani(widget.sonuc.ada))));
   }
 
   @override
@@ -133,7 +136,8 @@ class _OdulEkraniState extends State<OdulEkrani> with TickerProviderStateMixin {
       c.dispose();
     }
     _sayac.dispose();
-    Ses.sus();
+    // Düğmeyle çıkışta zaten susturuldu; burada yeni ekranın konuşması kesilmesin
+    if (!_cikiyor) Ses.sus();
     super.dispose();
   }
 

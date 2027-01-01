@@ -253,7 +253,13 @@ void disli(Canvas c, double r, double aci, Color renk, Color gobek) {
   );
 }
 
-void kilit(Canvas c, {double titreme = 0, double acilma = 0}) => c.grup(() {
+/// [kontur]: koyu zeminde seçilsin diye çevresine beyaz çizgi
+void kilit(Canvas c, {double titreme = 0, double acilma = 0, bool kontur = false}) => c.grup(() {
+  if (kontur) {
+    c
+      ..grup(() => c.hat('M-7-3v-6a7 7 0 0 1 14 0v6', Colors.white, 8.5), y: -5 * acilma, a: -.5 * acilma)
+      ..kutu(-13.3, -6.3, 26.6, 21.6, 7.3, Colors.white);
+  }
   c
     ..grup(() => c.hat('M-7-3v-6a7 7 0 0 1 14 0v6', Renk.murekkep, 4), y: -5 * acilma, a: -.5 * acilma)
     ..kutu(-11, -4, 22, 17, 5, Renk.murekkep)

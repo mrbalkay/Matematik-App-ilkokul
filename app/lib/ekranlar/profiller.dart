@@ -12,6 +12,7 @@ import '../cekirdek/tema.dart';
 import '../karakterler/karakter.dart';
 import '../uygulama.dart';
 import 'ebeveyn.dart';
+import 'ebeveyn_kapi.dart';
 import 'harita.dart';
 import 'harita_balon.dart';
 import 'harita_cizim.dart';
@@ -36,7 +37,8 @@ class ProfillerEkrani extends StatefulWidget {
 
 class _ProfillerEkraniState extends State<ProfillerEkrani> {
   String? _giden;
-  Timer? _gecis, _canlandir;
+  Timer? _gecis, _canlandir, _selam;
+  bool _selamVerildi = false;
 
   /// Her birkaç saniyede bir başka kartın karakteri numara yapar
   int _sira = 0;
@@ -44,7 +46,14 @@ class _ProfillerEkraniState extends State<ProfillerEkrani> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final calis = !hareketAz(context) && (ModalRoute.isCurrentOf(context) ?? true);
+    final onde = ModalRoute.isCurrentOf(context) ?? true, calis = !hareketAz(context) && onde;
+    if (!onde) {
+      _selam?.cancel();
+      _selam = null;
+    } else if (!_selamVerildi) {
+      // Uygulama açılırken seslendirmenin hazırlanmasına zaman tanır
+      _selam ??= Timer(const Duration(milliseconds: 1200), _selamla);
+    }
     if (!calis) {
       _canlandir?.cancel();
       _canlandir = null;
@@ -59,11 +68,19 @@ class _ProfillerEkraniState extends State<ProfillerEkrani> {
   void dispose() {
     _gecis?.cancel();
     _canlandir?.cancel();
+    _selam?.cancel();
     super.dispose();
+  }
+
+  void _selamla() {
+    _selamVerildi = true;
+    Ses.konus(context.read<Durum>().profiller.isEmpty ? 'Merhaba! Ben Mırnav. Hadi birlikte oynayalım!' : 'Kim oynuyor?');
   }
 
   void _sec(Profil p) {
     if (_giden != null) return;
+    _selam?.cancel();
+    _selamVerildi = true;
     setState(() => _giden = p.id);
     Ses.cal(karakterSesi(p.tur));
     _gecis = Timer(Duration(milliseconds: hareketAz(context) ? 200 : 680), () async {
@@ -81,7 +98,18 @@ class _ProfillerEkraniState extends State<ProfillerEkrani> {
 
   void _ac(Widget e) {
     if (_giden != null || ModalRoute.isCurrentOf(context) == false) return;
+    Ses.sus();
     unawaited(Navigator.of(context).push(gecis<void>(e)));
+  }
+
+  /// İlk çocuk serbestçe eklenir. Sonrakiler kapıdan geçer: yeni profil sıfırdan süre kazandırır.
+  Future<void> _cocukEkle() async {
+    if (_giden != null || ModalRoute.isCurrentOf(context) == false) return;
+    if (context.read<Durum>().profiller.isNotEmpty) {
+      Ses.sus();
+      if (!await ebeveynKapisiAc(context) || !mounted) return;
+    }
+    _ac(const CocukEkleEkrani());
   }
 
   Ruh _ruh(int i, int n, Profil p) {
@@ -143,7 +171,7 @@ class _ProfillerEkraniState extends State<ProfillerEkrani> {
           child: KonusmaBalonu('Merhaba! Ben Mırnav.\nHadi birlikte oynayalım!', boy: 19 * (o > 1 ? 1.2 : 1)),
         ),
         const SizedBox(height: 4),
-        Karakter(tur: KarakterTuru.kedi, kiyafet: Kiyafet.atki, ruh: ruh, boyut: kar),
+        Karakter(tur: KarakterTuru.kedi, kiyafet: Kiyafet.atki, ruh: ruh, boyut: kar, onDokun: _selamla),
         const Spacer(),
         _Nabiz(
           saat: saat,
@@ -154,7 +182,7 @@ class _ProfillerEkraniState extends State<ProfillerEkrani> {
             yaricap: 34,
             kalinlik: 7,
             dolgu: EdgeInsets.symmetric(horizontal: 40 * (o > 1 ? 1.3 : 1), vertical: 14),
-            onTap: () => _ac(const CocukEkleEkrani()),
+            onTap: _cocukEkle,
             child: Text('Haydi başla!', style: yazi(26 * (o > 1 ? 1.3 : 1), renk: Colors.white)),
           ),
         ),
@@ -210,7 +238,7 @@ class _ProfillerEkraniState extends State<ProfillerEkrani> {
                       renk: Colors.white,
                       saat: saat,
                       zipliyor: false,
-                      onTap: () => _ac(const CocukEkleEkrani()),
+                      onTap: _cocukEkle,
                       ust: _Arti(saat, kw * .4),
                       ad: 'Çocuk ekle',
                       adBoy: 21,
