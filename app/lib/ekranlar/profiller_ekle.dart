@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../cekirdek/durum.dart';
+import '../cekirdek/kullanim.dart';
 import '../cekirdek/ses.dart';
 import '../cekirdek/tema.dart';
 import '../karakterler/efektler.dart';
@@ -91,6 +92,7 @@ class _CocukEkleEkraniState extends State<CocukEkleEkrani> with SingleTickerProv
       unawaited(Navigator.of(context).maybePop());
       return;
     }
+    Kullanim.olay('profil_eklendi', {'sinif': _sinif, 'karakter': _tur.name});
     _odak.unfocus();
     Ses.cal(Efekt.kutlama);
     Ses.konus('Merhaba, ${p.ad}!');

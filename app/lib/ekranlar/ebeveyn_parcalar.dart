@@ -290,3 +290,93 @@ class _SaatCizer extends CustomPainter {
   @override
   bool shouldRepaint(_SaatCizer o) => o.oran != oran || o.sinirsiz != sinirsiz;
 }
+
+/// Kare artı ya da eksi düğmesi; [onTap] null ise soluk
+class AdimDugmesi extends StatelessWidget {
+  const AdimDugmesi(this.anahtar, this.simge, this.etiket, this.onTap, {super.key});
+  final String anahtar, etiket;
+  final IconData simge;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => ZiplayanDugme(
+        key: ValueKey(anahtar),
+        etiket: etiket,
+        renk: onTap == null ? const Color(0xFFF0F4F8) : const Color(0xFFDDE8F1),
+        altRenk: onTap == null ? const Color(0xFFE2E9F0) : const Color(0xFFB4C6D6),
+        kalinlik: 4,
+        dolgu: EdgeInsets.zero,
+        onTap: onTap,
+        child: SizedBox.square(dimension: 48, child: Icon(simge, size: 30, color: Renk.murekkep.withValues(alpha: onTap == null ? .3 : 1))),
+      );
+}
+
+/// Simge, metin ve ok: başka bir ekran ya da işlem açar
+class SatirDugmesi extends StatelessWidget {
+  const SatirDugmesi({super.key, required this.simge, required this.metin, required this.onTap, this.tehlikeli = false});
+  final IconData simge;
+  final String metin;
+  final VoidCallback? onTap;
+  final bool tehlikeli;
+
+  @override
+  Widget build(BuildContext context) {
+    final renk = tehlikeli ? const Color(0xFFA32A1A) : Renk.murekkep;
+    return ZiplayanDugme(
+      renk: tehlikeli ? const Color(0xFFFFE1DB) : const Color(0xFFDDF1F6),
+      altRenk: tehlikeli ? const Color(0xFFF0B9AE) : const Color(0xFFA9D3DE),
+      kalinlik: 4,
+      yaricap: 22,
+      onTap: onTap,
+      child: Row(
+        children: [
+          Icon(simge, color: renk, size: 24),
+          const SizedBox(width: 10),
+          Expanded(child: Text(metin, style: yazi(17, renk: renk))),
+          Icon(Icons.chevron_right_rounded, color: renk, size: 26),
+        ],
+      ),
+    );
+  }
+}
+
+/// Sarı bilgi kutusu, isteğe bağlı düğmeyle
+class BilgiKutusu extends StatelessWidget {
+  const BilgiKutusu({super.key, required this.baslik, required this.metin, this.dugme, this.onTap, this.ust = 12});
+  final String baslik, metin;
+  final String? dugme;
+  final VoidCallback? onTap;
+  final double ust;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: EdgeInsets.only(top: ust),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: const Color(0xFFFFF1C9), borderRadius: BorderRadius.circular(18)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.info_rounded, color: Renk.murekkep, size: 26),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(baslik, style: yazi(17, satir: 1.25)),
+                      Text(metin, style: yazi(15, kalinlik: FontWeight.w600, satir: 1.32)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            if (dugme != null) ...[
+              const SizedBox(height: 10),
+              ZiplayanDugme(renk: Renk.gunes, altRenk: Renk.gunesKoyu, kalinlik: 4, yaricap: 20, onTap: onTap, child: FittedBox(fit: BoxFit.scaleDown, child: Text(dugme!, style: yazi(17)))),
+            ],
+          ],
+        ),
+      );
+}
