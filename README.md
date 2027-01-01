@@ -11,6 +11,7 @@
 | `app/lib/oyunlar/` | Oyun çatısı ve altı oyun |
 | `app/lib/ekranlar/` | Harita, profiller, ödül, dolap, ebeveyn bölümü |
 | `app/arac/` | Ses (`sesler.py`) ve simge (`simge.js`) üreticileri |
+| `sunucu/` | Site, API ve yönetim paneli (PHP, MySQL): [docs/SUNUCU.md](docs/SUNUCU.md), [docs/API.md](docs/API.md) |
 | `docs/` | Tasarım kararları, onaylanan ekranlar, kurulum |
 
 ## Çalıştırma

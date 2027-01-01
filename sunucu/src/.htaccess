@@ -1,0 +1,2 @@
+# Özel klasör: web'den erişilemez (Apache). nginx: deploy/hestia-nginx.conf
+Require all denied
