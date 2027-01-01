@@ -189,7 +189,7 @@ class SoruUretici {
     final kat = ada.sinif == 2 && s < 3;
     final bas = switch (ada.sinif) {
       1 => s == 0 ? _ara(1, 9) : _ara(1, 12),
-      2 => kat ? artis * _ara(1, 5) : _ara(1, 20),
+      2 => kat ? artis * _ara(1, s == 2 ? 6 : 9) : _ara(1, 20),
       _ => _ara(10, 200),
     };
     var dizi = [for (var i = 0; i < 5; i++) bas + artis * i];
