@@ -285,7 +285,7 @@ class _AltBolum extends StatelessWidget {
     final boy = kisa ? 84.0 : 104.0;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 250),
-      color: dogru ? const Color(0xFFB5EFC2) : Colors.white,
+      color: dogru ? const Color(0xFFB5EFC2) : const Color(0xFFDDF3F9),
       child: SafeArea(
         top: false,
         child: SizedBox(
@@ -312,7 +312,7 @@ class _AltBolum extends StatelessWidget {
                   liveRegion: true,
                   child: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 250),
-                    layoutBuilder: (c, o) => Stack(alignment: Alignment.centerLeft, children: [...o, ?c]),
+                    layoutBuilder: (c, o) => Stack(alignment: Alignment.centerLeft, children: [?c]),
                     child: Text(mesaj, key: ValueKey(mesaj), maxLines: 3, overflow: TextOverflow.ellipsis, style: yazi(dogru ? 24 : 18, kalinlik: FontWeight.w700, satir: 1.18)),
                   ),
                 ),
