@@ -359,7 +359,7 @@ class DunyaSayfasiState extends State<DunyaSayfasi> with SingleTickerProviderSta
   void _ilkDavet() {
     final d = context.read<Durum>();
     if (!_onde || _mesgul || _motor == null || _balon != null || d.profil?.sinif != widget.sinif) return;
-    if (!d.acikMi(_adalar[_motor!.durak]) || d.oyunSuresiDoldu) return;
+    if (!d.acikMi(_adalar[_motor!.durak]) || d.sureDoldu) return;
     _davetEt();
   }
 
@@ -408,7 +408,7 @@ class DunyaSayfasiState extends State<DunyaSayfasi> with SingleTickerProviderSta
       return;
     }
     _balonKapat();
-    if (d.oyunSuresiDoldu) {
+    if (d.sureDoldu) {
       unawaited(Navigator.of(context).push(gecis<void>(const SureDolduEkrani())));
       return;
     }

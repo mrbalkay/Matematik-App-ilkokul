@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../cekirdek/ses.dart';
 import '../cekirdek/tema.dart';
+import '../karakterler/kopek_renk.dart';
 import 'harita_cizim.dart';
 import 'harita_motor.dart';
 
@@ -62,7 +63,7 @@ void _tekne(Canvas c, double t, double y) {
         c
           ..kutu(-30, -12, 20, 22, 8, Renk.murekkep)
           ..da(-20, -3, 1.6, Renk.gunes)
-          ..grup(() => c.hat('M0 0q-12-4-12-${y >= 0 ? 18 : 4}', const Color(0xFFD08A45), 6.5), x: -27, y: -5, a: sel)
+          ..grup(() => c.hat('M0 0q-12-4-12-${y >= 0 ? 18 : 4}', KopekRenk.kurk, 6.5), x: -27, y: -5, a: sel)
           ..grup(
             () {
               kopekBasi(c, t, agiz: y >= 0 ? .6 + .4 * sin(y * 20).abs() : 0, kulak: .3 * sal(y));
@@ -483,7 +484,7 @@ void _ordek(Canvas c, double t, double y) {
 }
 
 void _coban(Canvas c, double t, double y) {
-  const k = Color(0xFFD08A45), kk = Color(0xFFB87434);
+  const k = KopekRenk.kurk, kk = KopekRenk.golge;
   final z = zipla(y, 20);
   c.ov(0, 30, 30, 6, const Color(0x301C2B5A));
   c.grup(() {
@@ -492,9 +493,9 @@ void _coban(Canvas c, double t, double y) {
       c
         ..y('M-18 28q-5-36 18-37t18 37q-18 4-36 0z', k)
         ..y('M8-7q14 6 10 35-7 2-14 2 9-18 4-37z', kk)
-        ..y('M-8 29q-4-24 7-28 9 5 7 28-7 1-14 0z', const Color(0xFFFFEBD2))
-        ..ov(-10, 28, 8, 5, const Color(0xFFFFEBD2))
-        ..ov(10, 28, 8, 5, const Color(0xFFFFEBD2))
+        ..y('M-8 29q-4-24 7-28 9 5 7 28-7 1-14 0z', KopekRenk.krem)
+        ..ov(-10, 28, 8, 5, KopekRenk.krem)
+        ..ov(10, 28, 8, 5, KopekRenk.krem)
         ..y('M-13-5q13 8 26 0l2 7q-15 8-30 0z', Renk.nar)
         ..grup(() => c.y('M-4 0h8l-4 9z', Renk.narKoyu), y: 4, a: .15 * sin(t * 2));
     }, dip: 30);

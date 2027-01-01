@@ -36,11 +36,11 @@ Future<void> akis(WidgetTester t, int ms) async {
 }
 
 /// Gerçek gezinme yığını: profiller, harita, oyun
-Future<Durum> yigin(WidgetTester t, Soru soru, {List<String>? soylenen}) async {
+Future<Durum> yigin(WidgetTester t, Soru soru, {List<String>? soylenen, List<String>? cagri}) async {
   final d = (await t.runAsync(testDurumu))!;
   d.profilEkle('Ela', 1, KarakterTuru.kedi);
   await kur(t, const ProfillerEkrani(), durum: d);
-  if (soylenen != null) await sesiDinle(t, soylenen);
+  if (soylenen != null) await sesiDinle(t, soylenen, cagri);
   final n = t.state<NavigatorState>(find.byType(Navigator));
   n.push(gecis<void>(const HaritaEkrani()));
   await akis(t, 600);
@@ -58,16 +58,17 @@ Future<void> turuBitir(WidgetTester t) async {
 }
 
 /// Seslendirmeyi açar, metinleri sırasıyla [soylenen] listesine yazar. [kur] sesi kapattığından ondan sonra çağrılır
-Future<void> sesiDinle(WidgetTester t, List<String> soylenen) async {
+Future<void> sesiDinle(WidgetTester t, List<String> soylenen, [List<String>? cagri]) async {
   final m = t.binding.defaultBinaryMessenger;
   m.setMockMethodCallHandler(const MethodChannel('flutter_tts'), (c) async {
+    cagri?.add(c.method);
     if (c.method == 'speak') soylenen.add(c.arguments is Map ? '${(c.arguments as Map)['text']}' : '${c.arguments}');
     if (c.method == 'getVoices') return [{'name': 'tr', 'locale': 'tr-TR'}];
     return 1;
   });
-  for (final ad in ['xyz.luan/audioplayers', 'xyz.luan/audioplayers.global']) {
-    m.setMockMethodCallHandler(MethodChannel(ad), (_) async => null);
-  }
+  m.setMockMethodCallHandler(const MethodChannel('xyz.luan/audioplayers.global'), (_) async => null);
+  // Testte oynatıcı açılmaz; seslendirme bundan etkilenmez
+  m.setMockMethodCallHandler(const MethodChannel('xyz.luan/audioplayers'), (_) async => throw PlatformException(code: 'yok'));
   Ses.devreDisi = false;
   addTearDown(() => Ses.devreDisi = true);
   await t.runAsync(Ses.hazirla);
@@ -181,5 +182,80 @@ void main() {
       expect(soylenen.last, s.bolme ? '2' : '12');
       await kapat(t);
     }
+  });
+
+  testWidgets('sistemin geri tuşuna art arda basmak haritayı kapatmaz', (t) async {
+    for (final ara in [0, 20, 120, 250, 400]) {
+      await yigin(t, _soru(OyunTuru.balon));
+      await t.binding.handlePopRoute();
+      await akis(t, ara);
+      await t.binding.handlePopRoute();
+      await akis(t, 1000);
+      expect(find.byType(OyunEkrani, skipOffstage: false), findsNothing);
+      expect(find.byType(HaritaEkrani), findsOneWidget, reason: '$ara ms');
+      // Geçiş bitince tuş yine çalışır
+      await t.binding.handlePopRoute();
+      await akis(t, 1000);
+      expect(find.byType(HaritaEkrani, skipOffstage: false), findsNothing);
+      await kapat(t);
+    }
+  });
+
+  testWidgets('ödül ekranının konuşması geçişin sonunda kesilmez', (t) async {
+    final soylenen = <String>[], cagri = <String>[];
+    await yigin(t, _soru(OyunTuru.balon), soylenen: soylenen, cagri: cagri);
+    await turuBitir(t);
+    await akis(t, 1600);
+    expect(soylenen.last, startsWith('Bravo'));
+    await akis(t, 1500);
+    expect(find.byType(OyunEkrani, skipOffstage: false), findsNothing);
+    expect(cagri.lastWhere((c) => c == 'stop' || c == 'speak'), 'speak');
+    await kapat(t);
+  });
+
+  testWidgets('bir şey koyup bekleyen çocuğa Tamam hatırlatılır', (t) async {
+    final soylenen = <String>[];
+    for (final (s, koy) in [
+      (const Soru(oyun: OyunTuru.meyve, konu: Konu.sayma, yazi: 'y', okunus: 'soru', ipucu: 'ipucu', a: 3, b: 5, cevap: 3, topla: true), 'elma_'),
+      (const Soru(oyun: OyunTuru.pizza, konu: Konu.kesir, yazi: 'y', okunus: 'soru', ipucu: 'ipucu', a: 3, b: 4, dizi: [0], cevap: 3, topla: true), 'dilim_'),
+      (const Soru(oyun: OyunTuru.dukkan, konu: Konu.para, yazi: 'y', okunus: 'soru', ipucu: 'ipucu', a: 9, b: 0, cevap: 9, topla: true, secenekler: [1, 5]), 'para_'),
+    ]) {
+      await yigin(t, s, soylenen: soylenen);
+      soylenen.clear();
+      await akis(t, 13500);
+      expect(soylenen, ['soru'], reason: 'henüz bir şey konmadı');
+      await t.tap(k('$koy${s.oyun == OyunTuru.dukkan ? 5 : 0}'));
+      await akis(t, 14300);
+      expect(soylenen.last, 'Bitince Tamam’a dokun.');
+      final tam = t.getTopLeft(k('tamam')).dy;
+      await akis(t, 900);
+      expect(t.getTopLeft(k('tamam')).dy, isNot(tam), reason: 'düğme hoplar');
+      // Yanlış miktar duruyorsa ipucu yinelenir; değişince yine Tamam hatırlatılır
+      await t.tap(k('tamam'));
+      await akis(t, 15000);
+      expect(soylenen.sublist(soylenen.length - 2), ['ipucu', 'ipucu']);
+      await t.tap(k('$koy${s.oyun == OyunTuru.dukkan ? 5 : 1}'));
+      await akis(t, 14300);
+      expect(soylenen.last, 'Bitince Tamam’a dokun.');
+      await kapat(t);
+    }
+  });
+
+  testWidgets('roket: tek onluk bloğunda yardım cevabı söylemez', (t) async {
+    final soylenen = <String>[];
+    await yigin(t, _soru(OyunTuru.roket, a: 8, b: 30, konu: Konu.carpma, cevap: 240, sec: const [210, 240, 270]), soylenen: soylenen);
+    await t.tap(k('secenek_0'));
+    await akis(t, 3000);
+    await goruntuAl(t, 'roket_8x30_ipucu');
+    expect(find.bySemanticsLabel('Onluklar: 8 çarpı 3 onluk'), findsOneWidget);
+    await t.tap(k('sira_0'));
+    await akis(t, 1800);
+    await goruntuAl(t, 'roket_8x30_onluk');
+    expect(soylenen.last, '24 onluk');
+    expect(soylenen, isNot(contains('240')));
+    await t.tap(k('secenek_1'));
+    await akis(t, 1000);
+    await goruntuAl(t, 'roket_8x30_dogru');
+    await kapat(t);
   });
 }

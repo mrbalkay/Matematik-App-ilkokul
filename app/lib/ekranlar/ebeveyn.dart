@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../cekirdek/durum.dart';
+import '../cekirdek/ses.dart';
 import '../cekirdek/tema.dart';
 import '../karakterler/karakter.dart';
 import 'ebeveyn_grafik.dart';
@@ -183,16 +184,21 @@ class _PanelState extends State<_Panel> with SingleTickerProviderStateMixin {
         [
           _SureKarti(d, onDegis: _sevindir),
           EbeveynKart(
-            child: AnahtarSatiri(
-              key: const ValueKey('ses'),
-              baslik: 'Ses ve seslendirme',
-              aciklama: d.sesAcik ? 'Açık' : 'Kapalı',
-              simge: d.sesAcik ? Icons.volume_up_rounded : Icons.volume_off_rounded,
-              acik: d.sesAcik,
-              onDegis: (v) {
-                d.sesAyarla(v);
-                _sevindir();
-              },
+            child: Column(
+              children: [
+                AnahtarSatiri(
+                  key: const ValueKey('ses'),
+                  baslik: 'Ses ve seslendirme',
+                  aciklama: d.sesAcik ? 'Açık' : 'Kapalı',
+                  simge: d.sesAcik ? Icons.volume_up_rounded : Icons.volume_off_rounded,
+                  acik: d.sesAcik,
+                  onDegis: (v) {
+                    d.sesAyarla(v);
+                    _sevindir();
+                  },
+                ),
+                ValueListenableBuilder(valueListenable: Ses.turkceSesYok, builder: (_, yok, _) => yok ? const _SesPaketiYok() : const SizedBox()),
+              ],
             ),
           ),
           EbeveynKart(
@@ -443,22 +449,79 @@ class _ProKarti extends StatelessWidget {
       );
 }
 
+/// Türkçe ses bulunamadıysa seslendirme çalışmaz: ebeveyne nedeni ve çaresi söylenir
+class _SesPaketiYok extends StatelessWidget {
+  const _SesPaketiYok();
+
+  String get _care => switch (defaultTargetPlatform) {
+        _ when kIsWeb => 'Bu tarayıcıda Türkçe ses yok. Başka bir tarayıcı deneyin.',
+        TargetPlatform.iOS => 'Ayarlar’da Erişilebilirlik bölümünü açın, seslendirilen içerik sesleri arasından Türkçeyi indirin.',
+        _ => 'Cihazın ayarlarında “metin okuma” diye arayın ve Türkçe ses verisini yükleyin.',
+      };
+
+  @override
+  Widget build(BuildContext context) => Container(
+        key: const ValueKey('ses_paketi_yok'),
+        margin: const EdgeInsets.only(top: 12),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: const Color(0xFFFFF1C9), borderRadius: BorderRadius.circular(18)),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Icons.info_rounded, color: Renk.murekkep, size: 26),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Türkçe ses paketi yüklü değil', style: yazi(17, satir: 1.25)),
+                  Text('Sorular sesli okunamaz. $_care${kIsWeb ? '' : ' Sonra uygulamayı kapatıp yeniden açın.'}', style: yazi(15, kalinlik: FontWeight.w600, satir: 1.32)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+}
+
 class _GizlilikKarti extends StatelessWidget {
   const _GizlilikKarti();
 
   @override
   Widget build(BuildContext context) => EbeveynKart(
         baslik: 'Gizlilik',
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Column(
           children: [
-            const Icon(Icons.shield_rounded, color: Renk.yaprak, size: 34),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'Bu sürümde takma ad, ilerleme ve ayarlar yalnızca bu cihazda tutulur. Uygulama hiçbir bilgi göndermez, reklam göstermez.'
-                '${defaultTargetPlatform == TargetPlatform.iOS ? ' iCloud yedeği açıksa kayıtlar sizin yedeğinizde de yer alır.' : ''}',
-                style: yazi(16, kalinlik: FontWeight.w600, satir: 1.32),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.shield_rounded, color: Renk.yaprak, size: 34),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Bu sürümde takma ad, ilerleme ve ayarlar yalnızca bu cihazda tutulur. Uygulama hiçbir bilgi göndermez, reklam göstermez. '
+                    'Soruları cihazın kendi metin okuma hizmeti seslendirir.'
+                    '${defaultTargetPlatform == TargetPlatform.iOS ? ' iCloud yedeği açıksa kayıtlar sizin yedeğinizde de yer alır.' : ''}',
+                    style: yazi(16, kalinlik: FontWeight.w600, satir: 1.32),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            ZiplayanDugme(
+              key: const ValueKey('lisanslar'),
+              renk: const Color(0xFFDDF1F6),
+              altRenk: const Color(0xFFA9D3DE),
+              kalinlik: 4,
+              yaricap: 22,
+              onTap: () => showLicensePage(context: context, applicationName: 'Matematik Macerası'),
+              child: Row(
+                children: [
+                  const Icon(Icons.description_rounded, color: Renk.murekkep, size: 24),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text('Lisanslar', style: yazi(17))),
+                  const Icon(Icons.chevron_right_rounded, color: Renk.murekkep, size: 26),
+                ],
               ),
             ),
           ],

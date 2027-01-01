@@ -176,8 +176,7 @@ class _CayirCizer extends CustomPainter {
       ..restore();
   }
 
-  static const _krem = Color(0xFFF1CF9B), _kremKoyu = Color(0xFFD9AE72), _kara = Color(0xFF40302B);
-  static final _bacak = cizgi(_krem, 7), _bacakArka = cizgi(_kremKoyu, 7), _kuyruk = cizgi(_krem, 7);
+  static final _bacak = cizgi(KopekRenk.kurk, 7), _bacakArka = cizgi(KopekRenk.golge, 7), _kuyruk = cizgi(KopekRenk.kurk, 7);
 
   void _kopek(Canvas c) {
     final m = s._kopekM, t = s.zaman, zip = s._kopekZipla.x, mutlu = s._kopekT < 1.4;
@@ -206,8 +205,8 @@ class _CayirCizer extends CustomPainter {
       ..rotate(kuy)
       ..drawPath(yol('M0 0q-12-2-12-14'), _kuyruk)
       ..restore()
-      ..drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-25, -34, 48, 22), const Radius.circular(11)), boya(_krem))
-      ..drawPath(yol('M-20-16q20 6 40-3-2 7-9 7h-24q-5 0-7-4z'), boya(_kremKoyu));
+      ..drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-25, -34, 48, 22), const Radius.circular(11)), boya(KopekRenk.kurk))
+      ..drawPath(yol('M-20-16q20 6 40-3-2 7-9 7h-24q-5 0-7-4z'), boya(KopekRenk.golge));
     ayak(-18, 0, _bacak);
     ayak(17, pi, _bacak);
     c
@@ -215,9 +214,9 @@ class _CayirCizer extends CustomPainter {
       ..save()
       ..translate(20, -37)
       ..rotate(-.12 + .08 * sin(f * 2 + 1) * kos)
-      ..drawCircle(const Offset(3, -4), 13.5, boya(_krem))
-      ..drawOval(const Rect.fromLTWH(8, -5, 16, 12), boya(_kara))
-      ..drawOval(const Rect.fromLTWH(19, -6, 6, 5), boya(Renk.murekkep));
+      ..drawCircle(const Offset(3, -4), 13.5, boya(KopekRenk.kurk))
+      ..drawOval(const Rect.fromLTWH(8, -5, 16, 12), boya(KopekRenk.maske))
+      ..drawOval(const Rect.fromLTWH(19, -6, 6, 5), boya(KopekRenk.burun));
     if (mutlu) {
       c.drawPath(yol('M12 5q5 9 9 0z'), boya(Renk.nar));
     }
@@ -225,7 +224,7 @@ class _CayirCizer extends CustomPainter {
     c
       ..translate(-5, -12)
       ..rotate(.25 + .4 * sin(f * 2 - .8) * kos + (mutlu ? .5 : 0))
-      ..drawPath(yol('M-4-2q8-3 9 4 0 14-6 14-7-1-3-18z'), boya(_kara))
+      ..drawPath(yol('M-4-2q8-3 9 4 0 14-6 14-7-1-3-18z'), boya(KopekRenk.kulak))
       ..restore()
       ..restore();
   }

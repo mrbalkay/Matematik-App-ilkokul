@@ -40,7 +40,7 @@ enum Kiyafet {
 
 /// [boyut] genişliktir; yükseklik boyut * 1.15.
 class Karakter extends StatefulWidget {
-  const Karakter({super.key, this.tur = KarakterTuru.kedi, this.ruh = Ruh.bosta, this.kiyafet = Kiyafet.yok, this.boyut = 120, this.dokunulur = true, this.onDokun});
+  const Karakter({super.key, this.tur = KarakterTuru.kedi, this.ruh = Ruh.bosta, this.kiyafet = Kiyafet.yok, this.boyut = 120, this.dokunulur = true, this.yatakta = false, this.onDokun});
 
   final KarakterTuru tur;
   final Ruh ruh;
@@ -49,6 +49,9 @@ class Karakter extends StatefulWidget {
 
   /// false: dokunma algılamaz (düğme içindeyken)
   final bool dokunulur;
+
+  /// Yorganın altında yatar: kuyruğu görünmez
+  final bool yatakta;
   final VoidCallback? onDokun;
 
   @override
@@ -59,12 +62,14 @@ class Karakter extends StatefulWidget {
 DateTime _sonSes = DateTime(2000);
 
 class _KarakterState extends State<Karakter> with SingleTickerProviderStateMixin {
-  late Kukla _kukla = Kukla(widget.tur, widget.kiyafet, widget.ruh);
+  late Kukla _kukla = _kur();
   late final Ticker _saat = createTicker(_ilerle);
   Duration _onceki = Duration.zero;
   double _birikim = 0;
   bool _izliyor = false;
   bool _basili = false;
+
+  Kukla _kur() => Kukla(widget.tur, widget.kiyafet, widget.ruh)..yatakta = widget.yatakta;
 
   final List<Duration> _dokunuslar = [];
   final Stopwatch _sayac = Stopwatch()..start();
@@ -82,7 +87,7 @@ class _KarakterState extends State<Karakter> with SingleTickerProviderStateMixin
     super.didUpdateWidget(e);
     if (e.tur != widget.tur) {
       _kukla.dispose();
-      _kukla = Kukla(widget.tur, widget.kiyafet, widget.ruh)..durakla(hareketAz(context));
+      _kukla = _kur()..durakla(hareketAz(context));
     } else {
       _kukla
         ..kiyafet = widget.kiyafet

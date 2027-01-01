@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../cekirdek/tema.dart';
 import '../karakterler/karakter.dart';
+import '../karakterler/kopek_renk.dart';
 import 'tren_ortak.dart';
 
 enum Hayvan { kedi, kopek, tavsan, penguen, ayi, civciv }
@@ -29,7 +30,7 @@ void hayvanBasi(Canvas c, Hayvan h, Offset m, double r, {double goz = 1, double 
     ..scale(r);
   final (govde, koyu, kulak) = switch (h) {
     Hayvan.kedi => (const Color(0xFFFFFFFF), Renk.golge, Renk.turuncu),
-    Hayvan.kopek => (const Color(0xFFE9AE6B), const Color(0xFFCB8B46), const Color(0xFF9A5A2A)),
+    Hayvan.kopek => (KopekRenk.kurk, KopekRenk.golge, KopekRenk.kulakAcik),
     Hayvan.tavsan => (const Color(0xFFF4ECFF), const Color(0xFFD9CCEE), const Color(0xFFF4ECFF)),
     Hayvan.penguen => (const Color(0xFF33457F), const Color(0xFF1F2E61), const Color(0xFF33457F)),
     Hayvan.ayi => (const Color(0xFFB97443), const Color(0xFF955729), const Color(0xFFB97443)),
@@ -63,7 +64,7 @@ void hayvanBasi(Canvas c, Hayvan h, Offset m, double r, {double goz = 1, double 
         c
           ..translate(.66, -.58)
           ..rotate(-.32 - sallanma)
-          ..drawRRect(RRect.fromRectAndRadius(const Rect.fromLTRB(-.1, -.14, .46, .98), const Radius.circular(.28)), boya(y > 0 ? const Color(0xFF7E4519) : kulak));
+          ..drawRRect(RRect.fromRectAndRadius(const Rect.fromLTRB(-.1, -.14, .46, .98), const Radius.circular(.28)), boya(y > 0 ? KopekRenk.kulak : kulak));
       case Hayvan.tavsan:
         c
           // Şapka takınca kulaklar iki yanından çıkar
@@ -90,7 +91,9 @@ void hayvanBasi(Canvas c, Hayvan h, Offset m, double r, {double goz = 1, double 
       c
         ..drawPath(_kediLeke, boya(Renk.turuncu))
         ..drawPath(_kediLekeKoyu, boya(const Color(0xFFC96815)));
-    case Hayvan.kopek || Hayvan.ayi:
+    case Hayvan.kopek:
+      c.drawPath(_kopekMaske, boya(KopekRenk.maske));
+    case Hayvan.ayi:
       c.drawOval(const Rect.fromLTRB(-.46, .04, .46, .74), boya(const Color(0xFFFFF1DC)));
     case Hayvan.penguen:
       c
@@ -106,14 +109,14 @@ void hayvanBasi(Canvas c, Hayvan h, Offset m, double r, {double goz = 1, double 
       c.drawArc(Rect.fromCircle(center: Offset(x, -.06), radius: .15), pi * .1, pi * .8, false, cizgi(Renk.murekkep, .09));
       continue;
     }
-    final renk = h == Hayvan.kedi ? (i == 0 ? const Color(0xFF2F9BE8) : const Color(0xFFE8A11F)) : Renk.murekkep;
+    final renk = h == Hayvan.kedi ? (i == 0 ? const Color(0xFF2F9BE8) : const Color(0xFFE8A11F)) : (h == Hayvan.kopek ? KopekRenk.goz : Renk.murekkep);
     c
       ..save()
       ..translate(x, -.08)
       ..scale(1, gr);
-    if (h == Hayvan.kedi) c.drawOval(const Rect.fromLTRB(-.24, -.27, .24, .27), boya(renk));
+    if (h == Hayvan.kedi || h == Hayvan.kopek) c.drawOval(const Rect.fromLTRB(-.24, -.27, .24, .27), boya(renk));
     c
-      ..drawOval(h == Hayvan.kedi ? const Rect.fromLTRB(-.13, -.19, .13, .19) : const Rect.fromLTRB(-.16, -.21, .16, .21), boya(Renk.murekkep))
+      ..drawOval(h == Hayvan.kedi || h == Hayvan.kopek ? const Rect.fromLTRB(-.13, -.19, .13, .19) : const Rect.fromLTRB(-.16, -.21, .16, .21), boya(Renk.murekkep))
       ..drawCircle(const Offset(-.05, -.09), .07, boya(Colors.white))
       ..restore();
   }
@@ -128,9 +131,9 @@ void hayvanBasi(Canvas c, Hayvan h, Offset m, double r, {double goz = 1, double 
     if (mutlu) {
       c.drawPath(_agizAcik, boya(const Color(0xFF8C2B2B)));
     } else {
-      c.drawPath(_agiz, cizgi(Renk.murekkep, .08));
+      c.drawPath(_agiz, cizgi(h == Hayvan.kopek ? KopekRenk.agiz : Renk.murekkep, .08));
     }
-    c.drawOval(const Rect.fromLTRB(-.14, .08, .14, .27), boya(h == Hayvan.kedi || h == Hayvan.tavsan ? Renk.nar : Renk.murekkep));
+    c.drawOval(const Rect.fromLTRB(-.14, .08, .14, .27), boya(h == Hayvan.kedi || h == Hayvan.tavsan ? Renk.nar : (h == Hayvan.kopek ? KopekRenk.burun : Renk.murekkep)));
   }
   if (sapka) {
     // Kulakların arasına sığar: karakter tanınsın
@@ -178,6 +181,14 @@ final _tepelik = Path()
   ..quadraticBezierTo(-.02, -1.1, -.2, -1.18)
   ..moveTo(0, -.85)
   ..quadraticBezierTo(.06, -1.12, .24, -1.14);
+/// Burnun üstünden başlayıp çeneye yayılan koyu maske
+final _kopekMaske = Path()
+  ..moveTo(0, -.16)
+  ..cubicTo(.26, -.16, .58, .18, .58, .46)
+  ..cubicTo(.58, .74, .3, .86, 0, .86)
+  ..cubicTo(-.3, .86, -.58, .74, -.58, .46)
+  ..cubicTo(-.58, .18, -.26, -.16, 0, -.16)
+  ..close();
 final _gaga = Path()
   ..moveTo(-.22, .1)
   ..quadraticBezierTo(0, -.02, .22, .1)
@@ -287,7 +298,7 @@ final _inekGolge = Path()
 
 /// Sağa bakan köpek. [kosu] 0 oturur, 1 koşar
 void kopekCiz(Canvas c, Offset m, double b, {double faz = 0, double kosu = 0, double goz = 1, double kuyruk = 0, bool dil = true}) {
-  const ana = Color(0xFFE9AE6B), koyu = Color(0xFFCB8B46), kulak = Color(0xFF9A5A2A);
+  const ana = KopekRenk.kurk, koyu = KopekRenk.golge, kulak = KopekRenk.kulak;
   c
     ..save()
     ..translate(m.dx, m.dy)
@@ -310,7 +321,7 @@ void kopekCiz(Canvas c, Offset m, double b, {double faz = 0, double kosu = 0, do
       ..save()
       ..translate(-22, -28)
       ..rotate(-.9 + sin(faz * 1.3) * .35)
-      ..drawLine(Offset.zero, const Offset(-15, 0), cizgi(kulak, 6))
+      ..drawLine(Offset.zero, const Offset(-15, 0), cizgi(koyu, 6))
       ..restore();
     c
       ..drawRRect(RRect.fromRectAndRadius(const Rect.fromLTRB(-25, -35, 25, -13), const Radius.circular(11)), boya(ana))
@@ -321,7 +332,7 @@ void kopekCiz(Canvas c, Offset m, double b, {double faz = 0, double kosu = 0, do
       ..save()
       ..translate(-13, -7)
       ..rotate(.45 + sin(kuyruk) * .5)
-      ..drawLine(Offset.zero, const Offset(-15, -5), cizgi(kulak, 6.5))
+      ..drawLine(Offset.zero, const Offset(-15, -5), cizgi(koyu, 6.5))
       ..restore();
     c
       ..drawPath(_oturan, boya(ana))
@@ -333,9 +344,9 @@ void kopekCiz(Canvas c, Offset m, double b, {double faz = 0, double kosu = 0, do
   c
     ..drawRRect(RRect.fromRectAndRadius(const Rect.fromLTRB(-13, 9, 9, 15), const Radius.circular(3)), boya(Renk.nar))
     ..drawOval(const Rect.fromLTRB(-16, -14, 15, 13), boya(ana))
-    ..drawRRect(RRect.fromRectAndRadius(const Rect.fromLTRB(2, -3, 23, 11), const Radius.circular(7)), boya(const Color(0xFFFFF1DC)));
+    ..drawRRect(RRect.fromRectAndRadius(const Rect.fromLTRB(2, -3, 23, 11), const Radius.circular(7)), boya(KopekRenk.maske));
   if (dil) c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTRB(9, 8, 16, 17 + sin(faz * 1.6) * 1.5), const Radius.circular(3.5)), boya(Renk.nar));
-  c.drawOval(const Rect.fromLTRB(17, -5, 25, 2), boya(Renk.murekkep));
+  c.drawOval(const Rect.fromLTRB(17, -5, 25, 2), boya(KopekRenk.burun));
   _kucukGoz(c, const Offset(4, -5), goz);
   c
     ..translate(-9, -9)

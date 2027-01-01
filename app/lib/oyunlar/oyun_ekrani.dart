@@ -42,6 +42,15 @@ class _OyunEkraniState extends State<OyunEkrani> with WidgetsBindingObserver {
   late final Timer _sayac;
   bool _onde = true;
 
+  /// Sahnenin durumuna ulaşmak için; her soruda yenilenir ki sahne baştan kurulsun
+  GlobalKey _sahne = GlobalKey();
+
+  /// Son yanlış yanıtta konmuş olan miktar
+  int _yanlisKonan = 0;
+
+  /// Ekrandan çıkılırken susuldu; sonraki ekranın konuşması kesilmesin
+  bool _cikti = false;
+
   /// Son doğru yanıtta hemen yazılır: kutlama yarıda kesilse de tur kaybolmaz
   TurSonucu? _sonuc;
 
@@ -62,7 +71,7 @@ class _OyunEkraniState extends State<OyunEkrani> with WidgetsBindingObserver {
     _bosluk?.cancel();
     _ruhSure?.cancel();
     _sayac.cancel();
-    Ses.sus();
+    if (!_cikti) Ses.sus();
     super.dispose();
   }
 
@@ -72,10 +81,9 @@ class _OyunEkraniState extends State<OyunEkrani> with WidgetsBindingObserver {
     if (onde == _onde) return;
     _onde = onde;
     if (!onde) {
-      // Arka planda konuşulmaz, soru ilerlemez; dönünce kaldığı yerden sürer
+      // Arka planda soru ilerlemez (Ses kendiliğinden susar); dönünce kaldığı yerden sürer
       _gecis?.cancel();
       _bosluk?.cancel();
-      Ses.sus();
     } else if (_dogruOldu) {
       _gecisKur();
     } else {
@@ -86,6 +94,8 @@ class _OyunEkraniState extends State<OyunEkrani> with WidgetsBindingObserver {
   void _soruHazirla() {
     _soru = _uretici.uret(widget.ada, _uyarlama.seviye, oncekiler: _oncekiler);
     _oncekiler.add(_soru.imza);
+    _sahne = GlobalKey();
+    _yanlisKonan = 0;
     _yanlisOldu = false;
     _dogruOldu = false;
     _ruh = Ruh.bosta;
@@ -93,23 +103,33 @@ class _OyunEkraniState extends State<OyunEkrani> with WidgetsBindingObserver {
     _bosluguIzle();
   }
 
-  /// Uzun süre dokunulmazsa soru bir kez daha okunur, sonra karakterin uykusu gelir
+  /// Uzun süre dokunulmazsa soru bir kez daha okunur (bir şey konmuşsa Tamam hatırlatılır), sonra karakterin uykusu gelir
   void _bosluguIzle() {
     _bosluk?.cancel();
     if (_ruh == Ruh.uykulu) setState(() => _ruh = Ruh.bosta);
     _bosluk = Timer(const Duration(seconds: 14), () {
       if (!mounted || _dogruOldu) return;
-      Ses.konus(_yanlisOldu ? _soru.ipucuOkunus ?? _soru.ipucu : _soru.okunus);
+      final s = _sahne.currentState;
+      // Yanlış bulunan miktar duruyorsa Tamam değil, ipucu gerekir
+      if (s is TamamliSahne && s.konan > 0 && s.konan != _yanlisKonan) {
+        Ses.konus('Bitince Tamam’a dokun.');
+        s.tamamiGoster();
+      } else {
+        _oku();
+      }
       _bosluk = Timer(const Duration(seconds: 14), () {
         if (mounted && !_dogruOldu) setState(() => _ruh = Ruh.uykulu);
       });
     });
   }
 
+  void _oku() => Ses.konus(_yanlisOldu ? _soru.ipucuOkunus ?? _soru.ipucu : _soru.okunus);
+
   void _yanit(bool dogru) {
     if (_dogruOldu || !mounted) return;
     _ruhSure?.cancel();
     if (!dogru) {
+      if (_sahne.currentState case final TamamliSahne s) _yanlisKonan = s.konan;
       setState(() {
         _yanlisOldu = true;
         _ruh = Ruh.dusunuyor;
@@ -141,11 +161,18 @@ class _OyunEkraniState extends State<OyunEkrani> with WidgetsBindingObserver {
     _gecis = Timer(kutlamaSuresi(_soru.oyun), _ilerle);
   }
 
+  void _sus() {
+    _cikti = true;
+    _bosluk?.cancel();
+    Ses.sus();
+  }
+
   void _ilerle() {
     // Ekran kapanırken de mounted'dır: o sırada geçiş haritanın yerini alırdı
     if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
     _gecis?.cancel();
     if (_sonuc case final sonuc?) {
+      _sus();
       unawaited(Navigator.of(context).pushReplacement(gecis<void>(OdulEkrani(sonuc: sonuc))));
       return;
     }
@@ -169,7 +196,11 @@ class _OyunEkraniState extends State<OyunEkrani> with WidgetsBindingObserver {
     return PopScope(
       // Tur bittiyse geri, kazanılanların gösterildiği ödül ekranına götürür
       canPop: _sonuc == null,
-      onPopInvokedWithResult: (kapandi, _) => kapandi ? Navigator.of(context).overlay?.insert(_dokunusKalkani()) : _ilerle(),
+      onPopInvokedWithResult: (kapandi, _) {
+        if (!kapandi) return _ilerle();
+        _sus();
+        Navigator.of(context).overlay?.insert(_dokunusKalkani());
+      },
       child: Scaffold(
         backgroundColor: zemin(_soru.oyun),
         body: Listener(
@@ -187,7 +218,7 @@ class _OyunEkraniState extends State<OyunEkrani> with WidgetsBindingObserver {
                   Expanded(
                     child: ClipRect(
                       clipper: const _UstuAcik(),
-                      child: sahneKur(key: ValueKey('sahne_$_sira'), soru: _soru, onYanit: _yanit, ipucu: _yanlisOldu, tur: tur, kiyafet: kiyafet),
+                      child: sahneKur(key: _sahne, soru: _soru, onYanit: _yanit, ipucu: _yanlisOldu, tur: tur, kiyafet: kiyafet),
                     ),
                   ),
                   SafeArea(
@@ -234,7 +265,7 @@ class _OyunEkraniState extends State<OyunEkrani> with WidgetsBindingObserver {
                 kiyafet: kiyafet,
                 dogru: _dogruOldu,
                 kisa: kisa,
-                onDinle: () => Ses.konus(_yanlisOldu ? _soru.ipucuOkunus ?? _soru.ipucu : _soru.okunus),
+                onDinle: _oku,
               ),
             ],
           ),

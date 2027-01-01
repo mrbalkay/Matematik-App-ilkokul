@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matematik/cekirdek/durum.dart';
 import 'package:matematik/cekirdek/mufredat.dart';
@@ -84,5 +86,18 @@ void main() {
     expect(y.sureDoldu, isFalse, reason: 'yeni gün');
     final b = await kur({'matematik_macerasi_v1': '{bozuk'});
     expect(b.profiller, isEmpty);
+  });
+
+  test('eski kayıttaki ek- anahtarları ayrı alana taşınır, oynanan gün sayılmaz', () async {
+    final d = await kur();
+    d.profilEkle('Ela', 1, KarakterTuru.kedi);
+    final p = d.profil!.toJson()..['saniyeler'] = {'2027-01-04': 60, 'ek-2027-01-03': 100, '2027-01-05': 1000, 'ek-2027-01-05': 900};
+    final y = await kur({'matematik_macerasi_v1': jsonEncode({'profiller': [p], 'secili': 'p1', 'sureSiniri': 15})});
+    expect(y.profil!.saniyeler, {'2027-01-04': 60, '2027-01-05': 1000});
+    expect(y.bugunEkSaniye, 900);
+    expect(y.sureDoldu, isFalse);
+    y.sureEkle(800);
+    expect(y.sureDoldu, isTrue);
+    expect(Profil.fromJson(y.profil!.toJson()).ekSaniye, 900);
   });
 }

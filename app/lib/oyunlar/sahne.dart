@@ -1,9 +1,12 @@
 // Oyun sahnelerinin ortak sözleşmesi.
 
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../cekirdek/mufredat.dart';
 import '../cekirdek/sorular.dart';
+import '../cekirdek/tema.dart';
 import '../karakterler/karakter.dart';
 
 /// Sahne bir soruyu oynatır. Her yeni soruda yeni Key ile baştan kurulur.
@@ -24,6 +27,51 @@ abstract class Sahne extends StatefulWidget {
   /// Çocuğun seçtiği karakter; sahnede oyuncu olarak kullanılabilir
   final KarakterTuru tur;
   final Kiyafet kiyafet;
+}
+
+/// Yanıtı "Tamam" düğmesiyle verilen sahneler. Çatı, koyup bekleyen çocuğa düğmeyi bununla hatırlatır.
+mixin TamamliSahne<T extends Sahne> on State<T> {
+  /// Sepete, tabağa ya da tezgâha konan miktar; yanıt seçenekle veriliyorsa 0
+  int get konan;
+
+  int tamamCagri = 0;
+  void tamamiGoster() => setState(() => tamamCagri++);
+}
+
+/// [tetik] artınca düğmeyi iki kez hoplatır
+class TamamCagrisi extends StatefulWidget {
+  const TamamCagrisi({super.key, required this.tetik, required this.child});
+  final int tetik;
+  final Widget child;
+
+  @override
+  State<TamamCagrisi> createState() => _TamamCagrisiState();
+}
+
+class _TamamCagrisiState extends State<TamamCagrisi> with SingleTickerProviderStateMixin {
+  late final _a = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
+
+  @override
+  void didUpdateWidget(TamamCagrisi o) {
+    super.didUpdateWidget(o);
+    if (o.tetik != widget.tetik && !hareketAz(context)) _a.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _a.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _a,
+        child: widget.child,
+        builder: (_, c) {
+          final h = sin(_a.value * 2 * pi).abs() * (1 - _a.value * .4);
+          return Transform.translate(offset: Offset(0, -9 * h), child: Transform.scale(scale: 1 + .09 * h, child: c));
+        },
+      );
 }
 
 Duration kutlamaSuresi(OyunTuru o) => switch (o) {

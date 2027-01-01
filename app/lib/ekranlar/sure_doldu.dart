@@ -15,7 +15,6 @@ import '../karakterler/efektler.dart';
 import '../karakterler/karakter.dart';
 import '../uygulama.dart';
 import 'ebeveyn_kapi.dart';
-import 'gunluk_sure.dart';
 import 'harita.dart';
 
 const _gokUst = Color(0xFF1B1560), _gokAlt = Color(0xFF5243B8), _tepe = Color(0xFF17124C);
@@ -253,9 +252,9 @@ class _SureDolduEkraniState extends State<SureDolduEkrani> with SingleTickerProv
                 Positioned(
                   left: 84 * b,
                   top: 30 * b,
-                  child: Karakter(tur: p?.tur ?? KarakterTuru.kedi, ruh: _ruh, boyut: 132 * b, onDokun: _karakter),
+                  child: Karakter(tur: p?.tur ?? KarakterTuru.kedi, ruh: _ruh, yatakta: true, boyut: 132 * b, onDokun: _karakter),
                 ),
-                Positioned.fill(child: IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: _YorganCizer(_sahne, kuyruklu: (p?.tur ?? KarakterTuru.kedi) == KarakterTuru.kedi))))),
+                Positioned.fill(child: IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: _YorganCizer(_sahne))))),
                 Positioned(
                   left: 30 * b,
                   right: 30 * b,
@@ -621,10 +620,7 @@ class _YatakArka extends CustomPainter {
 
 /// Karakterin önündeki yorgan ve ayak ucu. Yorgan nefesle kabarır, dokununca dalgalanır.
 class _YorganCizer extends CustomPainter {
-  _YorganCizer(this.g, {required this.kuyruklu}) : super(repaint: g);
-
-  /// Kedinin yanağının yanından taşan kuyruk, yastığın öne kabaran köşesiyle örtülür
-  final bool kuyruklu;
+  _YorganCizer(this.g) : super(repaint: g);
   final _GeceDurumu g;
   static final _desen = yildizYolu(Offset.zero, 8.5);
   static const _benek = [Offset(66, 180), Offset(108, 196), Offset(150, 178), Offset(194, 197), Offset(236, 180)];
@@ -644,15 +640,6 @@ class _YorganCizer extends CustomPainter {
       ..lineTo(272, 222)
       ..lineTo(28, 222)
       ..close();
-    if (kuyruklu) {
-      c.drawPath(
-          Path()
-            ..moveTo(218, 102)
-            ..quadraticBezierTo(186, 108, 168, 150)
-            ..lineTo(218, 150)
-            ..close(),
-          b..color = _YatakArka.yastik);
-    }
     c
       ..drawPath(yorgan, b..color = Renk.deniz)
       ..save()
@@ -704,5 +691,5 @@ class _YorganCizer extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_YorganCizer o) => o.kuyruklu != kuyruklu;
+  bool shouldRepaint(_YorganCizer o) => false;
 }

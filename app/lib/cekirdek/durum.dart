@@ -2,6 +2,7 @@
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -34,6 +35,8 @@ class Profil {
     Set<String>? cikartmalar,
     Set<Kiyafet>? dolap,
     Map<String, int>? saniyeler,
+    this.ekGun,
+    this.ekSaniye = 0,
   })  : adalar = adalar ?? {},
         konular = konular ?? {},
         cikartmalar = cikartmalar ?? {},
@@ -60,6 +63,10 @@ class Profil {
   /// "2027-01-31" -> o gün oynanan saniye
   final Map<String, int> saniyeler;
 
+  /// Ebeveynin [ekGun] günü için verdiği ek süre; oynanan süre sayılmaz
+  String? ekGun;
+  int ekSaniye;
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'ad': ad,
@@ -72,21 +79,29 @@ class Profil {
         'cikartmalar': cikartmalar.toList(),
         'dolap': dolap.map((e) => e.name).toList(),
         'saniyeler': saniyeler,
+        if (ekGun != null) ...{'ekGun': ekGun, 'ekSaniye': ekSaniye},
       };
 
-  factory Profil.fromJson(Map<String, dynamic> j) => Profil(
-        id: j['id'] as String,
-        ad: j['ad'] as String,
-        sinif: j['sinif'] as int,
-        tur: KarakterTuru.values.asNameMap()[j['tur']] ?? KarakterTuru.kedi,
-        kiyafet: Kiyafet.values.asNameMap()[j['kiyafet']] ?? Kiyafet.yok,
-        yildiz: j['yildiz'] as int,
-        adalar: (j['adalar'] as Map).cast<String, int>(),
-        konular: (j['konular'] as Map).map((k, v) => MapEntry(k as String, KonuIstatistik.fromJson((v as Map).cast<String, dynamic>()))),
-        cikartmalar: (j['cikartmalar'] as List).cast<String>().toSet(),
-        dolap: {Kiyafet.yok, for (final e in j['dolap'] as List) ?Kiyafet.values.asNameMap()[e]},
-        saniyeler: (j['saniyeler'] as Map).cast<String, int>(),
-      );
+  factory Profil.fromJson(Map<String, dynamic> j) {
+    final saniyeler = (j['saniyeler'] as Map).cast<String, int>();
+    // Eski kayıt ek süreyi oynanan günlerin arasına "ek-2027-01-31" anahtarıyla yazardı
+    final eski = (saniyeler.keys.where((k) => k.startsWith('ek-')).toList()..sort()).lastOrNull;
+    return Profil(
+      id: j['id'] as String,
+      ad: j['ad'] as String,
+      sinif: j['sinif'] as int,
+      tur: KarakterTuru.values.asNameMap()[j['tur']] ?? KarakterTuru.kedi,
+      kiyafet: Kiyafet.values.asNameMap()[j['kiyafet']] ?? Kiyafet.yok,
+      yildiz: j['yildiz'] as int,
+      adalar: (j['adalar'] as Map).cast<String, int>(),
+      konular: (j['konular'] as Map).map((k, v) => MapEntry(k as String, KonuIstatistik.fromJson((v as Map).cast<String, dynamic>()))),
+      cikartmalar: (j['cikartmalar'] as List).cast<String>().toSet(),
+      dolap: {Kiyafet.yok, for (final e in j['dolap'] as List) ?Kiyafet.values.asNameMap()[e]},
+      saniyeler: {...saniyeler}..removeWhere((k, _) => k.startsWith('ek-')),
+      ekGun: j['ekGun'] as String? ?? eski?.substring(3),
+      ekSaniye: j['ekSaniye'] as int? ?? saniyeler[eski] ?? 0,
+    );
+  }
 }
 
 /// Bir turun sonucu (oyun sonu ekranı için)
@@ -103,6 +118,10 @@ class TurSonucu {
 }
 
 const enCokProfil = 4;
+const ekSureSaniye = 15 * 60;
+
+/// Yeni ek süre toplamı. Sınır oynanan sürenin altına çekilmiş olsa da çocuk tam 15 dakika kazanır.
+int yeniEkSaniye(int sinirDakika, int bugunSaniye, int ekSaniye) => max(ekSaniye, bugunSaniye - sinirDakika * 60) + ekSureSaniye;
 
 class Durum extends ChangeNotifier {
   Durum(this._kayit, {DateTime Function()? saat}) : _saat = saat ?? DateTime.now {
@@ -263,7 +282,19 @@ class Durum extends ChangeNotifier {
 
   DateTime get simdi => _saat();
   int get bugunSaniye => profil?.saniyeler[gunAnahtari()] ?? 0;
-  bool get sureDoldu => sureSiniri > 0 && bugunSaniye >= sureSiniri * 60;
+  /// Ebeveynin seçili çocuğa bugün verdiği ek süre
+  int get bugunEkSaniye => profil?.ekGun == gunAnahtari() ? profil!.ekSaniye : 0;
+  bool get sureDoldu => sureSiniri > 0 && bugunSaniye >= sureSiniri * 60 + bugunEkSaniye;
+
+  /// Yalnızca bugüne ve seçili çocuğa yazılır; süre sınırı ayarı değişmez
+  void bugunEkSureVer() {
+    final p = profil;
+    if (p == null) return;
+    p
+      ..ekSaniye = yeniEkSaniye(sureSiniri, bugunSaniye, bugunEkSaniye)
+      ..ekGun = gunAnahtari();
+    _kaydet();
+  }
 
   void sureEkle(int saniye) {
     final p = profil;

@@ -381,4 +381,31 @@ void main() {
       expect(t.takeException(), isNull);
     });
   });
+
+  testWidgets('pizza: kart kesrin adını söyler, fazla dilimde geri al denir', (t) async {
+    final y = <bool>[];
+    for (final (a, b, ad) in [(3, 6, 'yarım'), (2, 8, 'çeyrek'), (6, 6, 'bütün'), (2, 6, '2 dilim')]) {
+      await yalin(t, pizzaSoru(a == b ? a - 1 : a + 1, b, topla: true), y);
+      for (var i = 0; i < a; i++) {
+        await dokun(t, 'dilim_$i');
+      }
+      expect(find.text(ad), findsOneWidget, reason: '$a/$b');
+      await kapat(t);
+    }
+    y.clear();
+    await yalin(t, pizzaSoru(2, 6, topla: true), y);
+    for (var i = 0; i < 4; i++) {
+      await dokun(t, 'dilim_$i', 300);
+    }
+    await dokun(t, 'tamam', 900);
+    expect(y, [false]);
+    expect(find.bySemanticsLabel('Tabak, 4 dilim var. 2 dilimi geri al'), findsOneWidget);
+    await goruntuAl(t, 'pizza_fazla');
+    await dokun(t, 'dilim_0', 300);
+    await dokun(t, 'dilim_1', 300);
+    expect(find.bySemanticsLabel('Tabak, 2 dilim var'), findsOneWidget);
+    await dokun(t, 'tamam', 2000);
+    expect(y, [false, true]);
+    await kapat(t);
+  });
 }

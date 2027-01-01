@@ -58,7 +58,7 @@ class _Guvercin {
   final zip = Yay(0, k: 260, c: 12);
 }
 
-class _DukkanSahnesiState extends State<DukkanSahnesi> with SingleTickerProviderStateMixin {
+class _DukkanSahnesiState extends State<DukkanSahnesi> with SingleTickerProviderStateMixin, TamamliSahne {
   late final Motor _m = Motor(this, adim: _adim, durgun: _durgun);
   final _yazi = YaziDeposu();
   final _zerre = Zerreler();
@@ -107,6 +107,9 @@ class _DukkanSahnesiState extends State<DukkanSahnesi> with SingleTickerProvider
   int get _fiyat => widget.soru.a;
   int get _urunTur => widget.soru.b.clamp(0, 4);
   int get _toplam => _bitti ? _fiyat : _konan.fold(0, (t, p) => t + p.deger);
+
+  @override
+  int get konan => _toplam;
 
   /// Kalanı aşmayan en büyük para; ipucunda parlar
   int? get _uygun {
@@ -662,7 +665,7 @@ class _DukkanSahnesiState extends State<DukkanSahnesi> with SingleTickerProvider
               ),
             Positioned.fromRect(
               rect: d.tamam,
-              child: Girisli(gecikme: .3, tetik: _yanlisSira, child: SizedBox.expand(child: TamamDugmesi(hazir: _konan.isNotEmpty || _bitti, boy: d.tamam.height - 6, onTap: _tamam))),
+              child: Girisli(gecikme: .3, tetik: _yanlisSira, child: TamamCagrisi(tetik: tamamCagri, child: SizedBox.expand(child: TamamDugmesi(hazir: _konan.isNotEmpty || _bitti, boy: d.tamam.height - 6, onTap: _tamam)))),
             ),
             Positioned.fill(
               child: Listener(

@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matematik/cekirdek/durum.dart';
 import 'package:matematik/cekirdek/mufredat.dart';
+import 'package:matematik/cekirdek/ses.dart';
 import 'package:matematik/ekranlar/ebeveyn.dart';
 import 'package:matematik/ekranlar/ebeveyn_grafik.dart';
 import 'package:matematik/ekranlar/ebeveyn_kapi.dart';
 import 'package:matematik/ekranlar/ebeveyn_konular.dart';
-import 'package:matematik/ekranlar/gunluk_sure.dart';
 import 'package:matematik/ekranlar/sure_doldu.dart';
 import 'package:matematik/karakterler/karakter.dart';
 import 'package:material_ui/material_ui.dart';
@@ -334,9 +334,9 @@ void main() {
     await t.pump(const Duration(milliseconds: 600));
     await kapidanGec(t);
     expect(d.sureSiniri, 15, reason: 'kalıcı ayara dokunulmaz');
-    expect(d.oyunSuresiDoldu, isFalse);
+    expect(d.sureDoldu, isFalse);
     d.sureEkle(ekSureSaniye);
-    expect(d.oyunSuresiDoldu, isTrue, reason: 'ek süre de biter');
+    expect(d.sureDoldu, isTrue, reason: 'ek süre de biter');
     expect(k('gece_harita'), findsNothing);
     expect(k('ac'), findsOneWidget);
     expect(t.takeException(), isNull);
@@ -398,14 +398,14 @@ void main() {
         ..sureEkle(900);
     }
     d.bugunEkSureVer();
-    expect(d.oyunSuresiDoldu, isFalse);
-    expect(Durum(kayit, saat: () => gun).oyunSuresiDoldu, isFalse);
+    expect(d.sureDoldu, isFalse);
+    expect(Durum(kayit, saat: () => gun).sureDoldu, isFalse);
     d.profilSec('p1');
-    expect(d.oyunSuresiDoldu, isTrue);
+    expect(d.sureDoldu, isTrue);
     d.profilSec('p2');
     gun = DateTime(2027, 1, 6, 10);
     d.sureEkle(900);
-    expect(d.oyunSuresiDoldu, isTrue, reason: 'ertesi gün asıl sınır geçerli');
+    expect(d.sureDoldu, isTrue, reason: 'ertesi gün asıl sınır geçerli');
     expect(d.sureSiniri, 15);
     expect(sonYediGun(d, d.profil!).map((e) => e.dakika), [0, 0, 0, 0, 0, 15, 15]);
   });
@@ -439,5 +439,29 @@ void main() {
         expect(evdeOneri(k, i), matches(RegExp(r'[.?]$')));
       }
     }
+  });
+
+  testWidgets('Türkçe ses yoksa ebeveyne söylenir; lisanslar kapının ardındadır', (t) async {
+    addTearDown(() => Ses.turkceSesYok.value = false);
+    await kur(t, const EbeveynEkrani(), durum: veri(await durum(t)));
+    expect(k('lisanslar'), findsNothing);
+    await kapidanGec(t);
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('Türkçe ses paketi yüklü değil'), findsNothing);
+    Ses.turkceSesYok.value = true;
+    await t.pump();
+    await gorunur(t, 'ses_paketi_yok');
+    expect(find.text('Türkçe ses paketi yüklü değil'), findsOneWidget);
+    expect(find.textContaining('metin okuma hizmeti'), findsOneWidget);
+    await goruntuAl(t, 'panel_ses_yok');
+    await gorunur(t, 'lisanslar');
+    await goruntuAl(t, 'panel_lisanslar');
+    await t.tap(k('lisanslar'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 800));
+    expect(find.byType(LicensePage), findsOneWidget);
+    await goruntuAl(t, 'lisans_sayfasi');
+    expect(t.takeException(), isNull);
+    await kapat(t);
   });
 }

@@ -140,6 +140,10 @@ class _RoketSahnesiState extends State<RoketSahnesi> with SingleTickerProviderSt
 
   /// Bölmede a <= 40: tek tek yıldız; değilse çubuk modeli
   late final bool _tekTek = widget.soru.a <= 40;
+
+  /// Tek onluk bloğu (8 × 30): blok cevabın kendisidir. Bu yüzden onluklar sayılır, sıfırı çocuk koyar.
+  late final bool _tekBlok = _blok && widget.soru.b % 10 == 0;
+  String get _blokYazi => '${widget.soru.a * (widget.soru.b ~/ 10)} onluk';
   late final List<_Sira> _siralar;
   late final List<_Mini> _miniler;
   late final List<Hayvan> _yolcular;
@@ -185,7 +189,11 @@ class _RoketSahnesiState extends State<RoketSahnesi> with SingleTickerProviderSt
   void _yardim() {
     sonra(1.0, () {
       if (_kilit) return;
-      if (_bolme) {
+      if (_tekBlok) {
+        // Başlık "8 × 3 onluk" olmuştur: blok zıplayıp göze çarpar
+        _siralar.first.zip.it(4);
+        uyandir();
+      } else if (_bolme) {
         if (_planlanan == widget.soru.a) _dagit(kendiliginden: true);
       } else if (_siralar.every((s) => s.gidis == null)) {
         _siraUcur(0, kendiliginden: true);
@@ -331,7 +339,7 @@ class _RoketSahnesiState extends State<RoketSahnesi> with SingleTickerProviderSt
           s.toplam = _toplam;
           s.zip.it(4);
           _sayiNabiz.it(6);
-          _sayiSoyle(_toplam, kendiliginden);
+          _tekBlok ? Ses.konus(_blokYazi) : _sayiSoyle(_toplam, kendiliginden);
         }
       }));
     }
@@ -344,7 +352,7 @@ class _RoketSahnesiState extends State<RoketSahnesi> with SingleTickerProviderSt
     if (_siralar[i].gidis != null) {
       // Dolmuş sıra sayısını yeniden söyler
       _siralar[i].zip.it(3.4);
-      if (_siralar[i].toplam case final v?) Ses.konus('$v');
+      if (_siralar[i].toplam case final v?) Ses.konus(_tekBlok ? _blokYazi : '$v');
       uyandir();
       return;
     }
@@ -614,7 +622,7 @@ class _RoketSahnesiState extends State<RoketSahnesi> with SingleTickerProviderSt
                   DokunmaAlani(
                     key: ValueKey('sira_$i'),
                     alan: _blok ? _blokAlan(i) : o.sira(i, q.a, q.b),
-                    etiket: _blok ? (i == 0 ? 'Onluklar: ${q.a} çarpı ${q.b ~/ 10 * 10}' : 'Birlikler: ${q.a} çarpı ${q.b % 10}') : '${i + 1}. sıra, ${q.b} yıldız',
+                    etiket: _blok ? (i == 0 ? 'Onluklar: ${q.a} çarpı ${_tekBlok && widget.ipucu ? '${q.b ~/ 10} onluk' : q.b ~/ 10 * 10}' : 'Birlikler: ${q.a} çarpı ${q.b % 10}') : '${i + 1}. sıra, ${q.b} yıldız',
                     ipucu: 'Yakıt deposuna göndermek için dokun',
                     acik: !_kilit,
                     onTap: () => _siraDokun(i),

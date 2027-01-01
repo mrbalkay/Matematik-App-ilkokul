@@ -9,6 +9,7 @@ import 'karakter.dart';
 import 'karakter_kiyafet.dart';
 import 'karakter_kukla.dart';
 import 'karakter_poz.dart';
+import 'kopek_renk.dart';
 
 final _dolgu = Paint(), _cizgi = Paint()
   ..style = PaintingStyle.stroke
@@ -102,17 +103,17 @@ final _gorunumler = <KarakterTuru, _Gorunum>{
       ..close(),
   ),
   KarakterTuru.kopek: _Gorunum(
-    kurk: const Color(0xFFF5CD8E),
-    kol: const Color(0xFFF5CD8E),
-    kolSag: const Color(0xFFEBBD7C),
-    ayak: const Color(0xFFFFF1D8),
+    kurk: KopekRenk.kurk,
+    kol: KopekRenk.kurk,
+    kolSag: KopekRenk.golge,
+    ayak: KopekRenk.krem,
     ayakSag: const Color(0xFFF6E3C2),
-    solGoz: const Color(0xFFA8602A),
-    sagGoz: const Color(0xFFA8602A),
+    solGoz: KopekRenk.goz,
+    sagGoz: KopekRenk.goz,
     gozKapagi: const Color(0xFFE3B36F),
     kas: const Color(0xFF6B4A3A),
     ortu: const Color(0x2E9A5510),
-    yuz: const Color(0xFFF5CD8E),
+    yuz: KopekRenk.kurk,
     govde: Path()
       ..moveTo(48, 204)
       ..cubicTo(44, 158, 60, 134, 100, 134)
@@ -403,12 +404,13 @@ class _Cizim {
   // ---------------------------------------------------------------- gövde
 
   void _kuyruk() {
+    if (k.yatakta) return;
     switch (tur) {
       case KarakterTuru.kedi:
         _egriKuyruk(const Offset(136, 196), .05, 128, -3.55, 20, const Color(0xFFF08A2C), halka: const Color(0xFFC96815));
       case KarakterTuru.kopek:
         // Sırta kıvrılan kangal kuyruğu
-        _egriKuyruk(const Offset(138, 190), -.1, 146, -5.1, 19, const Color(0xFFE9BA78), uc: const Color(0xFFFFF1D8));
+        _egriKuyruk(const Offset(138, 190), -.1, 146, -5.1, 19, const Color(0xFFE9BA78), uc: KopekRenk.krem);
       case KarakterTuru.tavsan:
         final m = Offset(149 + 5 * k.kuyOrta, 190 - 6 * k.kuyOrta.abs());
         c
@@ -488,7 +490,7 @@ class _Cizim {
       c.drawPath(_kediGovdeGolge, dolgu(Renk.golge));
       return;
     }
-    if (kopek) c.drawPath(_kopekGogus, dolgu(const Color(0xFFFFF1D8)));
+    if (kopek) c.drawPath(_kopekGogus, dolgu(KopekRenk.krem));
     if (penguen) c.drawPath(_penguenGobek, dolgu(Colors.white));
     if (tavsan) c.drawOval(const Rect.fromLTRB(70, 152, 126, 202), dolgu(const Color(0xFFFFF9F7)));
     c.drawPath(g.govdeGolge, dolgu(g.ortu));
@@ -613,7 +615,7 @@ class _Cizim {
     if (kopek) {
       c.save();
       c.translate(dx * 5, dy * 3 + 1);
-      c.drawPath(_kopekMaske, dolgu(const Color(0xFF54454A)));
+      c.drawPath(_kopekMaske, dolgu(KopekRenk.maske));
       c.restore();
     }
     c.drawPath(g.basGolge, dolgu(kedi ? Renk.golge : g.ortu));
@@ -725,8 +727,8 @@ class _Cizim {
       }
       // Ucu köke göre gecikir: eğme ile yumuşak bükülme
       c.skew(-uc * .3, 0);
-      c.drawPath(_kopekKulak, dolgu(const Color(0xFF54454A)));
-      c.drawPath(_kopekKulakGolge, dolgu(const Color(0xFF6A585D)));
+      c.drawPath(_kopekKulak, dolgu(KopekRenk.kulak));
+      c.drawPath(_kopekKulakGolge, dolgu(KopekRenk.kulakAcik));
       c.restore();
     }
   }
@@ -904,7 +906,7 @@ class _Cizim {
     c.translate(bx, by);
     switch (tur) {
       case KarakterTuru.kopek:
-        c.drawPath(_kopekBurun, dolgu(const Color(0xFF1B1730)));
+        c.drawPath(_kopekBurun, dolgu(KopekRenk.burun));
         c.drawOval(const Rect.fromLTRB(91, 98.5, 101, 102.5), dolgu(const Color(0x99FFFFFF)));
       case KarakterTuru.tavsan:
         c.drawPath(_tavsanBurun, dolgu(const Color(0xFFF2708A)));
@@ -937,7 +939,7 @@ class _Cizim {
 
   void _agiz(double y0) {
     final acik = p[K.acik].clamp(0.0, 1.15), genis = p[K.genis].clamp(-1.0, 1.0), gul = p[K.gulus];
-    final cizgiRengi = kopek ? const Color(0xFFFFE3B8) : _murekkep;
+    final cizgiRengi = kopek ? KopekRenk.agiz : _murekkep;
     final yari = 16 * (1 + (genis < 0 ? .55 : .3) * genis);
     if (!kedi && acik < .07) c.drawLine(Offset(100, y0 - 5), Offset(100, y0), cizgi(cizgiRengi, en(3.6, 1.2)));
     if (acik < .07) {
@@ -1090,8 +1092,8 @@ class _Cizim {
         _kalpCiz(const Offset(40, 22), 12, -.2, 1);
         _kalpCiz(const Offset(164, 10), 9, .2, 1);
       } else if (k.ruh == Ruh.uykulu) {
-        _zCiz(const Offset(191, 36), 7, 1);
-        _zCiz(const Offset(197, 11), 10, 1);
+        _zCiz(const Offset(189, 38), 8, 1);
+        _zCiz(const Offset(196, 9), 12, 1);
       }
       return;
     }
@@ -1130,7 +1132,10 @@ class _Cizim {
     c.translate(o.dx, o.dy);
     c.rotate(-.12);
     c.scale(b);
-    c.drawPath(_zHarfi, cizgi(const Color(0xFF8E7CF0).withValues(alpha: alfa), .46));
+    // Mor kontur açık zeminde, beyaz dolgu gecede seçilir
+    c
+      ..drawPath(_zHarfi, cizgi(Renk.gece.withValues(alpha: alfa), .96))
+      ..drawPath(_zHarfi, cizgi(Colors.white.withValues(alpha: alfa), .42));
     c.restore();
   }
 

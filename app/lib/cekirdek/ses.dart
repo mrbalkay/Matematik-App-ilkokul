@@ -4,6 +4,8 @@ import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 
 /// Dosyalar: assets/ses/ altında, efektin adıyla .wav
@@ -33,8 +35,21 @@ abstract final class Ses {
   /// Motor şu an konuşuyorsa bitince tamamlanır
   static Completer<void>? _surenKonusma;
 
+  /// Motor hazır olmadan istenen son konuşma. Dört saniyede bayatlar: eski bir söz sonradan duyulmasın.
+  static String? _bekleyen;
+  static Timer? _bayatla;
+
+  static AppLifecycleListener? _yasam;
+
+  /// Uygulama önde değilken hiçbir ses çıkmaz
+  static bool get _onde => switch (WidgetsBinding.instance.lifecycleState) { null || AppLifecycleState.resumed => true, _ => false };
+
   static Future<void> hazirla() async {
     if (devreDisi) return;
+    _tts = null;
+    _yasam ??= AppLifecycleListener(onStateChange: (_) {
+      if (!_onde) sus();
+    });
     try {
       // Efektler birbirini ve arka plandaki müziği susturmasın
       await AudioPlayer.global.setAudioContext(AudioContextConfig(focus: AudioContextConfigFocus.mixWithOthers).build());
@@ -50,6 +65,7 @@ abstract final class Ses {
       final t = FlutterTts();
       if (!await _turkceSec(t)) {
         turkceSesYok.value = true;
+        _bekleyeniAl();
         return;
       }
       await t.setSpeechRate(kIsWeb ? .95 : .46);
@@ -59,9 +75,17 @@ abstract final class Ses {
       t.setCancelHandler(_motorSustu);
       t.setErrorHandler((_) => _motorSustu());
       _tts = t;
+      if (_bekleyeniAl() case final metin?) konus(metin);
     } catch (e) {
       debugPrint('Seslendirme açılamadı: $e');
     }
+  }
+
+  static String? _bekleyeniAl() {
+    final m = _bekleyen;
+    _bayatla?.cancel();
+    _bekleyen = null;
+    return m;
   }
 
   static Future<bool> _turkceSec(FlutterTts t) async {
@@ -87,7 +111,7 @@ abstract final class Ses {
       ];
 
   static void cal(Efekt e, {double ses = .8}) {
-    if (!acik || devreDisi || _havuz.isEmpty) return;
+    if (!acik || devreDisi || _havuz.isEmpty || !_onde) return;
     final p = _havuz[_sira++ % _havuz.length];
     unawaited(p.stop().then((_) => p.play(AssetSource('ses/${e.name}.wav'), volume: ses)).catchError((Object h) {
       debugPrint('Ses çalınamadı: $h');
@@ -95,9 +119,15 @@ abstract final class Ses {
   }
 
   static void konus(String metin) {
-    if (!acik || devreDisi || _tts == null) return;
+    if (!acik || devreDisi || turkceSesYok.value || !_onde) return;
+    if (_tts == null) {
+      _bekleyeniAl();
+      _bekleyen = metin;
+      _bayatla = Timer(const Duration(seconds: 4), _bekleyeniAl);
+      return;
+    }
     final istek = ++_istek;
-    konusuyor.value = true;
+    _agiz(true);
     _agizSuresi(metin);
     unawaited(_soyle(_tts!, metin, istek).catchError((Object h) {
       debugPrint('Seslendirilemedi: $h');
@@ -118,6 +148,7 @@ abstract final class Ses {
   }
 
   static void sus() {
+    _bekleyeniAl();
     _istek++;
     _agizKapat();
     if (_tts != null) unawaited(_tts!.stop().catchError((Object _) => null));
@@ -130,7 +161,7 @@ abstract final class Ses {
   static void _basladi() {
     _surenKonusma = Completer();
     if (_suren != _istek) return;
-    konusuyor.value = true;
+    _agiz(true);
     _agizSuresi(_metin);
   }
 
@@ -150,8 +181,20 @@ abstract final class Ses {
     _sustur = Timer(Duration(milliseconds: 900 + metin.length * 90), _agizKapat);
   }
 
+  /// Ekranlar kurulurken ya da kapanırken de konuşulur ve susulur; o sırada başka bir ekran yeniden çizilemez
+  static void _agiz(bool acik) {
+    _agizAcik = acik;
+    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) => konusuyor.value = _agizAcik);
+    } else {
+      konusuyor.value = acik;
+    }
+  }
+
+  static bool _agizAcik = false;
+
   static void _agizKapat() {
     _sustur?.cancel();
-    konusuyor.value = false;
+    _agiz(false);
   }
 }

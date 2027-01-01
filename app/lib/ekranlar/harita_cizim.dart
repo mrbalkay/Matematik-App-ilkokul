@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import '../cekirdek/tema.dart';
+import '../karakterler/kopek_renk.dart';
 
 final _yollar = <String, Path>{};
 
@@ -219,19 +220,21 @@ void kediBasi(Canvas c, double t, {double egim = 0}) => c.grup(
   a: egim,
 );
 
-/// Küçük köpek başı (kahverengi, sarkık kulaklı); merkez yüzün ortası, genişlik ~30
+/// Küçük köpek başı (Karabaş'ın akrabaları); merkez yüzün ortası, genişlik ~30
 void kopekBasi(Canvas c, double t, {double egim = 0, double agiz = 0, double kulak = 0}) => c.grup(() {
-  const k = Color(0xFFD08A45), kk = Color(0xFF8C5527);
+  const k = KopekRenk.kurk, kk = KopekRenk.kulak;
   final s = .1 * sin(t * 2.1) + kulak, g = kirp(t, faz: .7);
   c
     ..ov(0, 0, 14, 13, k)
-    ..y('M6-11.7q8 3 8 11.7 0 13-14 13-3 0-5-.5 14-5 11-24.200z', const Color(0xFFB87434))
-    ..ov(0, 6, 8.5, 6.5, const Color(0xFFFFEBD2));
+    ..y('M6-11.7q8 3 8 11.7 0 13-14 13-3 0-5-.5 14-5 11-24.200z', KopekRenk.golge)
+    ..y('M0-2.5c4 0 8.5 4 8.5 8.5 0 4.300-4 6.200-8.500 6.200s-8.500-1.900-8.500-6.200c0-4.500 4.500-8.500 8.500-8.500z', KopekRenk.maske);
   if (agiz > .05) c.ov(0, 9.5, 3.6, 3.4 * agiz, const Color(0xFF8E2130));
   c
-    ..ov(0, 2.8, 3, 2.2, Renk.murekkep)
-    ..ov(-6, -2, 2.1, 2.9 * g, Renk.murekkep)
-    ..ov(6, -2, 2.1, 2.9 * g, Renk.murekkep)
+    ..ov(0, 2.8, 3, 2.2, KopekRenk.burun)
+    ..ov(-6, -2, 2.9, 3.300 * g, KopekRenk.goz)
+    ..ov(6, -2, 2.9, 3.300 * g, KopekRenk.goz)
+    ..ov(-6, -2, 1.9, 2.5 * g, Renk.murekkep)
+    ..ov(6, -2, 1.9, 2.5 * g, Renk.murekkep)
     ..da(-5.3, -3, .8, Colors.white)
     ..da(6.7, -3, .8, Colors.white)
     ..grup(() => c.y('M0-2q-7-1-8 8-1 9 4 10 5 0 6-10z', kk), x: -11, y: -7, a: .15 + s)

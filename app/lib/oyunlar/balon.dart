@@ -9,6 +9,7 @@ import '../cekirdek/mufredat.dart';
 import '../cekirdek/ses.dart';
 import '../cekirdek/tema.dart';
 import '../karakterler/efektler.dart';
+import '../karakterler/kopek_renk.dart';
 import 'balon_ortak.dart';
 import 'sahne.dart';
 

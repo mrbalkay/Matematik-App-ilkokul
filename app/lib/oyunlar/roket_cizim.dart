@@ -285,7 +285,7 @@ class _RoketCizer extends CustomPainter {
         ..scale(1 + z, 1 - z * .7)
         ..translate(-kutu.center.dx, -kutu.center.dy)
         ..drawRRect(RRect.fromRectAndRadius(kutu, Radius.circular(min(22, k.width * .2))), boya(g == null ? _hap : _hapBos));
-      s.kalem.ciz(c, '$a × ${i == 0 ? onluk * 10 : birlik}', Offset(k.center.dx, kutu.top + s._blokBaslik * .52), min(s._blokBaslik * .62, 34), Colors.white, enCok: k.width - 14);
+      s.kalem.ciz(c, '$a × ${s._tekBlok && s.widget.ipucu ? '$onluk onluk' : (i == 0 ? onluk * 10 : birlik)}', Offset(k.center.dx, kutu.top + s._blokBaslik * .52), min(s._blokBaslik * .62, 34), Colors.white, enCok: k.width - 14);
       for (var j = 0; j < a; j++) {
         if (g != null && s.t >= g + j * (s._kilit ? .018 : .07)) continue;
         final m = s._blokSatir(i, j), f = s.az ? 0.0 : max(0.0, sin(s.bos * 2.2 - j * .5 - i) - .7) * .5;
@@ -304,7 +304,7 @@ class _RoketCizer extends CustomPainter {
       }
       if (r.toplam != null) {
         final alt = Offset(k.center.dx, ara(kutu.top + s._blokBaslik, kutu.bottom, .46));
-        s.kalem.ciz(c, '${r.deger}', alt, min(k.width * .42, 62), Renk.gunes, enCok: k.width - 16, olcek: 1 + z * 2);
+        s.kalem.ciz(c, s._tekBlok && !s._kilit ? s._blokYazi : '${r.deger}', alt, min(k.width * .42, 62), Renk.gunes, enCok: k.width - 16, olcek: 1 + z * 2);
       }
       c.restore();
     }
@@ -405,7 +405,7 @@ class _RoketCizer extends CustomPainter {
       }
     }
     c.restore();
-    s.kalem.ciz(c, '${s._toplam}', const Offset(60, 186.5), 38, Colors.white, enCok: 52, olcek: 1 + s._sayiNabiz.x * .35);
+    s.kalem.ciz(c, s._tekBlok && !s._kilit && s._toplam > 0 ? '${s._toplam ~/ 10}×10' : '${s._toplam}', const Offset(60, 186.5), 38, Colors.white, enCok: 52, olcek: 1 + s._sayiNabiz.x * .35);
   }
 
   static final _depoDis = RRect.fromRectAndRadius(const Rect.fromLTRB(24, 149, 96, 223), const Radius.circular(18));

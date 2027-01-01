@@ -43,7 +43,7 @@ class _Elma {
   bool get sepette => yer == _Yer.sepet || yer == _Yer.dusuyor;
 }
 
-class _MeyveSahnesiState extends State<MeyveSahnesi> with SingleTickerProviderStateMixin, SahneSaati {
+class _MeyveSahnesiState extends State<MeyveSahnesi> with SingleTickerProviderStateMixin, SahneSaati, TamamliSahne {
   bool get _topla => widget.soru.topla;
   late final _elmalar = [for (var i = 0; i < (_topla ? widget.soru.b : widget.soru.a); i++) _Elma(i)];
   final _r = Random(), _parcalar = <Parca>[];
@@ -70,6 +70,9 @@ class _MeyveSahnesiState extends State<MeyveSahnesi> with SingleTickerProviderSt
   final _kus = Yay(sert: 120, sonum: 7), _tirtilBoy = Yay(x: -.2, sert: 26, sonum: 5);
   double _kusT = 9, _kirpiT = 9, _yemeT = 9, _tirtilBekle = 1.5, _yaprakBekle = 1;
   bool _agizAcik = false;
+
+  @override
+  int get konan => _topla ? _elmalar.where((e) => e.sepette).length : 0;
 
   int _sayilan = 0, _inen = 0;
   final _yanlislar = <int>{};
@@ -716,18 +719,21 @@ class _MeyveSahnesiState extends State<MeyveSahnesi> with SingleTickerProviderSt
                 bottom: 18 * _b,
                 width: max(76, tEn),
                 height: max(68, 76 * _b),
-                child: ZiplayanDugme(
-                  key: const ValueKey('tamam'),
-                  etiket: 'Tamam',
-                  renk: koyulan == 0 ? const Color(0xFFD9EBCB) : Renk.gunes,
-                  altRenk: koyulan == 0 ? const Color(0xFF9CC58A) : Renk.gunesKoyu,
-                  dolgu: const EdgeInsets.all(4),
-                  onTap: _tamam,
-                  child: FittedBox(
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      _Isaret(dogru: true, boy: 32 * max(1, _b), renk: Renk.murekkep),
-                      Text('Tamam', style: yazi(18 * max(1, _b), satir: 1)),
-                    ]),
+                child: TamamCagrisi(
+                  tetik: tamamCagri,
+                  child: ZiplayanDugme(
+                    key: const ValueKey('tamam'),
+                    etiket: 'Tamam',
+                    renk: koyulan == 0 ? const Color(0xFFD9EBCB) : Renk.gunes,
+                    altRenk: koyulan == 0 ? const Color(0xFF9CC58A) : Renk.gunesKoyu,
+                    dolgu: const EdgeInsets.all(4),
+                    onTap: _tamam,
+                    child: FittedBox(
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        _Isaret(dogru: true, boy: 32 * max(1, _b), renk: Renk.murekkep),
+                        Text('Tamam', style: yazi(18 * max(1, _b), satir: 1)),
+                      ]),
+                    ),
                   ),
                 ),
               )

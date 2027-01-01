@@ -76,6 +76,9 @@ class Kukla extends ChangeNotifier {
   double _sonrakiKirp = 0, _kirp = 9, _sonrakiBakis = 0, _sonrakiNumara = 0, _sonrakiKulak = 0;
   bool _ikili = false;
 
+  /// Yorganın altında: kuyruk çizilmez
+  bool yatakta = false;
+
   Tepki? tepki;
   double tepkiSaat = 0;
   bool oksaniyor = false;
@@ -340,7 +343,7 @@ class Kukla extends ChangeNotifier {
     }
     if (_ruh == Ruh.uykulu && (_zzzSaat -= dt) <= 0) {
       _zzzSaat = 1.15;
-      _parcaEkle(ParcaTuru.zzz, 184, 44, 3, -19, 2.5, 9);
+      _parcaEkle(ParcaTuru.zzz, 184, 44, 3, -19, 2.5, 11);
     }
     if (_ruh == Ruh.dans && (_notaSaat -= dt) <= 0) {
       _notaSaat = .98;
