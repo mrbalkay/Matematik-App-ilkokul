@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Açılış: sarı zemin ve Mırnav. Gece kipinde de aynıdır, beyaz ya da siyah parlama olmaz. -->
+    <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background</item>
+        <item name="android:windowSplashScreenBackground">@color/gunes</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/acilis_12</item>
+    </style>
+    <!-- Flutter ilk kareyi çizene kadar pencerenin arkası -->
+    <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@color/gunes</item>
+    </style>
+</resources>
