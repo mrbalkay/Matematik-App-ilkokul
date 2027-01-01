@@ -66,8 +66,9 @@ void hayvanBasi(Canvas c, Hayvan h, Offset m, double r, {double goz = 1, double 
           ..drawRRect(RRect.fromRectAndRadius(const Rect.fromLTRB(-.1, -.14, .46, .98), const Radius.circular(.28)), boya(y > 0 ? const Color(0xFF7E4519) : kulak));
       case Hayvan.tavsan:
         c
-          ..translate(.34, -.68)
-          ..rotate(.16 + sallanma * 1.2)
+          // Şapka takınca kulaklar iki yanından çıkar
+          ..translate(sapka ? .62 : .34, sapka ? -.5 : -.68)
+          ..rotate((sapka ? .42 : .16) + sallanma * (sapka ? .5 : 1.2))
           ..drawRRect(RRect.fromRectAndRadius(const Rect.fromLTRB(-.22, -1.05, .22, .3), const Radius.circular(.22)), boya(y > 0 ? koyu : kulak))
           ..drawRRect(RRect.fromRectAndRadius(const Rect.fromLTRB(-.1, -.88, .1, .1), const Radius.circular(.1)), boya(_pembe));
       case Hayvan.ayi:
@@ -132,7 +133,11 @@ void hayvanBasi(Canvas c, Hayvan h, Offset m, double r, {double goz = 1, double 
     c.drawOval(const Rect.fromLTRB(-.14, .08, .14, .27), boya(h == Hayvan.kedi || h == Hayvan.tavsan ? Renk.nar : Renk.murekkep));
   }
   if (sapka) {
+    // Kulakların arasına sığar: karakter tanınsın
     c
+      ..translate(0, -.62)
+      ..scale(h == Hayvan.kedi || h == Hayvan.tavsan ? .56 : .74, .8)
+      ..translate(0, .62)
       ..drawPath(_sapka, boya(Renk.murekkep))
       ..drawRRect(RRect.fromRectAndRadius(const Rect.fromLTRB(-.78, -.82, .78, -.6), const Radius.circular(.1)), boya(Renk.gunes))
       ..drawRRect(RRect.fromRectAndRadius(const Rect.fromLTRB(-.9, -.66, .9, -.48), const Radius.circular(.09)), boya(const Color(0xFF111B3F)));

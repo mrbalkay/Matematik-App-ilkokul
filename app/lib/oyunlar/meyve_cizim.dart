@@ -28,6 +28,7 @@ class _AgacCizer extends CustomPainter {
   static final _tacYolu = yol('M60 300c-50-10-48-80 0-90 0-60 70-90 110-54 44-40 130-16 130 44 60 0 66 90 8 102-30 46-100 30-120 12-40 30-110 24-128-14z').shift(const Offset(-186, -332));
   static final _tacGolge = yol('M300 200c60 0 66 90 8 102-30 46-100 30-120 12 80 4 120-50 112-114z').shift(const Offset(-186, -332));
   static final _govde = yol('M-17 0h34q-4 130 22 230h-78q26-100 22-230z'), _govdeGolge = yol('M5 0h12q-4 130 22 230h-28q10-110-6-230z');
+  static final _kok = yol('M-36-16q-4 12-18 17 10 7 24 1 4 8 14 1 8 10 18 1 10 7 18-1 18 7 32-1-16-6-18-18z'), _kokGolge = yol('M12-16q4 14 8 19 12 7 32-1-14-6-16-18z');
   static final _bulut = yol('M10 40q-16-2-10-18 6-12 20-8 6-18 26-14 16 2 18 16 18-4 22 10 2 14-14 14z');
   static final _dal = cizgi(_kahve, 9), _ipek = cizgi(const Color(0xFFFFF8E2), 1.8), _sap = cizgi(Renk.yaprakKoyu, 2.6), _cop = cizgi(const Color(0xFF9A6232), 3);
 
@@ -47,6 +48,7 @@ class _AgacCizer extends CustomPainter {
     final gx = (s._tac.width / 326).clamp(.7, 1.9), ust = s._tac.bottom - s._tac.height * .2;
     final dalY = s._yuvaKus.dy + 14 * b;
     c
+      ..drawOval(Rect.fromCenter(center: Offset(m.dx, s._ayakY), width: 104 * gx, height: 17 * b), boya(const Color(0xFF2A9149)))
       ..drawPath(
         Path()
           ..moveTo(m.dx, dalY + 26 * b)
@@ -58,6 +60,12 @@ class _AgacCizer extends CustomPainter {
       ..scale(gx, (s._ayakY - ust) / 230)
       ..drawPath(_govde, boya(_kahve))
       ..drawPath(_govdeGolge, boya(_kahveKoyu))
+      ..restore()
+      ..save()
+      ..translate(m.dx, s._ayakY)
+      ..scale(gx, b)
+      ..drawPath(_kok, boya(_kahve))
+      ..drawPath(_kokGolge, boya(_kahveKoyu))
       ..restore();
     _yuva(c);
     _tirtilCiz(c);

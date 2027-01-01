@@ -487,7 +487,7 @@ class _BalonSahnesiState extends State<BalonSahnesi> with SingleTickerProviderSt
             onPointerUp: _kalk,
             onPointerCancel: _kalk,
             child: Stack(
-              clipBehavior: Clip.hardEdge,
+              clipBehavior: Clip.none,
               children: [
                 Positioned.fill(child: ColoredBox(color: zemin(OyunTuru.balon))),
                 Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: _GokCizer(this)))),

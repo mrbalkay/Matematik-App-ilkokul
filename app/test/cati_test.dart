@@ -1,9 +1,77 @@
+import 'dart:math';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:matematik/cekirdek/durum.dart';
 import 'package:matematik/cekirdek/mufredat.dart';
+import 'package:matematik/cekirdek/ses.dart';
+import 'package:matematik/cekirdek/sorular.dart';
+import 'package:matematik/ekranlar/harita.dart';
+import 'package:matematik/ekranlar/odul.dart';
+import 'package:matematik/ekranlar/profiller.dart';
 import 'package:matematik/karakterler/karakter.dart';
 import 'package:matematik/oyunlar/oyun_ekrani.dart';
 
+import 'package:matematik/uygulama.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'araclar/goruntu.dart';
+
+Soru _soru(OyunTuru o, {int a = 3, int b = 2, Konu konu = Konu.toplama, List<int> sec = const [4, 5, 6, 7], int cevap = 5}) =>
+    Soru(oyun: o, konu: konu, yazi: '$a + $b', okunus: 'soru', ipucu: 'ipucu metni', a: a, b: b, cevap: cevap, secenekler: sec);
+
+class _Sabit extends SoruUretici {
+  _Sabit(this.soru) : super(Random(1));
+  final Soru soru;
+  @override
+  Soru uret(Ada ada, int seviye, {Set<String> oncekiler = const {}}) => soru;
+}
+
+Finder k(String s) => find.byKey(ValueKey(s));
+
+Future<void> akis(WidgetTester t, int ms) async {
+  for (var i = 0; i < ms; i += 20) {
+    await t.pump(const Duration(milliseconds: 20));
+  }
+}
+
+/// Gerçek gezinme yığını: profiller, harita, oyun
+Future<Durum> yigin(WidgetTester t, Soru soru, {List<String>? soylenen}) async {
+  final d = (await t.runAsync(testDurumu))!;
+  d.profilEkle('Ela', 1, KarakterTuru.kedi);
+  await kur(t, const ProfillerEkrani(), durum: d);
+  if (soylenen != null) await sesiDinle(t, soylenen);
+  final n = t.state<NavigatorState>(find.byType(Navigator));
+  n.push(gecis<void>(const HaritaEkrani()));
+  await akis(t, 600);
+  n.push(gecis<void>(OyunEkrani(ada: adaBul('1-toplama'), uretici: _Sabit(soru))));
+  await akis(t, 1000);
+  return d;
+}
+
+/// Turu son doğru yanıta kadar oynar; kutlama yeni başlamıştır
+Future<void> turuBitir(WidgetTester t) async {
+  for (var i = 0; i < turSorusu; i++) {
+    await t.tap(k('secenek_1'));
+    if (i < turSorusu - 1) await akis(t, 2600);
+  }
+}
+
+/// Seslendirmeyi açar, metinleri sırasıyla [soylenen] listesine yazar. [kur] sesi kapattığından ondan sonra çağrılır
+Future<void> sesiDinle(WidgetTester t, List<String> soylenen) async {
+  final m = t.binding.defaultBinaryMessenger;
+  m.setMockMethodCallHandler(const MethodChannel('flutter_tts'), (c) async {
+    if (c.method == 'speak') soylenen.add(c.arguments is Map ? '${(c.arguments as Map)['text']}' : '${c.arguments}');
+    return 1;
+  });
+  for (final ad in ['xyz.luan/audioplayers', 'xyz.luan/audioplayers.global']) {
+    m.setMockMethodCallHandler(MethodChannel(ad), (_) async => null);
+  }
+  Ses.devreDisi = false;
+  addTearDown(() => Ses.devreDisi = true);
+  await t.runAsync(Ses.hazirla);
+  soylenen.clear();
+}
 
 void main() {
   for (final (ad, boyut) in [('se', iphoneSe), ('telefon', telefon), ('tablet', tablet)]) {
@@ -18,4 +86,99 @@ void main() {
       });
     }
   }
+
+  testWidgets('geri düğmesine çift dokunuş haritada kalır', (t) async {
+    for (final ara in [40, 120, 250, 400]) {
+      await yigin(t, _soru(OyunTuru.balon));
+      final yer = t.getCenter(k('haritaya_don'));
+      await t.tapAt(yer);
+      await akis(t, ara);
+      await t.tapAt(yer);
+      await akis(t, 1500);
+      expect(find.byType(OyunEkrani, skipOffstage: false), findsNothing);
+      expect(find.byType(HaritaEkrani), findsOneWidget, reason: '$ara ms');
+      // Kalkan kalkınca harita yeniden dokunulur
+      await t.tapAt(yer);
+      await akis(t, 1000);
+      expect(find.byType(HaritaEkrani), findsNothing);
+      await kapat(t);
+    }
+  });
+
+  testWidgets('son kutlamada geri: tur yazılır, ödül ekranı gelir, harita yerinde kalır', (t) async {
+    for (final bekle in [20, 800, 1280, 1440]) {
+      final d = await yigin(t, _soru(OyunTuru.balon));
+      await turuBitir(t);
+      await akis(t, bekle);
+      expect(d.profil!.yildiz, 15);
+      expect(d.profil!.adalar, {'1-toplama': 3});
+      expect(find.text('15'), findsNothing, reason: 'yıldızları ödül ekranı sayar');
+      await t.tap(k('haritaya_don'));
+      await akis(t, 2200);
+      expect(find.byType(OdulEkrani), findsOneWidget);
+      expect(find.byType(OyunEkrani, skipOffstage: false), findsNothing);
+      expect(find.byType(HaritaEkrani, skipOffstage: false), findsOneWidget, reason: '$bekle ms');
+      expect(d.profil!.yildiz, 15, reason: 'bir kez yazılır');
+      await kapat(t);
+    }
+  });
+
+  testWidgets('kapanırken kutlama biterse yeni soru okunmaz, harita kalır', (t) async {
+    final soylenen = <String>[];
+    await yigin(t, _soru(OyunTuru.balon), soylenen: soylenen);
+    expect(soylenen.last, 'soru');
+    await t.tap(k('secenek_1'));
+    await akis(t, 1400);
+    soylenen.clear();
+    await t.tap(k('haritaya_don'));
+    await akis(t, 1500);
+    expect(soylenen, isNot(contains('soru')));
+    expect(find.byType(HaritaEkrani), findsOneWidget);
+    await kapat(t);
+  });
+
+  testWidgets('arka planda konuşmaz ve ilerlemez, dönünce sürer', (t) async {
+    final soylenen = <String>[];
+    void asama(List<AppLifecycleState> l) => l.forEach(t.binding.handleAppLifecycleStateChanged);
+    const git = [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused], don = [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed];
+    addTearDown(() => asama(const [AppLifecycleState.resumed]));
+    await yigin(t, _soru(OyunTuru.balon), soylenen: soylenen);
+    soylenen.clear();
+    asama(git);
+    await t.pump(const Duration(seconds: 40));
+    expect(soylenen, isEmpty);
+    asama(don);
+    await akis(t, 14500);
+    expect(soylenen, ['soru']);
+    await t.tap(k('secenek_1'));
+    await akis(t, 300);
+    asama(git);
+    await t.pump(const Duration(seconds: 5));
+    expect(soylenen, hasLength(1));
+    asama(don);
+    await akis(t, 1800);
+    expect(soylenen, hasLength(2), reason: 'sıradaki soru okunur');
+    await kapat(t);
+  });
+
+  testWidgets('roket yardımı okunan ipucunu bölmez', (t) async {
+    final soylenen = <String>[];
+    for (final s in [
+      _soru(OyunTuru.roket, a: 4, b: 6, konu: Konu.carpma, cevap: 24, sec: const [18, 24, 30]),
+      _soru(OyunTuru.roket, a: 24, b: 6, konu: Konu.bolme, cevap: 4, sec: const [5, 4, 3]),
+    ]) {
+      final uzun = Soru(oyun: s.oyun, konu: s.konu, yazi: s.yazi, okunus: 'soru', ipucu: 'ipucu metni ' * 6, a: s.a, b: s.b, cevap: s.cevap, secenekler: s.secenekler);
+      await yigin(t, uzun, soylenen: soylenen);
+      await akis(t, 1000);
+      soylenen.clear();
+      await t.tap(k('secenek_0'));
+      await akis(t, 4000);
+      expect(soylenen, [uzun.ipucu]);
+      // Çocuğun kendi dokunuşu sayıyı söyler
+      await t.tap(k(s.bolme ? 'yildiz_yigini' : 'sira_1'));
+      await akis(t, 1500);
+      expect(soylenen.last, s.bolme ? '2' : '12');
+      await kapat(t);
+    }
+  });
 }

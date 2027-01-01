@@ -117,6 +117,8 @@ class _PizzaSahnesiState extends State<PizzaSahnesi> with SingleTickerProviderSt
   final _aski = Yay(.25, hedef: 0, k: 60, c: 1.6);
   final _cuval = Yay(0, k: 380, c: 11);
   final _merdane = Yay(0, k: 24, c: 4);
+  /// Aşçının pençeleri kalkınca tabağı tutan eldivenler çekilir
+  final _eldiven = Yay(1, k: 210, c: 21);
   final _fareX = Yay(-1.3, hedef: 0, k: 70, c: 13);
   final _fareZ = Yay(0, k: 320, c: 14);
   bool _fareKirinti = false, _fareKacti = false, _gezgin = false;
@@ -203,11 +205,11 @@ class _PizzaSahnesiState extends State<PizzaSahnesi> with SingleTickerProviderSt
 
   // ---- Hareket adımı ----
 
-  bool _durgun() => _zerre.bos && [_tabakEz, _tabakKay, _asciEz, _donus, _kapak, _harli, _aski, _cuval, _merdane, _fareX, _fareZ].every((y) => y.durgun) && _dilimler.every((d) => d.p.durgun && d.aci.durgun && d.olcek.durgun && d.ez.durgun && (d.yeme < 0 || d.bitti)) && _m.t - _evreBas > 2.5;
+  bool _durgun() => _zerre.bos && [_eldiven, _tabakEz, _tabakKay, _asciEz, _donus, _kapak, _harli, _aski, _cuval, _merdane, _fareX, _fareZ].every((y) => y.durgun) && _dilimler.every((d) => d.p.durgun && d.aci.durgun && d.olcek.durgun && d.ez.durgun && (d.yeme < 0 || d.bitti)) && _m.t - _evreBas > 2.5;
 
   void _adim(double dt) {
     final az = _m.az, duzen = _d;
-    for (final y in [_tabakEz, _tabakKay, _asciEz, _donus, _kapak, _harli, _aski, _cuval, _merdane, _fareX, _fareZ]) {
+    for (final y in [_eldiven, _tabakEz, _tabakKay, _asciEz, _donus, _kapak, _harli, _aski, _cuval, _merdane, _fareX, _fareZ]) {
       y.adim(dt, az);
     }
     _zerre.adim(dt);
@@ -258,18 +260,29 @@ class _PizzaSahnesiState extends State<PizzaSahnesi> with SingleTickerProviderSt
 
   void _ruhVer(Ruh r, [double? sure]) {
     final no = ++_ruhSira;
-    setState(() => _asciRuh = r);
+    _ruhKoy(r);
     if (sure != null) {
       _m.sonra(sure, () {
-        if (mounted && no == _ruhSira) setState(() => _asciRuh = Ruh.bosta);
+        if (mounted && no == _ruhSira) _ruhKoy(Ruh.bosta);
       });
     }
   }
+
+  void _ruhKoy(Ruh r) {
+    _eldiven.h = r == Ruh.bosta ? 1 : 0;
+    _m.uyandir();
+    setState(() => _asciRuh = r);
+  }
+
+  /// İpucu açık, tabaktaki sayı doğru: tabağa (dilime de) dokunmak yanıttır
+  bool get _tabakOnaylar => _topla && widget.ipucu && _sayi == s.a;
 
   void _dilimDokun(_Dilim d) {
     if (_bitti) return;
     _m.uyandir();
     if (_topla) {
+      // "Sonra tabağa dokun" ipucuna uyan çocuk, dolu tabakta hep bir dilime denk gelir
+      if (d.tabakta && _tabakOnaylar) return _tamam();
       _tasi(d, !d.tabakta);
       return;
     }
@@ -631,7 +644,7 @@ class _PizzaSahnesiState extends State<PizzaSahnesi> with SingleTickerProviderSt
                   alan: Rect.fromCircle(center: _ev(x) + kutup(_yuvaAci(x.yuva), _set!.agirlik), radius: 24),
                   anahtar: ValueKey('dilim_${x.i}'),
                   gecirgen: true,
-                  etiket: !_topla ? 'Dilim${x.sayi == null ? '' : ' ${x.sayi}'}' : (x.tabakta ? 'Tabaktaki dilim, geri al' : 'Pizza dilimi, tabağa koy'),
+                  etiket: !_topla ? 'Dilim${x.sayi == null ? '' : ' ${x.sayi}'}' : (x.tabakta ? (_tabakOnaylar ? 'Tabaktaki dilim, bitirmek için dokun' : 'Tabaktaki dilim, geri al') : 'Pizza dilimi, tabağa koy'),
                   onTap: () => _dilimDokun(x),
                 ),
           ],
@@ -1013,7 +1026,8 @@ class _OnCizer extends CustomPainter {
   }
 
   void _eldivenler(Canvas c, _Duzen d, double kay, double t) {
-    final b = d.tabakR * .2;
+    final b = d.tabakR * .2 * s._eldiven.x.clamp(0, 1.1);
+    if (b < 1) return;
     for (final sol in const [true, false]) {
       final a = (sol ? -1 : 1) * .5, m = d.tabakM + Offset(kay, 0) + kutup(a, d.tabakR * .985);
       c
@@ -1029,7 +1043,7 @@ class _OnCizer extends CustomPainter {
   void _etiket(Canvas c, _Duzen d, double r) {
     if (s._evre == 0) return;
     final bir = s._evre == 1, boy = (d.b.width * .044).clamp(15.0, 28.0);
-    final metin = s._topla ? (bir ? 'Pizza: ${s._b} eşit dilim' : 'Tabağa: ${s.s.a} dilim') : (bir ? 'Alta: ${s._b} eşit dilim' : 'Üste: kalan dilimler');
+    final metin = s._topla ? (bir ? 'Pizza: ${s._b} eşit dilim' : (s._sayi > s.s.a ? 'Fazla dilimi geri al' : 'Tabağa: ${s.s.a} dilim')) : (bir ? 'Alta: ${s._b} eşit dilim' : 'Üste: kalan dilimler');
     final m = s._topla ? (bir ? d.pizzaM : d.tabakM) + Offset(0, d.r * (bir ? 1.0 : 1.06)) : Offset(d.b.width / 2, d.tezgahY + 3);
     final y = s._yazi.al(metin, boy), g = y.width + boy * 1.6, h = boy * 1.75;
     final u = s._m.az ? 1.0 : Curves.easeOutBack.transform(((s._m.t - s._evreBas) / .35).clamp(0, 1));
