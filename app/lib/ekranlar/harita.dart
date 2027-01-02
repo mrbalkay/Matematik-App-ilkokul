@@ -349,6 +349,19 @@ class DunyaSayfasiState extends State<DunyaSayfasi> with SingleTickerProviderSta
     hareketAz(context) ? k.jumpTo(h) : unawaited(k.animateTo(h, duration: const Duration(milliseconds: 900), curve: Curves.easeInOutCubic));
   }
 
+  /// Balonun tabanı haritanın altından ne kadar yukarıda. En üstteki adada düğmeli balon dışarı taşmaz, adanın üstüne iner
+  double _balonAlt(Yerlesim y, int i, bool ebeveyn) =>
+      min((y.h - y.duraklar[i].dy + (i == _motor!.durak ? 104 : 46)) * y.s, ebeveyn ? y.h * y.s - 196 : double.infinity);
+
+  /// Düğmeli balon yüksektir: başlığın altında kalacaksa harita yalnızca gerektiği kadar iner, oynanacak ada görünür kalır
+  void _balonuGoster(int i) {
+    final k = _kaydirma, y = _motor!.yer;
+    if (k == null || !k.hasClients) return;
+    final ust = max(0.0, y.h * y.s - _balonAlt(y, i, true) - 196);
+    if (k.offset <= ust) return;
+    hareketAz(context) ? k.jumpTo(ust) : unawaited(k.animateTo(ust, duration: const Duration(milliseconds: 500), curve: Curves.easeInOutCubic));
+  }
+
   void _basaDon() {
     if (!mounted || _mesgul || _motor == null) return;
     _kaydir(_motor!.durak);
@@ -444,8 +457,7 @@ class DunyaSayfasiState extends State<DunyaSayfasi> with SingleTickerProviderSta
     }
     Ses.konus(metin);
     _balonAc(i, metin, ebeveyn: uyelik);
-    // Düğmeli balon yüksektir: küçük ekranda başlığın altında kalmasın
-    if (uyelik) _kaydir(i);
+    if (uyelik) _balonuGoster(i);
     // Çıkmaz sokak olmasın: oynanabilecek durak da kıpırdar
     _motor!.durakTepki(_sira(simdiki));
   }
@@ -602,8 +614,7 @@ class DunyaSayfasiState extends State<DunyaSayfasi> with SingleTickerProviderSta
     return Positioned(
       left: sol,
       width: en,
-      // En üstteki adada düğmeli balon haritanın dışına taşmaz, adanın üstüne iner
-      bottom: min((yer.h - yer.duraklar[i].dy + (i == _motor!.durak ? 104 : 46)) * s, ebeveyn ? yer.h * s - 170 : double.infinity),
+      bottom: _balonAlt(yer, i, ebeveyn),
       child: IgnorePointer(
         ignoring: !ebeveyn,
         child: Center(

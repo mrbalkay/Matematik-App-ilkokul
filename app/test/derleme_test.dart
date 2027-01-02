@@ -33,7 +33,8 @@ void main() {
   testWidgets('haritada "yakında" yazmaz, kilitli durak açıklanır', (t) async {
     final d = veri(await durum(t));
     await kur(t, const HaritaEkrani(), durum: d);
-    for (var i = 0; i < 5; i++) {
+    // İlk açılışta karakter adaya iner; inişi bitmeden etiketlerin üstünden geçer
+    for (var i = 0; i < 20; i++) {
       await t.pump(const Duration(milliseconds: 200));
     }
     final yakinda = RegExp('yakında', caseSensitive: false);
