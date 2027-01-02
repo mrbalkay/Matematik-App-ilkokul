@@ -59,6 +59,12 @@ String evdeOneri(Konu k, int sinif) => switch (k) {
       Konu.carpma => 'Yumurta kutusuna birlikte bakın: 2 sıra, her sırada 5 yumurta. Kaç yumurta eder?',
       Konu.bolme => '12 bisküviyi 3 tabağa eşit paylaştırmasını isteyin.',
       Konu.kesir => 'Ekmeği önce ikiye, sonra dörde bölün. Yarımı ve çeyreği göstersin.',
+      Konu.kiyas when sinif <= 2 => 'Merdivende, asansörde gördüğünüz iki sayıdan hangisinin büyük olduğunu sorun.',
+      Konu.kiyas => 'Market fişindeki üç fiyatı küçükten büyüğe sıralatın.',
+      Konu.sekil when sinif == 4 => 'Masanın kenarlarını birlikte ölçün, çevresini o hesaplasın.',
+      Konu.sekil => 'Evde şekil avına çıkın: daire, kare ve üçgene benzeyen üçer eşya bulsun.',
+      Konu.saat when sinif <= 2 => 'Yemek ve uyku vaktinde duvar saatine birlikte bakın, saati o söylesin.',
+      Konu.saat => 'Çizgi film başlarken saate bakın. Yarım saat sonra kaç olacağını sorun.',
       Konu.para => 'Evdeki paralarla 10 lirayı farklı yollarla oluşturmasını isteyin.',
     };
 

@@ -54,7 +54,7 @@ Demoda Pro satışı yoktur; kilitli adalar "yakında" der. İnceleyebilmek içi
 
 - `app/lib/cekirdek/`: tema, soru üretimi, uyarlanan zorluk, kayıt, ses.
 - `app/lib/karakterler/`: hareketli karakterler.
-- `app/lib/oyunlar/`: ortak oyun çatısı ve altı oyun.
+- `app/lib/oyunlar/`: ortak oyun çatısı ve dokuz oyun (balon, meyve, tren, roket, pizza, dükkân, tahterevalli, şekil bahçesi, saat kulesi).
 - `app/lib/ekranlar/`: harita, profil, ödül, çıkartma, dolap, ebeveyn.
 - Soru üretimi ve zorluk arayüzden bağımsızdır, birim testi vardır.
 - İlerleme cihazda saklanır (`shared_preferences`).

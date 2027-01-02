@@ -1,3 +1,4 @@
+Aferin sana!
 Altta bütün dilimler: altı.
 Altta bütün dilimler: beş.
 Altta bütün dilimler: dört.
@@ -5,6 +6,7 @@ Altta bütün dilimler: on iki.
 Altta bütün dilimler: on.
 Altta bütün dilimler: sekiz.
 Altta bütün dilimler: üç.
+Altıgenin altı kenarı vardır.
 Arabada dondurma vardı, Paytak birazını dağıttı.
 Arkadaşını seç
 Arkadaşını ve sınıfını da seç.
@@ -13,13 +15,19 @@ Astronot giysisi bana çok yakıştı!
 Atkı artık senin.
 Atkı bana çok yakıştı!
 Aynı sayıyı üst üste topla.
+Aynıysa birliklere bak.
+Aynıysa onluklara bak.
+Aynıysa yüzlüklere bak.
 Ağaçta kaç elma var?
 Aşçı şapkası artık senin.
 Aşçı şapkası bana çok yakıştı!
+Basamağı çok olan sayı daha büyüktür.
+Başardın!
 Ben Karabaş.
 Ben Mırnav.
 Ben Pamuk.
 Ben Paytak.
+Beşgenin beş kenarı vardır.
 Bip bop!
 Bir büyüğüne sor.
 Bir de hediyen var, kutuya dokun.
@@ -29,16 +37,34 @@ Bitince Tamam’a dokun.
 Boş vagona hangi sayı gelir?
 Bravo!
 Bu ayran
+Bu dikdörtgenin çevresi kaç santimetre?
+Bu karenin çevresi kaç santimetre?
 Bu kitap
 Bu poğaça
 Bu simit
 Bu top
+Bu şeklin kaç kenarı var?
+Bu şeklin kaç köşesi var?
 Bugünlük bu kadar!
+Bulduklarına dokun.
 Buluş Şehri
 Burada kim saklanıyor acaba?
 Burası yakında açılacak!
 Burası şimdilik kilitli.
 Buz parçaları vardı, güneşte birazı eridi.
+Bütün altıgenleri bul.
+Bütün beşgenleri bul.
+Bütün daireleri bul.
+Bütün dar açıları bul.
+Bütün dik açıları bul.
+Bütün dikdörtgenleri bul.
+Bütün geniş açıları bul.
+Bütün kareleri bul.
+Bütün konileri bul.
+Bütün küpleri bul.
+Bütün küreleri bul.
+Bütün silindirleri bul.
+Bütün üçgenleri bul.
 Bütünü: altı dilim taşı, sonra Tamam’a dokun.
 Bütünü: dört dilim taşı, sonra Tamam’a dokun.
 Bütünü: iki dilim taşı, sonra Tamam’a dokun.
@@ -49,13 +75,16 @@ Büyük sayıdan altı binlik çıkar.
 Büyük sayıdan altı onluk çıkar.
 Büyük sayıdan altı yüzlük çıkar.
 Büyük sayıdan başla.
+Büyük sayıdan beş binlik çıkar.
 Büyük sayıdan beş onluk çıkar.
 Büyük sayıdan beş yüzlük çıkar.
 Büyük sayıdan bir binlik çıkar.
 Büyük sayıdan bir onluk çıkar.
 Büyük sayıdan bir yüzlük çıkar.
+Büyük sayıdan dokuz binlik çıkar.
 Büyük sayıdan dokuz onluk çıkar.
 Büyük sayıdan dokuz yüzlük çıkar.
+Büyük sayıdan dört binlik çıkar.
 Büyük sayıdan dört onluk çıkar.
 Büyük sayıdan dört yüzlük çıkar.
 Büyük sayıdan geriye altı adım say.
@@ -70,20 +99,26 @@ Büyük sayıdan geriye üç adım say.
 Büyük sayıdan iki binlik çıkar.
 Büyük sayıdan iki onluk çıkar.
 Büyük sayıdan iki yüzlük çıkar.
+Büyük sayıdan sekiz binlik çıkar.
 Büyük sayıdan sekiz onluk çıkar.
 Büyük sayıdan sekiz yüzlük çıkar.
+Büyük sayıdan yedi binlik çıkar.
 Büyük sayıdan yedi onluk çıkar.
 Büyük sayıdan yedi yüzlük çıkar.
 Büyük sayıdan üç binlik çıkar.
 Büyük sayıdan üç onluk çıkar.
 Büyük sayıdan üç yüzlük çıkar.
+Büyük sayıya altı binlik ekle.
 Büyük sayıya altı onluk ekle.
 Büyük sayıya altı yüzlük ekle.
+Büyük sayıya beş binlik ekle.
 Büyük sayıya beş onluk ekle.
 Büyük sayıya beş yüzlük ekle.
 Büyük sayıya bir binlik ekle.
 Büyük sayıya bir onluk ekle.
 Büyük sayıya bir yüzlük ekle.
+Büyük sayıya dokun.
+Büyük sayıya dokuz binlik ekle.
 Büyük sayıya dokuz onluk ekle.
 Büyük sayıya dokuz yüzlük ekle.
 Büyük sayıya dört binlik ekle.
@@ -92,8 +127,10 @@ Büyük sayıya dört yüzlük ekle.
 Büyük sayıya iki binlik ekle.
 Büyük sayıya iki onluk ekle.
 Büyük sayıya iki yüzlük ekle.
+Büyük sayıya sekiz binlik ekle.
 Büyük sayıya sekiz onluk ekle.
 Büyük sayıya sekiz yüzlük ekle.
+Büyük sayıya yedi binlik ekle.
 Büyük sayıya yedi onluk ekle.
 Büyük sayıya yedi yüzlük ekle.
 Büyük sayıya üç binlik ekle.
@@ -101,14 +138,21 @@ Büyük sayıya üç onluk ekle.
 Büyük sayıya üç yüzlük ekle.
 Ce-e!
 Cevap:
+Dairenin köşesi yoktur, yuvarlaktır.
 Dalda kuşlar vardı, birkaçı uçtu.
 Dans vakti.
+Dar açı, dik açıdan küçüktür.
+Dik açı, kitabın köşesine benzer.
+Dikdörtgenin iki kenarı uzun, iki kenarı kısadır.
 Doğru balona dokun.
+Doğru saate dokun.
+Dört kenarı da topla.
 Elmalara dokunarak say, sonra doğru sayıya dokun.
 Elmaya dokun ya da sürükle.
 Eyvah, eriyor!
 Fazla oldu.
 Fenerler yanıyordu, birkaçı söndü.
+Geniş açı, dik açıdan büyüktür.
 Gölgesine bak, ne olduğunu bulabilir misin?
 Gözlüğünü taktı, çok havalı!
 Hadi birlikte oynayalım!
@@ -123,7 +167,10 @@ Hangi sayıyı on ile çarparsan yıldızların hepsini bulursun?
 Hangi sayıyı sekiz ile çarparsan yıldızların hepsini bulursun?
 Hangi sayıyı yedi ile çarparsan yıldızların hepsini bulursun?
 Hangi sayıyı üç ile çarparsan yıldızların hepsini bulursun?
+Hangisi daha büyük?
+Hangisi daha küçük?
 Harika gidiyorsun!
+Harika, doğru buldun!
 Hart!
 Havada balonlar vardı, birkaç balon daha uçtu.
 Her arkadaş aynı sayıda top getirdi.
@@ -132,6 +179,7 @@ Her elmaya bir kez dokun, birlikte sayalım.
 Her kutuda aynı sayıda balık var.
 Her rokete kaç yıldız düşer?
 Her rokette aynı sayıda astronot var.
+Her sayı beş dakikadır.
 Her sepette aynı sayıda havuç var.
 Her sırada altı yıldız.
 Her sırada aynı sayıda penguen var.
@@ -151,20 +199,54 @@ Kalkış!
 Karabaş bahçeye kemik sakladı, sonra biraz daha sakladı.
 Karabaş top getirdi, koşup biraz daha getirdi.
 Karabaş’ın iki patisinde de misket var.
+Karenin dört kenarı da eşittir.
 Kaç onluk kalır?
 Kaç yüzlük kalır?
 Kaçıncı sınıftasın?
+Kenarlara dokunarak say.
 Kim oynuyor?
+Kolları çevir, saati kur.
 Kondüktör şapkası artık senin.
 Kondüktör şapkası bana çok yakıştı!
+Koni, dondurma külahına benzer.
 Kutuda boyalar vardı, Mırnav birkaçını aldı.
 Kâsede çilek vardı, birazı yendi.
 Kâşif şapkası artık senin.
 Kâşif şapkası bana çok yakıştı!
+Köşelere dokunarak say.
+Küp, oyun zarına benzer.
+Küre, top gibi yuvarlaktır.
 Küçük paraları geri al, büyük para koy.
+Küçük sayıya dokun.
 Kırmızı ve mavi yumaklar yuvarlanıyor.
+Kısa kol altıyı biraz geçsin.
+Kısa kol altıyı göstersin.
+Kısa kol beşi biraz geçsin.
+Kısa kol beşi göstersin.
+Kısa kol biri biraz geçsin.
+Kısa kol biri göstersin.
+Kısa kol dokuzu biraz geçsin.
+Kısa kol dokuzu göstersin.
+Kısa kol dördü biraz geçsin.
+Kısa kol dördü göstersin.
+Kısa kol ikiyi biraz geçsin.
+Kısa kol ikiyi göstersin.
+Kısa kol on biri biraz geçsin.
+Kısa kol on biri göstersin.
+Kısa kol on ikiyi biraz geçsin.
+Kısa kol on ikiyi göstersin.
+Kısa kol onu biraz geçsin.
+Kısa kol onu göstersin.
+Kısa kol saati gösterir.
+Kısa kol sekizi biraz geçsin.
+Kısa kol sekizi göstersin.
+Kısa kol yediyi biraz geçsin.
+Kısa kol yediyi göstersin.
+Kısa kol üçü biraz geçsin.
+Kısa kol üçü göstersin.
 Merhaba!
 Meyve Adaları
+Muhteşem!
 Mırnav’ın balonları vardı, birkaçı patladı.
 Mırnav’ın balıkları vardı, birkaç tane daha buldu.
 Ne güzel!
@@ -198,10 +280,155 @@ Pizza üç eşit dilimdi.
 Pır pır pır!
 Renkler tek tek geliyor.
 Rüzgâr çıktı, sıkı tutun!
+Saat altı buçuk.
+Saat altı.
+Saat altıya beş var.
+Saat altıya on var.
+Saat altıya yirmi beş var.
+Saat altıya yirmi var.
+Saat altıya çeyrek var.
+Saat altıyı beş geçiyor.
+Saat altıyı on geçiyor.
+Saat altıyı yirmi beş geçiyor.
+Saat altıyı yirmi geçiyor.
+Saat altıyı çeyrek geçiyor.
+Saat beş buçuk.
+Saat beş.
+Saat beşe beş var.
+Saat beşe on var.
+Saat beşe yirmi beş var.
+Saat beşe yirmi var.
+Saat beşe çeyrek var.
+Saat beşi beş geçiyor.
+Saat beşi on geçiyor.
+Saat beşi yirmi beş geçiyor.
+Saat beşi yirmi geçiyor.
+Saat beşi çeyrek geçiyor.
+Saat bir buçuk.
+Saat bir.
+Saat bire beş var.
+Saat bire on var.
+Saat bire yirmi beş var.
+Saat bire yirmi var.
+Saat bire çeyrek var.
+Saat biri beş geçiyor.
+Saat biri on geçiyor.
+Saat biri yirmi beş geçiyor.
+Saat biri yirmi geçiyor.
+Saat biri çeyrek geçiyor.
+Saat dokuz buçuk.
+Saat dokuz.
+Saat dokuza beş var.
+Saat dokuza on var.
+Saat dokuza yirmi beş var.
+Saat dokuza yirmi var.
+Saat dokuza çeyrek var.
+Saat dokuzu beş geçiyor.
+Saat dokuzu on geçiyor.
+Saat dokuzu yirmi beş geçiyor.
+Saat dokuzu yirmi geçiyor.
+Saat dokuzu çeyrek geçiyor.
+Saat dörde beş var.
+Saat dörde on var.
+Saat dörde yirmi beş var.
+Saat dörde yirmi var.
+Saat dörde çeyrek var.
+Saat dördü beş geçiyor.
+Saat dördü on geçiyor.
+Saat dördü yirmi beş geçiyor.
+Saat dördü yirmi geçiyor.
+Saat dördü çeyrek geçiyor.
+Saat dört buçuk.
+Saat dört.
+Saat iki buçuk.
+Saat iki.
+Saat ikiye beş var.
+Saat ikiye on var.
+Saat ikiye yirmi beş var.
+Saat ikiye yirmi var.
+Saat ikiye çeyrek var.
+Saat ikiyi beş geçiyor.
+Saat ikiyi on geçiyor.
+Saat ikiyi yirmi beş geçiyor.
+Saat ikiyi yirmi geçiyor.
+Saat ikiyi çeyrek geçiyor.
+Saat kaç?
+Saat on bir buçuk.
+Saat on bir.
+Saat on bire beş var.
+Saat on bire on var.
+Saat on bire yirmi beş var.
+Saat on bire yirmi var.
+Saat on bire çeyrek var.
+Saat on biri beş geçiyor.
+Saat on biri on geçiyor.
+Saat on biri yirmi beş geçiyor.
+Saat on biri yirmi geçiyor.
+Saat on biri çeyrek geçiyor.
+Saat on buçuk.
+Saat on iki.
+Saat on ikiye beş var.
+Saat on ikiye on var.
+Saat on ikiye yirmi beş var.
+Saat on ikiye yirmi var.
+Saat on ikiye çeyrek var.
+Saat on ikiyi beş geçiyor.
+Saat on ikiyi on geçiyor.
+Saat on ikiyi yirmi beş geçiyor.
+Saat on ikiyi yirmi geçiyor.
+Saat on ikiyi çeyrek geçiyor.
+Saat on.
+Saat ona beş var.
+Saat ona on var.
+Saat ona yirmi beş var.
+Saat ona yirmi var.
+Saat ona çeyrek var.
+Saat onu beş geçiyor.
+Saat onu on geçiyor.
+Saat onu yirmi beş geçiyor.
+Saat onu yirmi geçiyor.
+Saat onu çeyrek geçiyor.
+Saat sekiz buçuk.
+Saat sekiz.
+Saat sekize beş var.
+Saat sekize on var.
+Saat sekize yirmi beş var.
+Saat sekize yirmi var.
+Saat sekize çeyrek var.
+Saat sekizi beş geçiyor.
+Saat sekizi on geçiyor.
+Saat sekizi yirmi beş geçiyor.
+Saat sekizi yirmi geçiyor.
+Saat sekizi çeyrek geçiyor.
+Saat yedi buçuk.
+Saat yedi.
+Saat yediye beş var.
+Saat yediye on var.
+Saat yediye yirmi beş var.
+Saat yediye yirmi var.
+Saat yediye çeyrek var.
+Saat yediyi beş geçiyor.
+Saat yediyi on geçiyor.
+Saat yediyi yirmi beş geçiyor.
+Saat yediyi yirmi geçiyor.
+Saat yediyi çeyrek geçiyor.
+Saat üç buçuk.
+Saat üç.
+Saat üçe beş var.
+Saat üçe on var.
+Saat üçe yirmi beş var.
+Saat üçe yirmi var.
+Saat üçe çeyrek var.
+Saat üçü beş geçiyor.
+Saat üçü on geçiyor.
+Saat üçü yirmi beş geçiyor.
+Saat üçü yirmi geçiyor.
+Saat üçü çeyrek geçiyor.
 Sade hâlim de çok güzel!
 Sana ne diyelim?
 Sarı düğmeye dokun.
 Say ve seç.
+Sayarken sonra gelen sayı daha büyüktür.
 Sayılar her vagonda altı artıyor.
 Sayılar her vagonda aynı miktarda artıyor.
 Sayılar her vagonda aynı miktarda azalıyor.
@@ -216,6 +443,8 @@ Sayılar her vagonda sekiz artıyor.
 Sayılar her vagonda yedi artıyor.
 Sayılar her vagonda üç artıyor.
 Sayılar her vagonda üç azalıyor.
+Sayıları büyükten küçüğe sırala.
+Sayıları küçükten büyüğe sırala.
 Seni oyuna çağırayım mı?
 Sepete altı elma koy.
 Sepete beş elma koy.
@@ -235,6 +464,7 @@ Sepete sekiz elma koy.
 Sepete yedi elma koy.
 Sepete üç elma koy.
 Sepetteki sayıya bak.
+Silindir, konserve kutusuna benzer.
 Sonra altı ekle.
 Sonra altı tane daha say.
 Sonra altı çıkar.
@@ -262,6 +492,7 @@ Sonra üç tane daha say.
 Sonra üç çıkar.
 Sonuna bir sıfır koy.
 Sucuklar zıplıyor!
+Süpersin!
 Süzül balon, sonra yine gel!
 Sıradaki bu!
 Sıraları toplayarak say.
@@ -332,6 +563,24 @@ Tezgâhta simit vardı, birazı satıldı.
 Tren Vadisi
 Trenin arkasına birkaç vagon daha takıldı.
 Uydusu fır fır dönüyor.
+Uzun kol altıdaysa buçuktur.
+Uzun kol altıyı göstersin.
+Uzun kol beşi göstersin.
+Uzun kol biri göstersin.
+Uzun kol dokuzdaysa çeyrek vardır.
+Uzun kol dokuzu göstersin.
+Uzun kol dördü göstersin.
+Uzun kol ikiyi göstersin.
+Uzun kol on biri göstersin.
+Uzun kol on ikideyse tam saattir.
+Uzun kol on ikiyi göstersin.
+Uzun kol onu göstersin.
+Uzun kol sekizi göstersin.
+Uzun kol yediyi göstersin.
+Uzun kol üçteyse çeyrek geçiyordur.
+Uzun kol üçü göstersin.
+Uzun kolda her sayı beş dakikadır.
+Uzun kolu ilerlet.
 Vagonu sürükle ya da dokun.
 Yarın görüşürüz.
 Yarısı: altı dilim taşı, sonra Tamam’a dokun.
@@ -342,20 +591,27 @@ Yarısı: iki dilim taşı, sonra Tamam’a dokun.
 Yarısı: üç dilim taşı, sonra Tamam’a dokun.
 Yaşasın!
 Yeni ada açıldı: Alışveriş.
+Yeni ada açıldı: Açılar ve çevre.
 Yeni ada açıldı: Bölme.
 Yeni ada açıldı: Bütün ve yarım.
+Yeni ada açıldı: Büyük sayılar.
 Yeni ada açıldı: Büyük toplama.
 Yeni ada açıldı: Büyük çıkarma.
+Yeni ada açıldı: Karşılaştırma.
 Yeni ada açıldı: Kesirler.
 Yeni ada açıldı: Paralarımız.
 Yeni ada açıldı: Ritmik sayma.
+Yeni ada açıldı: Saatler.
 Yeni ada açıldı: Sayma.
 Yeni ada açıldı: Sayı örüntüleri.
 Yeni ada açıldı: Toplama.
 Yeni ada açıldı: Yarım ve çeyrek.
+Yeni ada açıldı: Zaman hesabı.
 Yeni ada açıldı: Çarpma.
 Yeni ada açıldı: Çıkarma.
 Yeni ada açıldı: Örüntüler.
+Yeni ada açıldı: Şekiller ve cisimler.
+Yeni ada açıldı: Şekiller.
 Yeni bir ada bitir ya da üç yıldız al, senin olsun.
 Yeni çıkartma: Altın kupa
 Yeni çıkartma: Balık
@@ -386,6 +642,7 @@ altmış beş
 altmış beş ~
 altmış bir
 altmış bir ~
+altmış dakika sonra saat kaç olur?
 altmış dokuz
 altmış dokuz ~
 altmış dört
@@ -529,6 +786,7 @@ elli beş
 elli beş ~
 elli bir
 elli bir ~
+elli dakika sonra saat kaç olur?
 elli dokuz
 elli dokuz ~
 elli dört
@@ -574,9 +832,11 @@ kırk
 kırk altı
 kırk altı ~
 kırk beş
+kırk beş dakika sonra saat kaç olur?
 kırk beş ~
 kırk bir
 kırk bir ~
+kırk dakika sonra saat kaç olur?
 kırk dokuz
 kırk dokuz ~
 kırk dört
@@ -603,6 +863,7 @@ on altı ~
 on artı
 on beş
 on beş artı
+on beş dakika sonra saat kaç olur?
 on beş eksi
 on beş kaç eder?
 on beş lira.
@@ -622,6 +883,7 @@ on bir lira.
 on bir olunca Tamam’a dokun.
 on bir yıldız kazandın.
 on bir ~
+on dakika sonra saat kaç olur?
 on dilim daha taşı.
 on dilim taşı, sonra Tamam’a dokun.
 on dilimi geri al.
@@ -691,9 +953,11 @@ otuz
 otuz altı
 otuz altı ~
 otuz beş
+otuz beş dakika sonra saat kaç olur?
 otuz beş ~
 otuz bir
 otuz bir ~
+otuz dakika sonra saat kaç olur?
 otuz dokuz
 otuz dokuz ~
 otuz dört
@@ -791,9 +1055,11 @@ yirmi altı
 yirmi altı ~
 yirmi artı
 yirmi beş
+yirmi beş dakika sonra saat kaç olur?
 yirmi beş ~
 yirmi bir
 yirmi bir ~
+yirmi dakika sonra saat kaç olur?
 yirmi dokuz
 yirmi dokuz ~
 yirmi dört
@@ -829,27 +1095,37 @@ yıldız var.
 Çuf çuf!
 Önce Alışveriş durağını bitir!
 Önce Alışveriş gezegenini bitir!
+Önce Açılar ve çevre binasını bitir!
 Önce Bölme binasını bitir!
 Önce Bölme gezegenini bitir!
 Önce Bütün ve yarım adasını bitir!
+Önce Büyük sayılar binasını bitir!
 Önce Büyük toplama binasını bitir!
 Önce Büyük çıkarma binasını bitir!
+Önce Karşılaştırma adasını bitir!
+Önce Karşılaştırma durağını bitir!
+Önce Karşılaştırma gezegenini bitir!
 Önce Kesirler binasını bitir!
 Önce Kesirler gezegenini bitir!
 Önce Paralarımız adasını bitir!
 Önce Ritmik sayma durağını bitir!
+Önce Saatler adasını bitir!
+Önce Saatler durağını bitir!
+Önce Saatler gezegenini bitir!
 Önce Sayma adasını bitir!
 Önce Sayı örüntüleri binasını bitir!
 Önce Toplama adasını bitir!
 Önce Toplama durağını bitir!
 Önce Toplama gezegenini bitir!
 Önce Yarım ve çeyrek durağını bitir!
+Önce Zaman hesabı binasını bitir!
 Önce altı ekle.
 Önce altı çıkar.
 Önce beş ekle.
 Önce beş lira koy, sonra kalanı tamamla.
 Önce beş lira koy.
 Önce beş çıkar.
+Önce binliklere bak.
 Önce binlikleri ekle, sonra kalanı ekle.
 Önce binlikleri çıkar, sonra kalanı çıkar.
 Önce bir ekle.
@@ -860,12 +1136,15 @@ yıldız var.
 Önce dört çıkar.
 Önce elli lira koy, sonra kalanı tamamla.
 Önce elli lira koy.
+Önce en büyük sayıya dokun.
+Önce en küçük sayıya dokun.
 Önce iki ekle.
 Önce iki yüz lira koy, sonra kalanı tamamla.
 Önce iki yüz lira koy.
 Önce iki çıkar.
 Önce on lira koy, sonra kalanı tamamla.
 Önce on lira koy.
+Önce onluklara bak.
 Önce onlukları ekle, sonra kalanı ekle.
 Önce onlukları çarp, sonra birlikleri çarp.
 Önce onlukları çıkar, sonra kalanı çıkar.
@@ -878,6 +1157,7 @@ yıldız var.
 Önce yirmi lira koy.
 Önce yüz lira koy, sonra kalanı tamamla.
 Önce yüz lira koy.
+Önce yüzlüklere bak.
 Önce yüzlükleri ekle, sonra kalanı ekle.
 Önce yüzlükleri çıkar, sonra kalanı çıkar.
 Önce Çarpma binasını bitir!
@@ -889,8 +1169,12 @@ yıldız var.
 Önce Örüntüler adasını bitir!
 Önce üç ekle.
 Önce üç çıkar.
+Önce Şekiller adasını bitir!
+Önce Şekiller durağını bitir!
+Önce Şekiller ve cisimler gezegenini bitir!
 Üstte kalan dilimler.
 Üç, iki, bir.
+Üçgenin üç kenarı vardır.
 üç
 üç artı
 üç bin
@@ -919,18 +1203,25 @@ yıldız var.
 İstersen alalım.
 Şampiyon sensin!
 Şimdi Alışveriş oynayalım.
+Şimdi Açılar ve çevre oynayalım.
 Şimdi Bölme oynayalım.
 Şimdi Bütün ve yarım oynayalım.
+Şimdi Büyük sayılar oynayalım.
 Şimdi Büyük toplama oynayalım.
 Şimdi Büyük çıkarma oynayalım.
+Şimdi Karşılaştırma oynayalım.
 Şimdi Kesirler oynayalım.
 Şimdi Paralarımız oynayalım.
 Şimdi Ritmik sayma oynayalım.
+Şimdi Saatler oynayalım.
 Şimdi Sayma oynayalım.
 Şimdi Sayı örüntüleri oynayalım.
 Şimdi Tamam’a dokun.
 Şimdi Toplama oynayalım.
 Şimdi Yarım ve çeyrek oynayalım.
+Şimdi Zaman hesabı oynayalım.
 Şimdi Çarpma oynayalım.
 Şimdi Çıkarma oynayalım.
 Şimdi Örüntüler oynayalım.
+Şimdi Şekiller oynayalım.
+Şimdi Şekiller ve cisimler oynayalım.

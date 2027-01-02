@@ -160,6 +160,7 @@ class _OyunEkraniState extends State<OyunEkrani> with WidgetsBindingObserver {
     _durum.soruIsle(widget.ada, ilkDenemedeDogru: ilk, yeniSeviye: _uyarlama.seviye);
     Ses.sus();
     Ses.cal(Efekt.dogru);
+    Ses.konus(_soru.dogruSoz ?? _ovgu);
     setState(() {
       _dogruOldu = true;
       _ruh = Ruh.mutlu;
@@ -173,7 +174,13 @@ class _OyunEkraniState extends State<OyunEkrani> with WidgetsBindingObserver {
 
   void _gecisKur() {
     _gecis?.cancel();
-    _gecis = Timer(kutlamaSuresi(_soru.oyun), _ilerle);
+    _gecis = Timer(kutlamaSuresi(_soru.oyun), () => _sozBitince(12));
+  }
+
+  /// Övgü yarım kalmasın: söz bitene dek, en çok iki saniye beklenir
+  void _sozBitince(int kalan) {
+    if (!Ses.konusuyor.value || kalan == 0) return _ilerle();
+    _gecis = Timer(const Duration(milliseconds: 170), () => _sozBitince(kalan - 1));
   }
 
   void _sus() {
@@ -205,7 +212,7 @@ class _OyunEkraniState extends State<OyunEkrani> with WidgetsBindingObserver {
     final koyu = koyuZemin(_soru.oyun);
     final kisa = MediaQuery.sizeOf(context).height < 700;
     final islem = _soru.oyun == OyunTuru.balon || _soru.oyun == OyunTuru.roket;
-    final mesaj = _dogruOldu ? _ovgu : (_yanlisOldu ? _ipucu : _yonerge);
+    final mesaj = _dogruOldu ? _soru.dogruSoz ?? _ovgu : (_yanlisOldu ? _ipucu : _yonerge);
     // Ödül ekranı yıldızları kendisi sayarak ekler; burada erken görünmesin
     final yildiz = context.select<Durum, int>((d) => d.profil?.yildiz ?? 0) - (_sonuc?.yildiz ?? 0) * 5;
     return PopScope(
@@ -294,7 +301,7 @@ class _OyunEkraniState extends State<OyunEkrani> with WidgetsBindingObserver {
     );
   }
 
-  String get _ovgu => const ['Harika, doğru buldun!', 'Süpersin!', 'Çok güzel!', 'Aferin sana!', 'Başardın!', 'Muhteşem!'][_sira % 6];
+  String get _ovgu => ovguler[_sira % ovguler.length];
 
   String get _yonerge => switch (_soru.oyun) {
         OyunTuru.balon => 'Doğru balona dokun ve patlat.',
@@ -303,6 +310,9 @@ class _OyunEkraniState extends State<OyunEkrani> with WidgetsBindingObserver {
         OyunTuru.roket => _soru.bolme ? '${_soru.a} yıldızı ${_soru.b} rokete eşit paylaştır.' : '${_soru.a} sıra var, her sırada ${_soru.b} yıldız.',
         OyunTuru.pizza => _soru.topla ? 'Dilimleri tabağa taşı.' : 'Kalan dilimleri say.',
         OyunTuru.dukkan => 'Paraları tezgâha koy.',
+        OyunTuru.tahterevalli => _soru.topla ? 'Sayılara sırayla dokun.' : 'Doğru sayıya dokun.',
+        OyunTuru.sekil => _soru.topla ? 'Bulduklarına dokun.' : (_soru.b == SekilGorevi.cevre.index ? 'Dört kenarı topla.' : 'Dokunarak say, sonra seç.'),
+        OyunTuru.saat => _soru.topla ? 'Kolları çevir.' : 'Doğru saate dokun.',
       };
 }
 

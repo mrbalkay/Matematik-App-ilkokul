@@ -86,6 +86,8 @@ Duration kutlamaSuresi(OyunTuru o) => switch (o) {
       OyunTuru.balon => const Duration(milliseconds: 1500),
       OyunTuru.roket => const Duration(milliseconds: 2600),
       OyunTuru.tren => const Duration(milliseconds: 2300),
+      // Okunan saat sonuna kadar söylensin
+      OyunTuru.saat => const Duration(milliseconds: 2600),
       _ => const Duration(milliseconds: 1900),
     };
 
@@ -100,4 +102,7 @@ Color zemin(OyunTuru o) => switch (o) {
       OyunTuru.roket => const Color(0xFF2D2380),
       OyunTuru.pizza => const Color(0xFFFF7D66),
       OyunTuru.dukkan => const Color(0xFFBFEBDD),
+      OyunTuru.tahterevalli => const Color(0xFFA9E4F7),
+      OyunTuru.sekil => const Color(0xFFDCD3FF),
+      OyunTuru.saat => const Color(0xFFFFD0A6),
     };
