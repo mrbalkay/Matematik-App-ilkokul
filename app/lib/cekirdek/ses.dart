@@ -90,6 +90,7 @@ abstract final class Ses {
     _kuyruk = Future.value();
     _paket = null;
     _konusan = null;
+    _kisma?.cancel();
     _muzikci = null;
     _calanParca = null;
     _muzikKuyrugu = Future.value();
@@ -168,7 +169,12 @@ abstract final class Ses {
   }
 
   static void _muzikAyarla() {
-    if (_muzikCaliyor && _muzikSurer) _muzikKis(_muzikHedefi);
+    if (!_muzikCaliyor || !_muzikSurer) return;
+    if (_muzikSes == _muzikHedefi) {
+      _kisma?.cancel();
+    } else {
+      _muzikKis(_muzikHedefi);
+    }
   }
 
   static void _muzikKis(double hedef, {void Function()? sonra}) {
