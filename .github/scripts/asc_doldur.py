@@ -12,7 +12,8 @@ Kurallar:
 
 Ortam: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH (apple-anahtar.py yazar). İsteğe bağlı secret'lar: GERI_BILDIRIM_EPOSTA,
 INCELEME_AD, INCELEME_SOYAD, INCELEME_TELEFON, INCELEME_EPOSTA. Ad, soyad ve e-posta boşsa inceleme bilgisine hesap
-sahibininki yazılır (yalnızca Apple görür). Bu değerler günlüğe yazılmaz.
+sahibininki yazılır (yalnızca Apple görür). Telefon ve geri bildirim e-postası boşsa aynı hesaptaki öteki uygulamalarda
+kayıtlı olan kullanılır. Bu değerler günlüğe yazılmaz.
 
   asc_doldur.py             doldurur
   asc_doldur.py --zorla     elle değiştirilenleri de depodaki değerlere çevirir
@@ -44,6 +45,14 @@ GORSEL_BEKLE = 300  # saniye
 ARALIK = 5
 
 
+def telefon(s):
+    """0532 …, 0090 …, (532) … yazımlarını + ve rakamlara çevirir"""
+    r = re.sub(r'\D', '', s)
+    if s.strip().startswith('+'):
+        return '+' + r
+    return '+' + r[2:] if r.startswith('00') else '+90' + r.lstrip('0') if len(r.lstrip('0')) == 10 else '+' + r
+
+
 class Doldur:
     def __init__(self, kok=KOK, zorla=False):
         self.magaza, self.kok, self.zorla = 'app/magaza', kok, zorla
@@ -51,6 +60,7 @@ class Doldur:
         self.gizli = [os.environ.get(a, '').strip() for a in
                       ('GERI_BILDIRIM_EPOSTA', 'INCELEME_AD', 'INCELEME_SOYAD', 'INCELEME_TELEFON', 'INCELEME_EPOSTA')]
         self.ayar = json.loads(self.oku('magaza.json'))
+        self.oteki = None
 
     # ------------------------------------------------------------ dosyalar
     def oku(self, ad):
@@ -431,6 +441,37 @@ class Doldur:
         if sorun:
             self.eksik.append('Ülkeler, Apple ek belge istiyor: ' + ', '.join(f'{d} ({n} ülke)' for d, n in sorted(sorun.items())))
 
+    def ote_uygulamalardan(self, alan):
+        """Aynı hesabın öteki uygulamalarında en çok geçen değer: her uygulama için yeniden sorulmaz"""
+        def al(yol, params=None):
+            # Öteki uygulamalar yalnızca okunur; okunamayan atlanır
+            try:
+                return self.varsa(yol, params).get('data')
+            except tf.ApiHatasi:
+                return None
+
+        if self.oteki is None:
+            self.oteki = {'contactPhone': [], 'feedbackEmail': []}
+            for a in self.hepsi('/v1/apps'):
+                if a['id'] == self.app['id']:
+                    continue
+                kayitlar = [al(f"/v1/apps/{a['id']}/betaAppReviewDetail")]
+                kayitlar += al(f"/v1/apps/{a['id']}/betaAppLocalizations") or []
+                for v in al(f"/v1/apps/{a['id']}/appStoreVersions", {'limit': 3}) or []:
+                    kayitlar.append(al(f"/v1/appStoreVersions/{v['id']}/appStoreReviewDetail"))
+                for k in filter(None, kayitlar):
+                    for n, l in self.oteki.items():
+                        if d := (k['attributes'].get(n) or '').strip():
+                            bicim = telefon(d) if n == 'contactPhone' else d
+                            if os.environ.get('GITHUB_ACTIONS'):
+                                print(f'::add-mask::{d}\n::add-mask::{bicim}')
+                            l.append(bicim)
+        l = self.oteki[alan]
+        d = max(l, key=l.count) if l else ''
+        if d:
+            self.gizli.append(d)
+        return d
+
     def iletisim(self):
         e = {a: os.environ.get('INCELEME_' + a, '').strip() for a in ('AD', 'SOYAD', 'TELEFON', 'EPOSTA')}
         if not (e['AD'] and e['SOYAD'] and e['EPOSTA']):
@@ -442,6 +483,7 @@ class Doldur:
                 if v and os.environ.get('GITHUB_ACTIONS'):
                     print(f'::add-mask::{v}')
             self.gizli += [e['AD'], e['SOYAD'], e['EPOSTA']]
+        e['TELEFON'] = e['TELEFON'] or self.ote_uygulamalardan('contactPhone')
         if e['TELEFON'] and not re.fullmatch(r'\+\d[\d ]{7,17}', e['TELEFON']):
             self.eksik.append('INCELEME_TELEFON ülke koduyla yazılmalı: + ve rakamlar')
             e['TELEFON'] = ''
@@ -477,7 +519,7 @@ class Doldur:
             print('  Apple iletişim bilgisi eksikken inceleme bilgisini kaydetmedi')
 
     def testflight(self):
-        istenen = {'description': self.metin('testflight_aciklama'), 'feedbackEmail': os.environ.get('GERI_BILDIRIM_EPOSTA', '').strip(),
+        istenen = {'description': self.metin('testflight_aciklama'), 'feedbackEmail': os.environ.get('GERI_BILDIRIM_EPOSTA', '').strip() or self.ote_uygulamalardan('feedbackEmail'),
                    'marketingUrl': self.ayar['urller']['tanitim'], 'privacyPolicyUrl': self.ayar['urller']['gizlilik']}
         bizim = {'description': self.metin_gecmisi('testflight_aciklama'), 'marketingUrl': self.ayar_gecmisi('urller', 'tanitim'),
                  'privacyPolicyUrl': self.ayar_gecmisi('urller', 'gizlilik')}

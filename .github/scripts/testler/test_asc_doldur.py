@@ -180,6 +180,21 @@ class Test(unittest.TestCase):
         self.assertTrue(any('GERI_BILDIRIM_EPOSTA' in e for e in d.eksik))
         self.assertNotIn('feedbackEmail', list(self.asc.kayit['betaAppLocalizations'].values())[0]['attributes'])
 
+    def test_telefon_ve_geri_bildirim_oteki_uygulamalardan(self):
+        os.environ['INCELEME_TELEFON'] = os.environ['GERI_BILDIRIM_EPOSTA'] = ''
+        for no, tel in (('A', '0555 111 11 11'), ('B', '+90 555 222 22 22'), ('C', '+90 (555) 222-22-22')):
+            self.asc.ekle('apps', {'bundleId': f'net.ornek.{no}'}, no=no)
+            self.asc.ekle('betaAppReviewDetails', {'contactPhone': tel}, no=f'TFI-{no}')
+            self.asc.ekle('betaAppLocalizations', {'locale': 'tr', 'feedbackEmail': 'geri@ornek.test'}, {'app': no})
+        d = self.calistir()
+        self.assertEqual(self.asc.al('betaAppReviewDetails', 'TFI')['contactPhone'], '+905552222222')
+        bizim = [k for k in self.asc.kayit['betaAppLocalizations'].values() if k['relationships']['app']['data']['id'] == 'APP']
+        self.assertEqual(bizim[0]['attributes']['feedbackEmail'], 'geri@ornek.test')
+        self.assertFalse(any('TELEFON' in e or 'EPOSTA' in e for e in d.eksik))
+        self.assertNotIn('2222222', self.cikti)
+        self.assertNotIn('geri@ornek.test', self.cikti)
+        self.assertFalse([y for _, y, _ in self.asc.yazma if '-A' in y or '-B' in y or '-C' in y], 'öteki uygulamalara yazılmaz')
+
     def test_cocuk_bandi_bilerek_kapatildiysa_acilmaz(self):
         self.calistir()
         self.asc.al('ageRatingDeclarations', 'YAS')['kidsAgeBand'] = None

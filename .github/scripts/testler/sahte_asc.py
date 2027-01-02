@@ -171,6 +171,8 @@ class SahteAsc:
             return 200, {'data': self.kayit[tur][p[1]]}
         alt, yol = p[2], f'v{2 if tur == "appAvailabilities" else 1}/' + '/'.join(p)
         tekil = {'ageRatingDeclaration': ('ageRatingDeclarations', 'YAS'), 'betaAppReviewDetail': ('betaAppReviewDetails', 'TFI')}
+        if alt == 'betaAppReviewDetail' and p[1] != 'APP':
+            return 200, {'data': self.kayit[tekil[alt][0]].get(f'TFI-{p[1]}')}
         if alt in tekil:
             t, no = tekil[alt]
             return 200, {'data': self.kayit[t][no]}
