@@ -31,6 +31,9 @@ List<Surpriz> _deniz(Yerlesim y) => [
   Surpriz('Zıplayan balıklar', y.bosYer(3), baliklar, r: 46, ses: Efekt.hop, sure: 1.5),
   Surpriz('Ahtapot', y.bosYer(4), _ahtapot, r: 44, ses: Efekt.pat, sure: 1.8),
   Surpriz('Martılar', y.bosYer(5) + const Offset(0, -4), _martilar, r: 46, ses: Efekt.cikcik, sure: 2),
+  Surpriz('Balık sürüsü', y.bosYer(6), baliklar, r: 46, ses: Efekt.hop, sure: 1.5),
+  Surpriz('Yavru yunus', y.bosYer(7), _yunus, r: 46, ses: Efekt.hop, sure: 1.5),
+  Surpriz('Martı ailesi', y.bosYer(8), _martilar, r: 46, ses: Efekt.cikcik, sure: 2),
   Surpriz('Kaplumbağa', Offset(y.w * .5, y.h - 34), _kaplumbaga, r: 40, ses: Efekt.pat, sure: 2, konum: _gecen(y, 50, 13, 34)),
 ];
 
@@ -319,6 +322,9 @@ List<Surpriz> _vadi(Yerlesim y) => [
   Surpriz('Ördek göleti', y.bosYer(3), _ordek, r: 46, ses: Efekt.cikcik, sure: 1.9),
   Surpriz('Çoban köpeği', y.bosYer(4), _coban, r: 44, ses: Efekt.hav, sure: 1.5),
   Surpriz('Çiçekler ve kelebekler', y.bosYer(5), cicekler, r: 44, ses: Efekt.cikcik, sure: 2),
+  Surpriz('Kuzu', y.bosYer(6), koyun, r: 44, ses: Efekt.hop, sure: 1.3),
+  Surpriz('Ördek ailesi', y.bosYer(7), _ordek, r: 46, ses: Efekt.cikcik, sure: 1.9),
+  Surpriz('Kelebekli çayır', y.bosYer(8), cicekler, r: 44, ses: Efekt.cikcik, sure: 2),
   Surpriz('Buharlı tren', Offset(y.w * .5, y.h - 76), _tren, r: 62, ses: Efekt.tren, sure: 1.8, konum: _gecen(y, 130, 34, 74)),
 ];
 
@@ -597,6 +603,9 @@ List<Surpriz> _uzay(Yerlesim y) => [
   Surpriz('Halkalı gezegen', y.bosYer(3), _halkali, r: 46, ses: Efekt.hop, sure: 1.8),
   Surpriz('Kuyruklu yıldız', y.bosYer(4), _kuyruklu, r: 44, ses: Efekt.yildiz, sure: 1.8, pufRenk: Renk.gunes),
   Surpriz('Uykucu ay', y.bosYer(5), _ay, r: 44, ses: Efekt.miyav, sure: 2.4),
+  Surpriz('Haberleşme uydusu', y.bosYer(6), _uydu, r: 44, ses: Efekt.yildiz, sure: 1.8),
+  Surpriz('Meraklı uzay gemisi', y.bosYer(7), _ufo, r: 46, ses: Efekt.roket, sure: 2.2),
+  Surpriz('Kayan yıldız', y.bosYer(8), _kuyruklu, r: 44, ses: Efekt.yildiz, sure: 1.8),
   Surpriz('Ay arabası', Offset(y.w * .5, y.h - 46), _arac, r: 46, ses: Efekt.hop, sure: 1.5, konum: _gecen(y, 60, 16, 52)),
 ];
 
@@ -845,6 +854,9 @@ List<Surpriz> _sehir(Yerlesim y) => [
   Surpriz('Fikir ampulü', y.bosYer(3), _ampul, r: 44, ses: Efekt.yildiz, sure: 1.9),
   Surpriz('Uçan kargo robotu', y.bosYer(4), _drone, r: 46, ses: Efekt.roket, sure: 2, konum: (t) => y.bosYer(4) + Offset(10 * sin(t * .8), 4 * sin(t * 1.7))),
   Surpriz('Guguklu saat', y.bosYer(5) + const Offset(0, 4), _saat, r: 48, ses: Efekt.cikcik, sure: 2),
+  Surpriz('Parlak fikir', y.bosYer(6), _ampul, r: 44, ses: Efekt.yildiz, sure: 1.9),
+  Surpriz('Şehir balonu', y.bosYer(7), _havaBalonu, r: 48, ses: Efekt.roket, sure: 2.2),
+  Surpriz('Yardımcı robot', y.bosYer(8), _robot, r: 48, ses: Efekt.dokun, sure: 2),
   Surpriz('Kedinin arabası', Offset(y.w * .5, y.h - 50), _araba, r: 46, ses: Efekt.miyav, sure: 1.5, konum: _gecen(y, 60, 42, 50)),
 ];
 

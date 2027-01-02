@@ -17,7 +17,7 @@ const _ustRenk = [
 
 /// [acilma] 0: kilitli, 1: açık. Merkez durağın zemin ortasıdır.
 void durakCiz(Canvas c, {required Ada ada, required int sira, required double t, required double tepki, required double acilma}) {
-  var (ust, koyu) = _ustRenk[ada.sinif - 1][sira];
+  var (ust, koyu) = _ustRenk[ada.sinif - 1][sira % 6];
   if (acilma < 1) {
     final solgun = switch (ada.sinif) {
       1 => const Color(0xFFA5D8BE),
@@ -97,7 +97,7 @@ void _gezegen(Canvas c, Color ust, Color koyu, int i, double t) {
 void _halkaOn(Canvas c) => c.grup(() => c.drawPath(yol('M-82 0a82 15 0 0 0 164 0'), kalem(const Color(0xFFFFC928), 8)), y: 14, a: -.16);
 
 void _bina(Canvas c, Color ust, Color koyu, int i, double t, double tepki) {
-  final boy = const <double>[100.0, 106, 100, 108, 102, 106][i];
+  final boy = const <double>[100.0, 106, 100, 108, 102, 106][i % 6];
   c
     ..kutu(-86, boy - 3, 172, 13, 6.5, const Color(0xFFE59A15))
     ..kutu(-86, boy - 6, 172, 11, 5.5, Renk.gunes)
@@ -212,6 +212,63 @@ void _sus(Canvas c, Ada a, double t, double y) {
         c.grup(() => c.y('M0 0h16.500v16a8.200 7 0 0 1-16.500 0z', i.isEven ? Renk.nar : Colors.white), x: -77 + i * 16.5, y: -66, sy: 1 + .07 * sin(t * 2 + i) + .2 * sal(y - i * .05));
       }
       c.kutu(-80, -71, 72, 8, 4, Renk.murekkep);
+    case OyunTuru.tahterevalli:
+      final e = .16 * sin(t * 1.1) + .3 * sal(y);
+      c
+        ..y('M-45-22h6l9 26h-24z', Renk.nar)
+        ..grup(
+          () {
+            c
+              ..kutu(-40, -4, 80, 7, 3.5, const Color(0xFFF2AE5F))
+              ..kutu(-38, -27, 24, 22, 7, Renk.gunes)
+              ..kutu(13, -24, 20, 19, 6, const Color(0xFF7FDCEB));
+            yaziCiz(c, '9', 17, Renk.murekkep, const Offset(-26, -16));
+            yaziCiz(c, '4', 15, Renk.murekkep, const Offset(23, -14.5));
+          },
+          x: -42,
+          y: -22,
+          a: e,
+        );
+    case OyunTuru.sekil:
+      void yuz(double b) => c
+        ..da(-5 * b, -2 * b, 2 * b, Renk.murekkep)
+        ..da(5 * b, -2 * b, 2 * b, Renk.murekkep)
+        ..hat('M-3 3q3 3 6 0', Renk.murekkep, 1.6);
+      c
+        ..grup(() {
+          c.y('M0-22L22 14H-22z', Renk.nar);
+          c.grup(() => yuz(1), y: 2);
+        }, x: -62, y: -14 + zipla(y, 18), a: s)
+        ..grup(() {
+          c.kutu(-15, -15, 30, 30, 5, const Color(0xFF2A9FE8));
+          yuz(1);
+        }, x: -24, y: -13 + zipla(y - .12, 22), a: -s)
+        ..grup(() {
+          c.da(0, 0, 15, Renk.gunes);
+          yuz(1);
+        }, x: -42, y: -48 + 2 * sin(t * 2) + zipla(y - .24, 26), a: s);
+    case OyunTuru.saat:
+      c
+        ..kutu(-60, -46, 36, 50, 4, const Color(0xFF8A6AD6))
+        ..y('M-66-62L-42-86L-18-62z', const Color(0xFF4A3696))
+        ..grup(
+          () {
+            c
+              ..da(0, 0, 24, Renk.gunesKoyu)
+              ..da(0, -1.5, 23, Renk.gunes)
+              ..da(0, -1.5, 18.5, const Color(0xFFFFFDF4));
+            for (var i = 0; i < 4; i++) {
+              c.grup(() => c.da(0, -15, 1.5, Renk.murekkep), y: -1.5, a: i * pi / 2);
+            }
+            c
+              ..grup(() => c.kutu(-1.7, -9, 3.4, 10, 1.7, Renk.nar), y: -1.5, a: t * .12)
+              ..grup(() => c.kutu(-1.3, -14, 2.6, 15, 1.3, const Color(0xFF2A7FD6)), y: -1.5, a: t * 1.1 + 6 * tepe(y, 1.4))
+              ..da(0, -1.5, 2.2, Renk.murekkep);
+          },
+          x: -42,
+          y: -44,
+          a: s * .5,
+        );
     case OyunTuru.roket:
       final iki = a.konu == Konu.bolme;
       final k = 3 * sin(t * 1.9), h = 34 * tepe(y, 1.5);

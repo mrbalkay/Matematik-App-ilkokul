@@ -62,7 +62,7 @@ class ZeminCizer extends CustomPainter {
   }
 
   void _yol(Canvas c) {
-    for (var i = 0; i < 5; i++) {
+    for (var i = 0; i < yer.adet - 1; i++) {
       final acik = i < acikSon;
       for (var k = 0; k < yer.noktalar[i].length; k++) {
         final p = yer.noktalar[i][k];
@@ -89,7 +89,7 @@ class ZeminCizer extends CustomPainter {
 
   void _deniz(Canvas c, double w, double h) {
     const koyu = Color(0xFF149DB7);
-    for (var i = 0; i < 6; i++) {
+    for (var i = 0; i < yer.adet; i++) {
       final d = yer.duraklar[i];
       c.ov(w - d.dx, d.dy + 14, w * .27, 34, koyu);
     }
@@ -137,12 +137,12 @@ class ZeminCizer extends CustomPainter {
         );
     }
     const renk = [Color(0xFF9AD77F), Color(0xFF7FCB6E), Color(0xFFF9CF63), Color(0xFF8ED279), Color(0xFF74C266), Color(0xFFF7C04A)];
-    for (var i = 5; i >= 0; i--) {
-      final y = i == 5 ? 88.0 : yer.duraklar[i].dy - yer.aralik * .62;
-      final r = renk[5 - i];
+    for (var i = yer.adet - 1; i >= 0; i--) {
+      final y = i == yer.adet - 1 ? 88.0 : yer.duraklar[i].dy - yer.aralik * .62;
+      final r = renk[(yer.adet - 1 - i) % 6];
       _tepe(c, w, y, h, r, faz: i * 2.2, boy: 16);
       // Tarla çizgileri ve çalılar
-      if (i == 3 || i == 0) {
+      if (i % 3 == 0) {
         for (var k = 0; k < 7; k++) {
           final x = w * (k + .5) / 7;
           c.kutu(x - 14, y + 48 + (k.isEven ? 0 : 15), 28, 5, 2.5, const Color(0x59FFFFFF));
@@ -164,7 +164,7 @@ class ZeminCizer extends CustomPainter {
   }
 
   void _uzay(Canvas c, double w, double h) {
-    for (var i = 0; i < 6; i++) {
+    for (var i = 0; i < yer.adet; i++) {
       final d = yer.duraklar[i];
       c.ov(w - d.dx, d.dy, w * .3, 52, const Color(0xFF362B90));
       c.ov(w - d.dx + 10, d.dy + 4, w * .2, 34, const Color(0xFF3F33A0));
@@ -185,7 +185,7 @@ class ZeminCizer extends CustomPainter {
   void _sehir(Canvas c, double w, double h) {
     const renk = [Color(0xFFFF9480), Color(0xFFF26E58), Color(0xFFFF8A74), Color(0xFFE96753), Color(0xFFFF8A74), Color(0xFFE0604C)];
     final r = Random(7);
-    for (var i = 5; i >= 0; i--) {
+    for (var i = yer.adet - 1; i >= 0; i--) {
       final y = yer.duraklar[i].dy - 46;
       final p = Path()..moveTo(0, h);
       var x = 0.0;
@@ -199,7 +199,7 @@ class ZeminCizer extends CustomPainter {
       p
         ..lineTo(x, h)
         ..close();
-      c.drawPath(p, boya(renk[i]));
+      c.drawPath(p, boya(renk[i % 6]));
     }
     // Cadde
     c

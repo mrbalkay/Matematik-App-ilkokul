@@ -5,6 +5,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../cekirdek/mufredat.dart';
 import '../cekirdek/ses.dart';
 import 'harita_cizim.dart';
 
@@ -13,10 +14,10 @@ class Yerlesim {
   Yerlesim(this.genislik, this.gorunenBoy, this.sinif) : s = (genislik / 390).clamp(.9, 1.5), w = genislik / (genislik / 390).clamp(.9, 1.5) {
     final v = gorunenBoy / s;
     final ust = sinif == 3 ? 150.0 : 112.0, alt = sinif == 2 ? 184.0 : 168.0;
-    aralik = max(const [126.0, 132.0, 148.0, 148.0][sinif - 1], (v - alt - ust) / 5);
-    h = alt + ust + aralik * 5;
-    duraklar = [for (var i = 0; i < 6; i++) Offset(w * _x[i], h - alt - aralik * i)];
-    for (var i = 0; i < 5; i++) {
+    aralik = max(const [126.0, 132.0, 148.0, 148.0][sinif - 1], (v - alt - ust) / (adet - 1));
+    h = alt + ust + aralik * (adet - 1);
+    duraklar = [for (var i = 0; i < adet; i++) Offset(w * _x[i % 6], h - alt - aralik * i)];
+    for (var i = 0; i < adet - 1; i++) {
       final a = duraklar[i], b = duraklar[i + 1], dx = b.dx - a.dx;
       final parca = Path()
         ..moveTo(a.dx, a.dy)
@@ -32,6 +33,9 @@ class Yerlesim {
 
   final double genislik, gorunenBoy;
   final int sinif;
+
+  /// Haritadaki durak sayısı
+  late final int adet = dunyaBul(sinif).adalar.length;
 
   /// Sanal birimden ekrana çarpan; sanal genişlik ve yükseklik
   final double s, w;
@@ -111,8 +115,8 @@ class Motor extends ChangeNotifier {
   /// Karakterin durduğu durak
   int durak;
 
-  final _durakBas = List.filled(6, -9.0);
-  final _acilisBas = List.filled(6, -9.0);
+  late final _durakBas = List.filled(yer.adet, -9.0);
+  late final _acilisBas = List.filled(yer.adet, -9.0);
   final _pufler = <_Puf>[];
 
   // Yolculuk
@@ -149,7 +153,7 @@ class Motor extends ChangeNotifier {
   // --- Giriş: duraklar sırayla büyür
   double girisOlcek(int i) {
     if (az) return 1;
-    final v = ((simdi - .1 - i * .07) / .5).clamp(0.0, 1.0);
+    final v = ((simdi - .1 - i * .05) / .5).clamp(0.0, 1.0);
     return Curves.easeOutBack.transform(v);
   }
 

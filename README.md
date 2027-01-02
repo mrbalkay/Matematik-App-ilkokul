@@ -10,7 +10,7 @@ Uygulama yalnızca https://maths.balkay.net ile konuşur: kullanım kayıtları 
 |---|---|
 | `app/lib/cekirdek/` | Tema, müfredat, soru üretimi, kayıt, ses, hatırlatma planı, sunucu istemcisi |
 | `app/lib/karakterler/` | Hareketli karakterler ve efektler |
-| `app/lib/oyunlar/` | Oyun çatısı ve altı oyun |
+| `app/lib/oyunlar/` | Oyun çatısı ve dokuz oyun |
 | `app/lib/ekranlar/` | Harita, profiller, ödül, dolap, bulmaca, ebeveyn bölümü ve hesap |
 | `app/arac/` | Ses (`sesler.py`), simge (`simge.js`) ve hatırlatma metni (`bildirimler.py`) üreticileri |
 | `app/magaza/` | App Store ve Google Play metinleri, ayarları, görselleri ([docs/MAGAZA.md](docs/MAGAZA.md)) |

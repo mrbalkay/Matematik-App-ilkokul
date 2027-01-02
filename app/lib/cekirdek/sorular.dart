@@ -10,6 +10,12 @@
 //            topla == true  -> pizzanın a/b kadarını tabağa taşı, secenekler boş
 //            dizi[0]: pizza çeşidi (pizzaCesitleri sırası), malzeme çizimi buna göre değişir
 //   dukkan : fiyat a lira; secenekler tezgâhtaki para değerleri (tekrar kullanılabilir), toplamı a olmalı
+//   tahterevalli : dizi karşılaştırılacak sayılar, b görev (KiyasGorevi sırası), a ilk dokunulacak sayı;
+//            topla == false -> iki sayıdan birine dokunulur, topla == true -> sayılar sırayla dizilir
+//   sekil  : b görev (SekilGorevi sırası). bul: dizi sahnedeki şekiller (Sekil sırası), a aranan; hepsine dokunulur (topla).
+//            kenar, kose: a gösterilen şekil; cevre: dizi [en, boy] santimetre; secenekler sayılar
+//   saat   : zaman dakika olarak (saat*60+dakika, saat 1..12). a gösterilen ya da kurulacak zaman, b dakika adımı.
+//            topla == true -> saat kurulur; dizi [a, süre] doluysa süre sonraki zaman sorulur; secenekler zamanlar
 
 import 'dart:math';
 
@@ -23,6 +29,7 @@ class Soru {
     required this.okunus,
     required this.ipucu,
     this.ipucuOkunus,
+    this.dogruSoz,
     required this.cevap,
     this.a = 0,
     this.b = 0,
@@ -41,6 +48,9 @@ class Soru {
   final String okunus;
   final String ipucu;
   final String? ipucuOkunus;
+
+  /// Doğru yanıttan sonra övgü yerine söylenen: okunan saat gibi
+  final String? dogruSoz;
   final int cevap;
   final int a;
   final int b;
@@ -53,7 +63,7 @@ class Soru {
   bool get bolme => konu == Konu.bolme;
 
   /// Çocuğun gözünde sorunun kendisi. Ağaçtaki toplam elma, satılan ürün, pizza çeşidi gibi süsler sayılmaz.
-  String get gorev => '$yazi|$a|${oyun == OyunTuru.pizza ? b : ''}|${oyun == OyunTuru.tren ? dizi : ''}|$topla#';
+  String get gorev => '$yazi|$a|${oyun == OyunTuru.pizza ? b : ''}|${switch (oyun) { OyunTuru.tren || OyunTuru.tahterevalli || OyunTuru.sekil || OyunTuru.saat => dizi, _ => '' }}|$topla#';
   String get imza => oyun == OyunTuru.pizza ? '$gorev$dizi' : gorev;
 
   static const _tamOldu = 'Tam oldu. Şimdi Tamam’a dokun.';
@@ -84,6 +94,58 @@ class Soru {
 /// Üleştirme sayısı, ekranda rakamla: 2’şer, 6’şar, 9’ar
 String ulestirme(int n) => '$n’${const ['', 'er', 'şer', 'er', 'er', 'er', 'şar', 'şer', 'er', 'ar', 'ar'][n]}';
 
+enum KiyasGorevi { buyuk, kucuk, artan, azalan }
+
+enum SekilGorevi { bul, kenar, kose, cevre }
+
+enum Sekil {
+  daire('daireleri', 0, 'Dairenin köşesi yoktur, yuvarlaktır.'),
+  ucgen('üçgenleri', 3, 'Üçgenin üç kenarı vardır.'),
+  kare('kareleri', 4, 'Karenin dört kenarı da eşittir.'),
+  dikdortgen('dikdörtgenleri', 4, 'Dikdörtgenin iki kenarı uzun, iki kenarı kısadır.'),
+  besgen('beşgenleri', 5, 'Beşgenin beş kenarı vardır.'),
+  altigen('altıgenleri', 6, 'Altıgenin altı kenarı vardır.'),
+  kup('küpleri', 0, 'Küp, oyun zarına benzer.'),
+  kure('küreleri', 0, 'Küre, top gibi yuvarlaktır.'),
+  silindir('silindirleri', 0, 'Silindir, konserve kutusuna benzer.'),
+  koni('konileri', 0, 'Koni, dondurma külahına benzer.'),
+  darAci('dar açıları', 0, 'Dar açı, dik açıdan küçüktür.'),
+  dikAci('dik açıları', 0, 'Dik açı, kitabın köşesine benzer.'),
+  genisAci('geniş açıları', 0, 'Geniş açı, dik açıdan büyüktür.');
+
+  const Sekil(this.cogul, this.kenar, this.tarif);
+
+  /// "Bütün … bul" cümlesindeki hâli
+  final String cogul;
+  final int kenar;
+  final String tarif;
+
+  bool get cisim => index >= kup.index && index <= koni.index;
+  bool get aci => index >= darAci.index;
+}
+
+/// Zamanı 1.00 ile 12.59 arasına getirir
+int saatDuzelt(int z) => (z - 60) % 720 + 60;
+
+/// 7.05
+String saatYazisi(int z) => '${z ~/ 60}.${'${z % 60}'.padLeft(2, '0')}';
+
+const _saatler = ['', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz', 'dokuz', 'on', 'on bir', 'on iki'];
+const _gosterilen = ['', 'biri', 'ikiyi', 'üçü', 'dördü', 'beşi', 'altıyı', 'yediyi', 'sekizi', 'dokuzu', 'onu', 'on biri', 'on ikiyi'];
+const _saatlere = ['', 'bire', 'ikiye', 'üçe', 'dörde', 'beşe', 'altıya', 'yediye', 'sekize', 'dokuza', 'ona', 'on bire', 'on ikiye'];
+const _dakikalar = {5: 'beş', 10: 'on', 15: 'çeyrek', 20: 'yirmi', 25: 'yirmi beş'};
+
+/// "Saat yediyi çeyrek geçiyor."
+String saatSozu(int z) {
+  final h = z ~/ 60, m = z % 60;
+  if (m == 0) return 'Saat ${_saatler[h]}.';
+  if (m == 30) return 'Saat ${_saatler[h]} buçuk.';
+  return m < 30 ? 'Saat ${_gosterilen[h]} ${_dakikalar[m]} geçiyor.' : 'Saat ${_saatlere[h % 12 + 1]} ${_dakikalar[60 - m]} var.';
+}
+
+/// Doğru yanıttan sonra Elif Öğretmen'in söylediği, ekranda da yazan övgüler
+const ovguler = ['Harika, doğru buldun!', 'Süpersin!', 'Çok güzel!', 'Aferin sana!', 'Başardın!', 'Muhteşem!'];
+
 const _tamam = 'Bitince Tamam’a dokun.';
 
 const pizzaCesitleri = ['domatesli', 'mantarlı', 'mısırlı', 'zeytinli'];
@@ -109,6 +171,9 @@ class SoruUretici {
         OyunTuru.roket => _roket(ada, s),
         OyunTuru.pizza => _pizza(ada, s),
         OyunTuru.dukkan => _dukkan(ada, s),
+        OyunTuru.tahterevalli => _kiyas(ada, s),
+        OyunTuru.sekil => _sekil(ada, s),
+        OyunTuru.saat => _saat(ada, s),
       };
       // Önce bambaşka bir görev aranır; kalmadıysa yalnızca süsü farklı olan da olur
       // ama aynı görev art arda gelmez
@@ -389,6 +454,196 @@ class SoruUretici {
     const ek = {2: 'ikide', 3: 'üçte', 4: 'dörtte', 5: 'beşte', 6: 'altıda', 8: 'sekizde', 10: 'onda', 12: 'on ikide'};
     const sayi = ['', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz', 'dokuz', 'on', 'on bir', 'on iki'];
     return '${ek[payda] ?? '$payda parçada'} ${sayi[pay]}';
+  }
+
+  Soru _kiyas(Ada ada, int s) {
+    final (enAz, enCok) = switch (ada.sinif) {
+      1 => const [(1, 6), (1, 10), (2, 15), (5, 20), (10, 30)][s],
+      2 => const [(10, 40), (10, 70), (10, 99), (20, 99), (50, 130)][s],
+      3 => const [(60, 300), (100, 500), (100, 999), (200, 999), (500, 999)][s],
+      _ => const [(500, 2000), (1000, 5000), (1000, 9999), (2000, 9999), (5000, 9999)][s],
+    };
+    // Zorlaştıkça sayılar birbirine yaklaşır, sıralanacaklar çoğalır
+    final sirala = s > 0 && _r.nextInt(5) < 2 + s ~/ 2, adet = sirala ? (s < 3 ? 3 : 4) : 2;
+    final fark = max(adet * 2, ((enCok - enAz) * const [1, .8, .5, .35, .25][s]).round()), bas = _ara(enAz, max(enAz, enCok - fark));
+    final k = <int>{};
+    while (k.length < adet) {
+      k.add(_ara(bas, min(enCok, bas + fark)));
+      // 407 ile 470 gibi yer değiştirmiş rakamlar en öğretici çifttir
+      if (k.length == 1 && s >= 2 && ada.sinif > 1 && _r.nextBool()) {
+        final h = '${k.first}'.split(''), i = h.length - 2;
+        final t = h[i];
+        h[i] = h[i + 1];
+        h[i + 1] = t;
+        final ters = int.parse(h.join());
+        if (ters >= enAz && ters <= enCok) k.add(ters);
+      }
+    }
+    final l = k.toList()..shuffle(_r), ters = _r.nextInt(3) == 0;
+    final g = sirala ? (ters ? KiyasGorevi.azalan : KiyasGorevi.artan) : (ters ? KiyasGorevi.kucuk : KiyasGorevi.buyuk);
+    final ilk = g == KiyasGorevi.buyuk || g == KiyasGorevi.azalan ? l.reduce(max) : l.reduce(min);
+    final hane = '${l.reduce(max)}'.length == '${l.reduce(min)}'.length ? '${l.first}'.length : 0;
+    return Soru(
+      oyun: ada.oyun,
+      konu: ada.konu,
+      a: ilk,
+      b: g.index,
+      dizi: l,
+      cevap: ilk,
+      topla: sirala,
+      yazi: const ['Hangisi daha büyük?', 'Hangisi daha küçük?', 'Küçükten büyüğe sırala', 'Büyükten küçüğe sırala'][g.index],
+      okunus: switch (g) {
+        KiyasGorevi.buyuk => 'Hangisi daha büyük? Büyük sayıya dokun.',
+        KiyasGorevi.kucuk => 'Hangisi daha küçük? Küçük sayıya dokun.',
+        KiyasGorevi.artan => 'Sayıları küçükten büyüğe sırala. Önce en küçük sayıya dokun.',
+        KiyasGorevi.azalan => 'Sayıları büyükten küçüğe sırala. Önce en büyük sayıya dokun.',
+      },
+      ipucu: switch (hane) {
+        0 => 'Basamağı çok olan sayı daha büyüktür.',
+        1 => 'Sayarken sonra gelen sayı daha büyüktür.',
+        2 => 'Önce onluklara bak. Aynıysa birliklere bak.',
+        3 => 'Önce yüzlüklere bak. Aynıysa onluklara bak.',
+        _ => 'Önce binliklere bak. Aynıysa yüzlüklere bak.',
+      },
+      secenekler: l,
+    );
+  }
+
+  Soru _sekil(Ada ada, int s) {
+    const duz = [Sekil.daire, Sekil.ucgen, Sekil.kare, Sekil.dikdortgen], cok = [...duz, Sekil.besgen, Sekil.altigen];
+    const cisim = [Sekil.kup, Sekil.kure, Sekil.silindir, Sekil.koni], aci = [Sekil.darAci, Sekil.dikAci, Sekil.genisAci];
+    final sayma = switch (ada.sinif) { 1 => s >= 3 && _r.nextInt(3) == 0, 2 => s >= 1 && _r.nextInt(5) < 2, 3 => _r.nextInt(5) < 2, _ => false };
+    if (ada.sinif == 4 && _r.nextInt(5) < 2 + s ~/ 2) {
+      final en = _ara(2, const [5, 8, 10, 15, 25][s]), boy = _r.nextInt(4) == 0 ? en : _ara(2, const [5, 8, 10, 15, 25][s]), c = 2 * (en + boy);
+      return Soru(
+        oyun: ada.oyun,
+        konu: ada.konu,
+        a: (en == boy ? Sekil.kare : Sekil.dikdortgen).index,
+        b: SekilGorevi.cevre.index,
+        dizi: [max(en, boy), min(en, boy)],
+        cevap: c,
+        yazi: 'Çevresi kaç santimetre?',
+        okunus: en == boy ? 'Bu karenin çevresi kaç santimetre?' : 'Bu dikdörtgenin çevresi kaç santimetre?',
+        ipucu: 'Dört kenarı da topla.',
+        // Yarısını toplamak ve çarpmak en sık yapılan hatalardır
+        secenekler: _secenek(c, 3, enAz: 4, adim: 2, yakin: [en + boy, if (en * boy < 3 * c) en * boy, c + 2, c - 2]),
+      );
+    }
+    if (sayma) {
+      final l = ada.sinif == 1 ? const [Sekil.ucgen, Sekil.kare, Sekil.dikdortgen] : const [Sekil.ucgen, Sekil.kare, Sekil.dikdortgen, Sekil.besgen, Sekil.altigen];
+      final x = l[_r.nextInt(l.length)], kose = _r.nextBool();
+      return Soru(
+        oyun: ada.oyun,
+        konu: ada.konu,
+        a: x.index,
+        b: (kose ? SekilGorevi.kose : SekilGorevi.kenar).index,
+        cevap: x.kenar,
+        yazi: kose ? 'Kaç köşesi var?' : 'Kaç kenarı var?',
+        okunus: kose ? 'Bu şeklin kaç köşesi var?' : 'Bu şeklin kaç kenarı var?',
+        ipucu: kose ? 'Köşelere dokunarak say.' : 'Kenarlara dokunarak say.',
+        secenekler: _secenek(x.kenar, 3, enAz: 2),
+      );
+    }
+    final havuz = switch (ada.sinif) { 1 => duz, 2 => cok, 3 => s < 2 && _r.nextBool() ? cok : cisim, _ => aci };
+    final x = havuz[_r.nextInt(havuz.length)];
+    // Kare de bir dikdörtgendir: dikdörtgen aranırken sahneye konmaz
+    final oteki = [for (final y in havuz) if (y != x && !(x == Sekil.dikdortgen && y == Sekil.kare)) y];
+    final n = _ara(s < 2 ? 1 : 2, const [2, 3, 3, 4, 4][s]), toplam = const [4, 5, 6, 7, 8][s];
+    final l = [for (var i = 0; i < n; i++) x.index, for (var i = n; i < toplam; i++) oteki[_r.nextInt(oteki.length)].index]..shuffle(_r);
+    return Soru(
+      oyun: ada.oyun,
+      konu: ada.konu,
+      a: x.index,
+      b: SekilGorevi.bul.index,
+      dizi: l,
+      cevap: n,
+      topla: true,
+      yazi: 'Bütün ${x.cogul} bul',
+      okunus: 'Bütün ${x.cogul} bul. Bulduklarına dokun.',
+      ipucu: x.tarif,
+    );
+  }
+
+  Soru _saat(Ada ada, int s) {
+    // Dakika adımı: 60 tam, 30 buçuk, 15 çeyrek, 5 beşer dakika
+    final adim = switch (ada.sinif) { 1 => const [60, 60, 30, 30, 30][s], 2 => const [60, 30, 30, 15, 15][s], 3 => const [30, 15, 15, 5, 5][s], _ => const [15, 15, 5, 5, 5][s] };
+    int zaman() {
+      while (true) {
+        final z = 60 * _ara(1, 12) + adim * _r.nextInt(60 ~/ adim);
+        // 12.30 "yarım" diye okunur; karışmasın diye sorulmaz
+        if (z != 750 && (adim == 60 || z % 60 != 0 || _r.nextInt(3) == 0)) return z;
+      }
+    }
+
+    final z = zaman();
+    if (ada.sinif == 4 && _r.nextInt(5) < 3) {
+      final sureler = const [[30, 60], [15, 30, 45], [10, 20, 30], [15, 25, 40], [35, 45, 50]][s];
+      final sure = sureler[_r.nextInt(sureler.length)];
+      final son = saatDuzelt(z + sure);
+      if (son != 750) {
+        return Soru(
+          oyun: ada.oyun,
+          konu: ada.konu,
+          a: z,
+          b: 5,
+          dizi: [z, sure],
+          cevap: son,
+          yazi: '$sure dakika sonra saat kaç olur?',
+          okunus: '${saatSozu(z)} $sure dakika sonra saat kaç olur?',
+          ipucu: 'Uzun kolu ilerlet. Her sayı beş dakikadır.',
+          dogruSoz: saatSozu(son),
+          secenekler: _saatSecenek(son, [z + sure + 60, z + sure - 10, z + sure + 10, z + sure + 15, z + sure + 30, z + sure - 60]),
+        );
+      }
+    }
+    final h = z ~/ 60, m = z % 60;
+    if (_r.nextBool()) {
+      return Soru(
+        oyun: ada.oyun,
+        konu: ada.konu,
+        a: z,
+        b: adim,
+        cevap: z,
+        topla: true,
+        yazi: 'Saati kur: ${saatYazisi(z)}',
+        okunus: '${saatSozu(z)} Kolları çevir, saati kur. $_tamam',
+        ipucu: m == 0 ? 'Kısa kol ${_gosterilen[h]} göstersin. Uzun kol on ikiyi göstersin.' : 'Uzun kol ${_gosterilen[m ~/ 5]} göstersin. Kısa kol ${_gosterilen[h]} biraz geçsin.',
+      );
+    }
+    return Soru(
+      oyun: ada.oyun,
+      konu: ada.konu,
+      a: z,
+      b: adim,
+      cevap: z,
+      yazi: 'Saat kaç?',
+      okunus: 'Saat kaç? Doğru saate dokun.',
+      ipucu: switch (m) {
+        0 => 'Uzun kol on ikideyse tam saattir. Kısa kol saati gösterir.',
+        30 => 'Uzun kol altıdaysa buçuktur. Kısa kol saati gösterir.',
+        15 => 'Uzun kol üçteyse çeyrek geçiyordur. Kısa kol saati gösterir.',
+        45 => 'Uzun kol dokuzdaysa çeyrek vardır. Kısa kol saati gösterir.',
+        _ => 'Kısa kol saati gösterir. Uzun kolda her sayı beş dakikadır.',
+      },
+      dogruSoz: saatSozu(z),
+      secenekler: _saatSecenek(z, [
+        // Kolları karıştıran çocuğun okuyacağı saat ilk yanlıştır
+        if (m % 5 == 0) 60 * (m == 0 ? 12 : m ~/ 5) + (h % 12) * 5,
+        z + 60, z - 60, z + 120, z - 120, if (adim < 60) ...[z + 30, z + adim, z - adim],
+      ]),
+    );
+  }
+
+  List<int> _saatSecenek(int z, List<int> aday) {
+    final k = {for (final y in aday) saatDuzelt(y)}..removeAll([z, 750]);
+    // Doğru saat kâh en erken, kâh en geç, kâh ortanca olsun
+    final once = [for (final y in k) if (y < z) y]..shuffle(_r), sonra = [for (final y in k) if (y > z) y]..shuffle(_r);
+    final sira = [
+      if (once.length > 1) once.take(2),
+      if (sonra.length > 1) sonra.take(2),
+      if (once.isNotEmpty && sonra.isNotEmpty) [once.first, sonra.first],
+    ];
+    return [z, ...sira[_r.nextInt(sira.length)]]..shuffle(_r);
   }
 
   Soru _dukkan(Ada ada, int s) {
