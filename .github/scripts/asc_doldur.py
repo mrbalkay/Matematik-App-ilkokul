@@ -494,8 +494,14 @@ class Doldur:
         d = self.istek('GET', f"/v1/apps/{self.app['id']}/betaAppReviewDetail")['data']
         baslik = 'TestFlight inceleme bilgisi'
         self.iletisim_eksigi(baslik, d['attributes'], kisi)
-        self.yaz(baslik, 'betaAppReviewDetails', d, {'notes': self.metin('inceleme_notlari'), 'demoAccountRequired': False, **kisi},
-                 self.inceleme_gecmisi(d), gizle=True)
+        try:
+            self.yaz(baslik, 'betaAppReviewDetails', d, {'notes': self.metin('inceleme_notlari'), 'demoAccountRequired': False, **kisi},
+                     self.inceleme_gecmisi(d), gizle=True)
+        except tf.ApiHatasi as e:
+            # Telefon yalnızca dışarıdan test eden çağrılırken gerekir; iç testler bununla durmaz
+            if all(kisi.values()) or e.kod not in (409, 422):
+                raise
+            print('  Apple iletişim bilgisi eksikken TestFlight inceleme bilgisini kaydetmedi')
 
     def build(self):
         liste = self.istek('GET', '/v1/builds', params={'filter[app]': self.app['id'], 'filter[processingState]': 'VALID',
