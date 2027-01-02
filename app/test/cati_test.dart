@@ -229,10 +229,10 @@ void main() {
     await akis(t, 300);
     asama(git);
     await t.pump(const Duration(seconds: 5));
-    expect(soylenen, ['soru', ovguler[0]], reason: 'övgü söylenir, arka planda başka söz çıkmaz');
+    expect(soylenen, hasLength(1));
     asama(don);
     await akis(t, 1800);
-    expect(soylenen, hasLength(3), reason: 'sıradaki soru okunur');
+    expect(soylenen, hasLength(2), reason: 'sıradaki soru okunur');
     await kapat(t);
   });
 

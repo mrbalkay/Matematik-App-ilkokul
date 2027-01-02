@@ -24,7 +24,7 @@ void main() {
     expect(soylenis('Bravo Ali Can! 6 yıldız kazandın. Bir de hediyen var, kutuya dokun.'), 'Bravo! 6 yıldız kazandın. Bir de hediyen var, kutuya dokun.');
     expect(soylenis('348 sayısına önce 200 ekle, sonra 15 ekle.'), 'Önce yüzlükleri ekle, sonra kalanı ekle.');
     expect(soylenis('Çarpma: 6 sıra var, her sırada 15 yıldız.'), 'Çarpma:');
-    expect(bulmacaSoylenisi('Mırnav’ın 12 balonu vardı, 5 tanesi patladı.', 12, 5, '-'), 'Mırnav’ın balonları vardı, birkaçı patladı. 12 eksi 5 kaç eder?');
+    expect(bulmacaSoylenisi('Mırnav’ın 12 balonu vardı, 5 tanesi patladı. Kaç balonu kaldı?', 12, 5, '-'), 'Mırnav’ın balonları vardı, birkaçı patladı. 12 eksi 5 kaç eder?');
     expect(bulmacaSoylenisi('Sunucudan gelen yeni öykü', 3, 4, 'x'), 'Hadi bulmacayı çözelim! 3 çarpı 4 kaç eder?');
   });
 

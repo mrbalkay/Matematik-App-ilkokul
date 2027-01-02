@@ -458,7 +458,7 @@ class DunyaSayfasiState extends State<DunyaSayfasi> with SingleTickerProviderSta
   void _sahneDokun(Offset p) {
     final m = _motor!, v = p / m.yer.s;
     if (m.dokun(v) != null) return;
-    for (var i = 0; i < _adalar.length; i++) {
+    for (var i = 0; i < 6; i++) {
       final o = v - m.yer.duraklar[i] - const Offset(0, -14);
       if ((o.dx / 92) * (o.dx / 92) + (o.dy / 58) * (o.dy / 58) < 1) {
         _durakDokun(i);
@@ -518,7 +518,7 @@ class DunyaSayfasiState extends State<DunyaSayfasi> with SingleTickerProviderSta
                           child: RepaintBoundary(child: CustomPaint(painter: SahneCizer(m, _kaydirma!, _adalar, [for (final a in _adalar) _acik!.contains(a.id)]))),
                         ),
                       ),
-                      for (var i = _adalar.length - 1; i >= 0; i--)
+                      for (var i = 5; i >= 0; i--)
                         Positioned(
                           // Ekran kenarına taşmayacak en geniş, ortalı alan
                           left: yer.duraklar[i].dx * s - _etiketYari(yer, i),
@@ -756,7 +756,7 @@ class SahneCizer extends CustomPainter {
       if (!gorunur(p.dy)) continue;
       canvas.grup(() => x.ciz(canvas, t, x.yas(m.simdi)), x: p.dx, y: p.dy);
     }
-    for (var i = adalar.length - 1; i >= 0; i--) {
+    for (var i = 5; i >= 0; i--) {
       final p = yer.duraklar[i] + m.durakKayma(i), o = m.girisOlcek(i);
       if (!gorunur(p.dy) || o <= .01) continue;
       final a = acik[i] ? (m.acilisYas(i) / .7).clamp(0.0, 1.0) : 0.0;

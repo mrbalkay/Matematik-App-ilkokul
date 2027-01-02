@@ -59,45 +59,10 @@ void main() {
               }
               expect(kalan, 0);
               expect(adet, lessThanOrEqualTo(12), reason: yer);
-            case OyunTuru.tahterevalli:
-              final sirali = [...q.dizi]..sort(), g = KiyasGorevi.values[q.b];
-              expect(q.dizi.toSet().length, q.dizi.length, reason: yer);
-              expect(q.dizi.length, q.topla ? inInclusiveRange(3, 4) : 2, reason: yer);
-              expect(q.cevap, g == KiyasGorevi.buyuk || g == KiyasGorevi.azalan ? sirali.last : sirali.first, reason: yer);
-            case OyunTuru.sekil:
-              final x = Sekil.values[q.a];
-              switch (SekilGorevi.values[q.b]) {
-                case SekilGorevi.bul:
-                  expect(q.dizi.where((i) => i == q.a).length, q.cevap, reason: yer);
-                  expect(q.cevap, inInclusiveRange(1, q.dizi.length - 1), reason: yer);
-                  if (x == Sekil.dikdortgen) expect(q.dizi, isNot(contains(Sekil.kare.index)), reason: 'kare de dikdörtgendir');
-                case SekilGorevi.kenar || SekilGorevi.kose:
-                  expect(q.cevap, x.kenar, reason: yer);
-                case SekilGorevi.cevre:
-                  expect(q.cevap, 2 * (q.dizi[0] + q.dizi[1]), reason: yer);
-                  expect(x == Sekil.kare, q.dizi[0] == q.dizi[1], reason: yer);
-              }
-              if (!q.topla) expect(q.secenekler.length, 3, reason: yer);
-            case OyunTuru.saat:
-              for (final z in [q.a, q.cevap, ...q.secenekler]) {
-                expect(z, inInclusiveRange(60, 779), reason: yer);
-                expect(z % 5, 0, reason: yer);
-                expect(z, isNot(750), reason: '12.30 "yarım" okunur');
-              }
-              if (q.dizi.isNotEmpty) expect(q.cevap, saatDuzelt(q.dizi[0] + q.dizi[1]), reason: yer);
-              if (!q.topla) expect(q.secenekler.length, 3, reason: yer);
           }
         }
       }
     }
-  });
-
-  test('saat Türkçe okunur', () {
-    expect({for (final z in [180, 450, 435, 465, 440, 755, 775]) saatYazisi(z): saatSozu(z)}, {
-      '3.00': 'Saat üç.', '7.30': 'Saat yedi buçuk.', '7.15': 'Saat yediyi çeyrek geçiyor.', '7.45': 'Saat sekize çeyrek var.', //
-      '7.20': 'Saat yediyi yirmi geçiyor.', '12.35': 'Saat bire yirmi beş var.', '12.55': 'Saat bire beş var.',
-    });
-    expect([for (final z in [780, 60, 59, 1500]) saatDuzelt(z)], [60, 60, 779, 60]);
   });
 
   test('aynı turda soru yinelenmez (mümkün olduğunda)', () {
@@ -258,8 +223,7 @@ void main() {
 
   test('taşıma görevlerinde Tamam söylenir; dükkânda ürün fiyata uyar', () {
     for (final (_, _, q) in hepsi(10, 200)) {
-      // Sıralama ve şekil bulma, son dokunuşla kendiliğinden biter
-      if (q.topla && q.oyun != OyunTuru.tahterevalli && q.oyun != OyunTuru.sekil) expect(q.okunus, contains('Tamam'));
+      if (q.topla) expect(q.okunus, contains('Tamam'));
       if (q.oyun == OyunTuru.dukkan) expect(q.b <= 2, q.a <= 40, reason: q.okunus);
     }
   });

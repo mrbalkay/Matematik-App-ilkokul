@@ -34,17 +34,6 @@ Iterable<String> sabitler() sync* {
     'Sıradaki bu! Yeni bir ada bitir ya da üç yıldız al, senin olsun.', 'Burada kim saklanıyor acaba?',
     'Gölgesine bak, ne olduğunu bulabilir misin?', 'Biraz daha oyna, o da gelecek!', 'Hadi bulmacayı çözelim!',
   ];
-  yield* ovguler;
-  // Seyrek çıkan ipuçları: örneklemeye bırakılmaz
-  for (var i = 1; i <= 9; i++) {
-    for (final b in const ['onluk', 'yüzlük', 'binlik']) {
-      yield '10000 sayısına $i $b ekle.';
-      yield '10000 sayısından $i $b çıkar.';
-    }
-  }
-  for (var z = 60; z < 780; z += 5) {
-    if (z != 750) yield saatSozu(z);
-  }
   for (final t in KarakterTuru.values) {
     yield 'Ben ${t.ad}.';
   }
@@ -81,7 +70,6 @@ Iterable<String> sorular(int tur, Random r) sync* {
         final q = u.uret(a, s);
         yield q.okunus;
         yield q.ipucuOkunus ?? q.ipucu;
-        if (q.dogruSoz case final m?) yield m;
         if (q.oyun == OyunTuru.pizza && q.topla) {
           for (var k = 0; k <= q.b; k++) {
             yield q.dilimIpucu(k);
@@ -118,13 +106,6 @@ Iterable<String> sayilar() sync* {
   for (var i = 1; i <= 100; i++) {
     yield '$i';
   }
-  // Sıralama merdivenine konan sayı okunur: 9999'a kadar her sayı bu parçalardan kurulur
-  for (var i = 101; i < 10000; i += 7) {
-    yield '$i';
-  }
-  for (var i = 100; i < 10000; i += 100) {
-    yield '$i';
-  }
   for (var x = 2; x <= 10; x++) {
     for (var y = 2; y <= 49; y++) {
       for (var i = 1; i <= x; i++) {
@@ -145,7 +126,7 @@ Iterable<String> butunSozler(int tur, int tohum) {
 void main() {
   test('cümle listesi', () {
     final kalip = <String, Set<String>>{};
-    for (final m in butunSozler(1500, 5)) {
+    for (final m in butunSozler(4000, 5)) {
       for (final c in cumleler(m)) {
         (kalip[c.replaceAll(RegExp(r'\d+'), '#')] ??= {}).add(c);
       }

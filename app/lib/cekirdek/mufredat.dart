@@ -1,6 +1,6 @@
 // Dünyalar, adalar ve konular. Her sınıf bir dünya; adalar sırayla açılır.
 
-enum OyunTuru { balon, meyve, tren, roket, pizza, dukkan, tahterevalli, sekil, saat }
+enum OyunTuru { balon, meyve, tren, roket, pizza, dukkan }
 
 enum Konu {
   sayma('Sayma'),
@@ -10,10 +10,7 @@ enum Konu {
   carpma('Çarpma'),
   bolme('Bölme'),
   kesir('Kesirler'),
-  para('Paralarımız'),
-  kiyas('Karşılaştırma'),
-  sekil('Şekiller'),
-  saat('Saatler');
+  para('Paralarımız');
 
   const Konu(this.ad);
   final String ad;
@@ -47,9 +44,6 @@ const dunyalar = [
     Ada('1-oruntu', 'Örüntüler', OyunTuru.tren, Konu.oruntu),
     Ada('1-kesir', 'Bütün ve yarım', OyunTuru.pizza, Konu.kesir),
     Ada('1-para', 'Paralarımız', OyunTuru.dukkan, Konu.para),
-    Ada('1-kiyas', 'Karşılaştırma', OyunTuru.tahterevalli, Konu.kiyas),
-    Ada('1-sekil', 'Şekiller', OyunTuru.sekil, Konu.sekil),
-    Ada('1-saat', 'Saatler', OyunTuru.saat, Konu.saat),
   ]),
   Dunya(2, 'Tren Vadisi', [
     Ada('2-oruntu', 'Ritmik sayma', OyunTuru.tren, Konu.oruntu, ucretsiz: true),
@@ -58,9 +52,6 @@ const dunyalar = [
     Ada('2-carpma', 'Çarpma', OyunTuru.roket, Konu.carpma),
     Ada('2-kesir', 'Yarım ve çeyrek', OyunTuru.pizza, Konu.kesir),
     Ada('2-para', 'Alışveriş', OyunTuru.dukkan, Konu.para),
-    Ada('2-kiyas', 'Karşılaştırma', OyunTuru.tahterevalli, Konu.kiyas),
-    Ada('2-sekil', 'Şekiller', OyunTuru.sekil, Konu.sekil),
-    Ada('2-saat', 'Saatler', OyunTuru.saat, Konu.saat),
   ]),
   Dunya(3, 'Yıldız Üssü', [
     Ada('3-carpma', 'Çarpma', OyunTuru.roket, Konu.carpma, ucretsiz: true),
@@ -69,9 +60,6 @@ const dunyalar = [
     Ada('3-bolme', 'Bölme', OyunTuru.roket, Konu.bolme),
     Ada('3-kesir', 'Kesirler', OyunTuru.pizza, Konu.kesir),
     Ada('3-para', 'Alışveriş', OyunTuru.dukkan, Konu.para),
-    Ada('3-kiyas', 'Karşılaştırma', OyunTuru.tahterevalli, Konu.kiyas),
-    Ada('3-sekil', 'Şekiller ve cisimler', OyunTuru.sekil, Konu.sekil),
-    Ada('3-saat', 'Saatler', OyunTuru.saat, Konu.saat),
   ]),
   Dunya(4, 'Buluş Şehri', [
     Ada('4-toplama', 'Büyük toplama', OyunTuru.balon, Konu.toplama, ucretsiz: true),
@@ -80,9 +68,6 @@ const dunyalar = [
     Ada('4-bolme', 'Bölme', OyunTuru.roket, Konu.bolme),
     Ada('4-kesir', 'Kesirler', OyunTuru.pizza, Konu.kesir),
     Ada('4-oruntu', 'Sayı örüntüleri', OyunTuru.tren, Konu.oruntu),
-    Ada('4-kiyas', 'Büyük sayılar', OyunTuru.tahterevalli, Konu.kiyas),
-    Ada('4-sekil', 'Açılar ve çevre', OyunTuru.sekil, Konu.sekil),
-    Ada('4-saat', 'Zaman hesabı', OyunTuru.saat, Konu.saat),
   ]),
 ];
 
