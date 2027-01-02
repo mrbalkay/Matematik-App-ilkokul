@@ -1,4 +1,4 @@
-// Dünyalar, adalar ve konular. Her sınıf bir dünya; adalar sırayla açılır.
+// Dünyalar, adalar ve konular. Her sınıf bir dünya; ilk iki ada ücretsizdir, ötekiler sırayla açılır.
 
 enum OyunTuru { balon, meyve, tren, roket, pizza, dukkan, tahterevalli, sekil, saat }
 
@@ -42,7 +42,7 @@ class Dunya {
 const dunyalar = [
   Dunya(1, 'Meyve Adaları', [
     Ada('1-sayma', 'Sayma', OyunTuru.meyve, Konu.sayma, ucretsiz: true),
-    Ada('1-toplama', 'Toplama', OyunTuru.balon, Konu.toplama),
+    Ada('1-toplama', 'Toplama', OyunTuru.balon, Konu.toplama, ucretsiz: true),
     Ada('1-cikarma', 'Çıkarma', OyunTuru.balon, Konu.cikarma),
     Ada('1-oruntu', 'Örüntüler', OyunTuru.tren, Konu.oruntu),
     Ada('1-kesir', 'Bütün ve yarım', OyunTuru.pizza, Konu.kesir),
@@ -53,7 +53,7 @@ const dunyalar = [
   ]),
   Dunya(2, 'Tren Vadisi', [
     Ada('2-oruntu', 'Ritmik sayma', OyunTuru.tren, Konu.oruntu, ucretsiz: true),
-    Ada('2-toplama', 'Toplama', OyunTuru.balon, Konu.toplama),
+    Ada('2-toplama', 'Toplama', OyunTuru.balon, Konu.toplama, ucretsiz: true),
     Ada('2-cikarma', 'Çıkarma', OyunTuru.balon, Konu.cikarma),
     Ada('2-carpma', 'Çarpma', OyunTuru.roket, Konu.carpma),
     Ada('2-kesir', 'Yarım ve çeyrek', OyunTuru.pizza, Konu.kesir),
@@ -64,7 +64,7 @@ const dunyalar = [
   ]),
   Dunya(3, 'Yıldız Üssü', [
     Ada('3-carpma', 'Çarpma', OyunTuru.roket, Konu.carpma, ucretsiz: true),
-    Ada('3-toplama', 'Toplama', OyunTuru.balon, Konu.toplama),
+    Ada('3-toplama', 'Toplama', OyunTuru.balon, Konu.toplama, ucretsiz: true),
     Ada('3-cikarma', 'Çıkarma', OyunTuru.balon, Konu.cikarma),
     Ada('3-bolme', 'Bölme', OyunTuru.roket, Konu.bolme),
     Ada('3-kesir', 'Kesirler', OyunTuru.pizza, Konu.kesir),
@@ -75,7 +75,7 @@ const dunyalar = [
   ]),
   Dunya(4, 'Buluş Şehri', [
     Ada('4-toplama', 'Büyük toplama', OyunTuru.balon, Konu.toplama, ucretsiz: true),
-    Ada('4-cikarma', 'Büyük çıkarma', OyunTuru.balon, Konu.cikarma),
+    Ada('4-cikarma', 'Büyük çıkarma', OyunTuru.balon, Konu.cikarma, ucretsiz: true),
     Ada('4-carpma', 'Çarpma', OyunTuru.roket, Konu.carpma),
     Ada('4-bolme', 'Bölme', OyunTuru.roket, Konu.bolme),
     Ada('4-kesir', 'Kesirler', OyunTuru.pizza, Konu.kesir),

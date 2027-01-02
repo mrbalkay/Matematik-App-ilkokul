@@ -18,15 +18,19 @@ import 'durum.dart';
 import 'hesap.dart';
 import 'kullanim.dart';
 import 'sunucu.dart';
+import 'uyelik.dart';
 
 class Yasam {
-  Yasam({required this.durum, required this.kullanim, required this.hesap, required this.bildirimler, required this.sunucu, DateTime Function()? saat}) : _saat = saat ?? DateTime.now;
+  Yasam({required this.durum, required this.kullanim, required this.hesap, required this.bildirimler, required this.sunucu, Uyelik? uyelik, DateTime Function()? saat})
+      : uyelik = uyelik ?? Uyelik(durum),
+        _saat = saat ?? DateTime.now;
 
   final Durum durum;
   final Kullanim kullanim;
   final Hesap hesap;
   final Bildirimler bildirimler;
   final Sunucu sunucu;
+  final Uyelik uyelik;
   final DateTime Function() _saat;
 
   /// Bu kadar kısa ayrılık yeni açılış sayılmaz
@@ -44,13 +48,14 @@ class Yasam {
         ChangeNotifierProvider<Hesap?>.value(value: hesap),
         ChangeNotifierProvider<Bildirimler?>.value(value: bildirimler),
         Provider<Sunucu?>.value(value: sunucu),
+        ChangeNotifierProvider<Uyelik?>.value(value: uyelik),
       ];
 
   static Future<Yasam> kur(SharedPreferences kayit, Durum durum) async {
     final sunucu = Sunucu();
     final kullanim = Kullanim(kayit, sunucu, cihaz: await cihazBilgisi());
     final hesap = Hesap(kayit, sunucu, durum);
-    return Yasam(durum: durum, kullanim: kullanim, hesap: hesap, sunucu: sunucu, bildirimler: Bildirimler(kayit, durum, TelefonBildirimleri(), uzak: () => kullanim.uzak));
+    return Yasam(durum: durum, kullanim: kullanim, hesap: hesap, sunucu: sunucu, uyelik: Uyelik(durum, TelefonMagazasi.destekli ? TelefonMagazasi() : null), bildirimler: Bildirimler(kayit, durum, TelefonBildirimleri(), uzak: () => kullanim.uzak));
   }
 
   Future<void> baslat() async {
@@ -61,6 +66,7 @@ class Yasam {
       ..kurulumJetonu = () => kullanim.kurulumJetonu;
     _dinleyici = AppLifecycleListener(onStateChange: _degisti);
     _basladi = _saat();
+    unawaited(uyelik.baslat());
     // Oturum açılıştan önce okunur ki açılış kaydı üyelik durumunu bilsin
     await hesap.yukle();
     final bildirimden = await bildirimler.baslat();
@@ -103,6 +109,7 @@ class Yasam {
     final yeni = _basladi!.difference(_ayrildi ?? _basladi!) >= _kisaAra;
     unawaited(bildirimler.yenile(acilis: true));
     if (!yeni) return;
+    unawaited(uyelik.denetle());
     final ayrildi = _ayrildi!;
     // Dokunulan bildirim uygulama öne gelirken ya da hemen sonra bildirilir
     _acilis = Timer(const Duration(milliseconds: 900), () {
@@ -118,6 +125,7 @@ class Yasam {
     _dinleyici?.dispose();
     bildirimler.dispose();
     hesap.dispose();
+    uyelik.dispose();
     kullanim.dispose();
     sunucu.kapat();
   }

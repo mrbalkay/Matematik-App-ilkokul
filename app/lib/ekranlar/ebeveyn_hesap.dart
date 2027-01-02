@@ -524,14 +524,14 @@ class _HesapEkraniState extends State<HesapEkrani> with _Istek {
           ),
         EbeveynKart(
           renk: Renk.gunes,
-          baslik: d.proEtkin ? 'Pro açık' : 'Ücretsiz üyelik',
+          baslik: d.proEtkin ? 'Üyelik açık' : 'Ücretsiz üyelik',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
                   d.proEtkin
-                      ? (d.proBitis == null ? 'Bütün adalar açık.' : 'Bütün adalar ${tarihYazi(d.proBitis!)} gününe kadar açık. İnternet olmadan da çalışır.')
-                      : 'Her sınıfın ilk adası ücretsizdir.${Derleme.kodGirisi ? ' Hediye kodunuz varsa bütün adaları açabilirsiniz.' : ''}',
+                      ? (!d.hesapPro || d.proBitis == null ? 'Bütün adalar açık.' : 'Bütün adalar ${tarihYazi(d.proBitis!)} gününe kadar açık. İnternet olmadan da çalışır.')
+                      : 'Her sınıfın ilk iki adası ücretsizdir.${Derleme.kodGirisi ? ' Hediye kodunuz varsa bütün adaları açabilirsiniz.' : ''}',
                   style: yazi(16, kalinlik: FontWeight.w600, satir: 1.3)),
               if (Derleme.kodGirisi) ...[
                 const SizedBox(height: 12),

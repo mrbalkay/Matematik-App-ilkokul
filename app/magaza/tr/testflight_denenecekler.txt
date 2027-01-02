@@ -8,6 +8,7 @@
 6. Ses, konuşma ve sessiz kullanım
 
 Bu sürümde yeni:
+• Her sınıfın ilk iki adası ücretsiz; ötekiler haftalık, aylık ya da yıllık üyelikle açılır. Kilitli adaya dokunup "Büyükler için" düğmesinden deneyin: TestFlight'ta gerçek para alınmaz
 • Bütün ekranlarda arka plan müziği; konuşma sırasında kısılır
 • Her ekranda nota düğmesi: yalnızca müziği açıp kapatır, öğretmenin sesi sürer
 • Tahterevalli: sayıları karşılaştırma ve sıralama

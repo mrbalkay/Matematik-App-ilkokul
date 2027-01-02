@@ -249,16 +249,16 @@ void main() {
     await kur(t, const HaritaEkrani(), durum: d);
     await akit(t, 1000);
     for (var i = 0; i < 4; i++) {
-      await t.tap(ada('1-toplama'));
+      await t.tap(ada('1-cikarma'));
       await t.pump(const Duration(milliseconds: 30));
     }
     await akit(t, 480);
     await goruntuAl(t, 'harita_kilitli');
     expect(find.byType(KonusmaBalonu), findsOneWidget);
-    expect(find.textContaining('yakında açılacak'), findsOneWidget);
+    expect(find.textContaining('şimdilik kilitli'), findsOneWidget);
     expect(find.byType(OyunEkrani), findsNothing);
-    await akit(t, 3800);
-    expect(find.byType(KonusmaBalonu), findsNothing);
+    await akit(t, 7200);
+    expect(find.byKey(const ValueKey('kilitli_ebeveyn')), findsNothing);
     // Adanın gövdesine dokunmak da oynatır
     await t.tapAt(ekranda(t, sayfa(t).motor.yer.duraklar[0] + const Offset(-70, 6)));
     await akit(t, 1400);
@@ -398,7 +398,7 @@ void main() {
     expect(m.t, t0);
     expect(t.binding.hasScheduledFrame, isFalse);
     await goruntuAl(t, 'az_harita');
-    await t.tap(ada('1-toplama'));
+    await t.tap(ada('1-cikarma'));
     await akit(t, 400);
     expect(find.byType(KonusmaBalonu), findsOneWidget);
     m.dokun(m.surprizler.first.ev);
@@ -437,7 +437,8 @@ void main() {
     await kur(t, const HaritaEkrani(), durum: d);
     await akit(t, 800);
     expect(find.semantics.byLabel('Sayma. Oyna'), findsOne);
-    expect(find.semantics.byLabel('Toplama. Yakında açılacak'), findsOne);
+    expect(find.semantics.byLabel('Toplama. Oyna'), findsOne);
+    expect(find.semantics.byLabel('Çıkarma. Kilitli'), findsOne);
     expect(find.semantics.byLabel('Kaptan köpeğin teknesi'), findsOne);
     expect(find.semantics.byLabel('Bulut'), findsExactly(2));
     s.dispose();

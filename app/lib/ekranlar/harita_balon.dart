@@ -6,9 +6,12 @@ import '../cekirdek/tema.dart';
 
 /// Kuyruğu alt kenarda, [kuyruk] (0..1) konumunda olan beyaz balon; kurulunca zıplayarak belirir
 class KonusmaBalonu extends StatelessWidget {
-  const KonusmaBalonu(this.metin, {super.key, this.boy = 17, this.kuyruk = .5});
+  const KonusmaBalonu(this.metin, {super.key, this.boy = 17, this.kuyruk = .5, this.alt});
   final String metin;
   final double boy, kuyruk;
+
+  /// Metnin altındaki düğme
+  final Widget? alt;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -22,10 +25,16 @@ class KonusmaBalonu extends StatelessWidget {
         painter: _BalonCizer(kuyruk),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(18, 11, 18, 23),
-          child: Text(
-            metin,
-            textAlign: TextAlign.center,
-            style: yazi(boy, kalinlik: FontWeight.w700, satir: 1.18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                metin,
+                textAlign: TextAlign.center,
+                style: yazi(boy, kalinlik: FontWeight.w700, satir: 1.18),
+              ),
+              if (alt != null) Padding(padding: const EdgeInsets.only(top: 8), child: alt),
+            ],
           ),
         ),
       ),

@@ -5,6 +5,8 @@ name: iOS → TestFlight
 on:
   push:
     branches: ['**']
+    # Mağaza sürümü: git tag magaza-v1.0.0 && git push origin magaza-v1.0.0
+    tags: ['magaza-v*']
     paths: ['app/pubspec.yaml', '.github/workflows/testflight.yml', '.github/scripts/testflight.py']
   workflow_dispatch:
     inputs:
@@ -18,7 +20,7 @@ concurrency: { group: testflight, cancel-in-progress: false }
 
 env:
   FLUTTER_VERSION: '3.50.2'
-  MAGAZA: ${{ inputs.magaza || false }}
+  MAGAZA: ${{ inputs.magaza || startsWith(github.ref, 'refs/tags/magaza-v') }}
 
 jobs:
   hazirla:

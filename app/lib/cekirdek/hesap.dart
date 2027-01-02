@@ -129,7 +129,7 @@ class Hesap extends ChangeNotifier {
       if (_jeton != null) return;
       if (ham != null && _oturumCoz(ham)) return notifyListeners();
       // Oturum kaybolmuş: sunucudan tazelenemeyen Pro açık kalmasın, ebeveyn yeniden giriş yapsın
-      if (ham != null || _durum.proEtkin || sonYedek != null) {
+      if (ham != null || _durum.hesapPro || sonYedek != null) {
         oturumDustu = true;
         await _kapat();
       }

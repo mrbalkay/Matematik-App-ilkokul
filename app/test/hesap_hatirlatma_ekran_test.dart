@@ -149,7 +149,7 @@ void main() {
       await t.enterText(k('kod_alani'), 'MMAB-2345');
       await dokun(t, 'kod_gonder');
       await bekle(t);
-      expect(find.text('Pro açık'), findsOneWidget);
+      expect(find.text('Üyelik açık'), findsOneWidget);
       await goruntuAl(t, 'hesap_ekran_$ad');
       t.view.physicalSize = uzun(boyut, 1800) * 2;
       await bekle(t);

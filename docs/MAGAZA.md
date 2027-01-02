@@ -53,10 +53,12 @@ Apple bunları API'ye açmıyor:
 TestFlight'ı etkilemez; App Store'a göndermeden önce çözülmelidir:
 
 - İncelemeye yalnızca **mağaza sürümü** gönderilir: **iOS → TestFlight > Run workflow > magaza**. Kendiliğinden gönderilen
-  sürümler denemedir; "Demo: tüm adaları aç" anahtarı ve "yakında" yazıları yalnızca onlarda bulunur (Kural 2.1).
+  sürümler denemedir; "Demo: tüm adaları aç" anahtarı yalnızca onlarda bulunur (Kural 2.1).
   Elle derlerken: `--dart-define=MAGAZA=true`. Hangisi olduğu akışın özet sayfasında yazar.
-- Mağaza sürümünde satış yoktur ve ücretsiz olmayan adalar kilitli görünür. Apple bunu yine eksik içerik sayabilir; kesin
-  çözüm bütün adaları açmak ya da uygulama içi satın alma eklemektir.
+- Her sınıfın ilk iki adası ücretsizdir; ötekiler haftalık, aylık ya da yıllık üyelikle açılır (`app/lib/cekirdek/uyelik.dart`).
+  Apple'ın ilk incelemesine abonelikler sürümle birlikte eklenir.
+- Mağaza derlemesi `magaza-v*` etiketiyle de başlar: `git tag magaza-v1.0.0 && git push origin magaza-v1.0.0`.
+- Mağaza metni her hafta yeni ada sözü verir; tutulmazsa metin ve üyelik ekranı değiştirilmelidir.
 - App Store sürümünde hediye kodu girilemez ve koddan söz edilmez (Kural 3.1.1); TestFlight deneme sürümünde girilir. Kodu Android'de kullanan ebeveyn iOS'ta giriş yapınca
   Pro yine açılır. Kural 3.1.3(b) bunun için aynı üyeliğin iOS'ta da satılmasını ister; Apple itiraz edebilir.
 - Sürüm numarası: App Store Connect'teki ile `app/pubspec.yaml` içindeki aynı olmalıdır.

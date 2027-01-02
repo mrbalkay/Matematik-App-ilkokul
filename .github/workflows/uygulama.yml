@@ -30,6 +30,10 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
+      - name: Ekran görüntüleri
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: ekran-goruntuleri, path: app/build/goruntu, if-no-files-found: ignore, retention-days: 7 }
 
   android:
     name: Android (demo APK)

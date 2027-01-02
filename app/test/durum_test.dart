@@ -30,16 +30,19 @@ void main() {
     expect(d.profilEkle('🐱' * 20, 1, KarakterTuru.kedi)!.ad, '🐱' * 12);
   });
 
-  test('ücretsiz ada açık, diğerleri yakında; demo hepsini açar', () async {
+  test('ilk iki ada baştan açık, sonrakiler üyelikle; demo hepsini açar', () async {
     final d = await kur();
     d.profilEkle('Ela', 1, KarakterTuru.kedi);
     expect(d.acikMi(adaBul('1-sayma')), isTrue);
-    expect(d.acikMi(adaBul('1-toplama')), isFalse);
-    d.turBitir(adaBul('1-sayma'), 6);
-    expect(d.acikMi(adaBul('1-toplama')), isFalse, reason: 'Pro gerekli');
-    d.demoAyarla(true);
     expect(d.acikMi(adaBul('1-toplama')), isTrue);
+    expect(d.acikMi(adaBul('1-cikarma')), isFalse);
+    expect(d.turBitir(adaBul('1-sayma'), 6).acilanAda, isNull, reason: 'toplama zaten açıktı');
     expect(d.siradaki(1).id, '1-toplama');
+    expect(d.turBitir(adaBul('1-toplama'), 6).acilanAda, isNull);
+    expect(d.acikMi(adaBul('1-cikarma')), isFalse, reason: 'üyelik gerekli');
+    d.demoAyarla(true);
+    expect(d.acikMi(adaBul('1-cikarma')), isTrue);
+    expect(d.siradaki(1).id, '1-cikarma');
   });
 
   test('tur: en iyi yıldız korunur, çıkartma bir kez verilir', () async {

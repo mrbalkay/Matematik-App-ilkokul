@@ -23,7 +23,7 @@ Hepsinde **izleme (tracking) için kullanılıyor mu: Hayır**.
 | Usage Data > **Product Interaction** | Açılış, oturum süresi, oynanan oyun, açılan ekran | Analytics | Evet |
 | Diagnostics > **Other Diagnostic Data** | İşletim sisteminin ana sürümü, uygulama sürümü, telefon ya da tablet | Analytics | Evet |
 
-Öteki bütün türler **işaretlenmez**: konum, kişiler, fotoğraf, ses, arama geçmişi, sağlık, ödeme, reklam verisi, çökme kaydı.
+Öteki bütün türler **işaretlenmez**: konum, kişiler, fotoğraf, ses, arama geçmişi, satın alma geçmişi, sağlık, ödeme, reklam verisi, çökme kaydı.
 
 ## Neden "kimliğe bağlı"
 
@@ -44,6 +44,7 @@ Biri değişirse bu belge ve App Store Connect birlikte güncellenir.
 - Kurulum numarası reklam ya da cihaz numarası değildir; uygulama silinince biter.
 - Uygulama kayıtlarında IP adresi saklanmaz. Yalnızca yönetim panelinin işlem günlüğünde bulunur (yöneticiler ve panele
   girmeyi deneyenler; başarısız denemeler 30 gün).
+- Abonelik satın alması App Store'da kalır ve cihazda denetlenir; sunucumuza gönderilmez.
 - Ham kayıtlar 13 ay sonra silinir ya da toplu sayılara çevrilir.
 - Ebeveyn, kullanım bilgisini ebeveyn bölümünden kapatır; hesabı ve bütün verisini uygulamadan siler.
 - Hesap ebeveyne aittir ve ebeveyn kapısının ardında açılır.

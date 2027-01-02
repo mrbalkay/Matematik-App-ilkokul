@@ -40,6 +40,9 @@ $govde = <<<HTML
 <h2>Ebeveyn hesabı</h2>
 <p>Hesap isteğe bağlıdır ve ebeveyne aittir; ebeveyn kilidinin arkasından açılır. E-posta adresiniz, şifrenizin geri çevrilemeyen özeti, onayladığınız metin sürümü, oturumlarınız ve varsa Pro üyeliğinizin bitiş tarihi tutulur. Size yalnızca hesabınızla ilgili e-postalar gönderilir: doğrulama, şifre sıfırlama, şifre değişikliği ve silme onayı.</p>
 
+<h2>Üyelik satın alma</h2>
+<p>Haftalık, aylık ve yıllık üyelikler App Store ya da Google Play üzerinden alınır. Ödeme bilgilerinizi yalnızca mağaza işler; kart bilgisi ve satın alma kaydı bize gelmez, üyeliğin sürüp sürmediği cihazınızda mağazaya sorulur.</p>
+
 <h2>İlerleme yedeği</h2>
 <p>Hesapla giriş yapıp yedeklemeyi kullanırsanız ilerleme kaydı sunucuya kopyalanır. <strong>Bu yedek çocuklarınızın takma adlarını da içerir.</strong> Sunucuda şifreli durur, yönetim ekranlarında içeriği gösterilmez; yalnızca sizin cihazlarınıza geri yüklemek için kullanılır.</p>
 

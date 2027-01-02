@@ -6,7 +6,15 @@ OYUNLAR
 • Yıldız Üssü (3. sınıf): çarpar, roketin yakıtını doldurur.
 • Buluş Şehri (4. sınıf): büyük sayıları toplar, doğru balonu patlatır.
 
-Bu sürümde her dünyanın ilk adası açıktır. Diğer adalar haritada kilitli görünür ve sonraki sürümlerde açılacaktır.
+Her dünyanın ilk iki adası ücretsizdir. Her hafta yeni ada eklenir.
+
+ÜYELİK
+• Haftalık, aylık ya da yıllık üyelikle bütün adalar açılır.
+• Tek üyelik, uygulamadaki dört çocuk profilini de kapsar.
+• Ücret Apple hesabınızdan alınır. Dönem bitmeden en az 24 saat önce iptal edilmezse üyelik kendiliğinden yenilenir; iptali mağazanın abonelik ayarlarından yaparsınız.
+• Satın alma yalnızca kilitli ebeveyn bölümünden yapılır.
+• Kullanım koşulları: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+• Gizlilik: https://maths.balkay.net/gizlilik
 
 ÇOCUĞA GÖRE
 • Sorular başarıya göre kolaylaşır ya da zorlaşır.
@@ -23,5 +31,5 @@ EBEVEYNE
 
 GÜVENLİ
 • Reklam, sohbet ve üçüncü taraf izleme yoktur.
-• Hesap açmadan ve internetsiz oynanır.
+• Hesap açmadan oynanır; oyunlar internetsiz çalışır.
 • Kullanım bilgisi yalnızca kendi sunucumuza gider, çocuğun takma adını içermez ve ebeveyn bölümünden kapatılabilir.

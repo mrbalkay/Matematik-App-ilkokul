@@ -20,11 +20,12 @@ void main() {
   });
   tearDown(() => Derleme.magaza = false);
 
-  testWidgets('ebeveyn bölümünde demo anahtarı ve satışı olmayan Pro yok', (t) async {
+  testWidgets('ebeveyn bölümünde demo anahtarı yok, üyelik var', (t) async {
     await kur(t, const EbeveynEkrani(), durum: veri(await durum(t)));
     await kapidanGec(t);
     expect(k('sure_arti'), findsOneWidget);
     expect(k('demo'), findsNothing);
+    expect(k('uyelik_ac'), findsOneWidget);
     expect(find.textContaining(RegExp('demo|deneme|yakında', caseSensitive: false)), findsNothing);
     await kapat(t);
   });
@@ -38,7 +39,7 @@ void main() {
     final yakinda = RegExp('yakında', caseSensitive: false);
     expect(find.textContaining(yakinda), findsNothing);
     expect(find.bySemanticsLabel(yakinda), findsNothing);
-    await t.tap(k('ada_1-toplama'));
+    await t.tap(k('ada_1-cikarma'));
     await t.pump(const Duration(milliseconds: 500));
     expect(find.textContaining('şimdilik kilitli'), findsOneWidget);
     expect(find.textContaining(yakinda), findsNothing);
@@ -54,7 +55,7 @@ void main() {
     Derleme.magaza = true;
     final m = Durum(kayit);
     expect(m.demoAcik, isFalse);
-    expect(m.proGerekli(adaBul('1-toplama')), isTrue);
+    expect(m.proGerekli(adaBul('1-cikarma')), isTrue);
     d.dispose();
   });
 }

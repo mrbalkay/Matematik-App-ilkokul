@@ -50,7 +50,13 @@ Google, uygulamanın ürettiği kurulum numarasını da bu son türde sayar; rek
 | Reklam | Yok |
 | Reklam kimliği | Kullanılmıyor; bildirimde `AD_ID` izni olmamalı |
 | Uygulama erişimi | Bütün işlevler girişsiz kullanılır. Hesap isteğe bağlıdır ve ebeveyn bölümündedir |
-| İçerik derecelendirmesi (IARC) | Şiddet, korku, cinsellik, küfür, madde, kumar: hayır. Kullanıcılar birbiriyle iletişim kuramaz, konum paylaşılmaz, uygulama içi satın alma yok |
+| İçerik derecelendirmesi (IARC) | Şiddet, korku, cinsellik, küfür, madde, kumar: hayır. Kullanıcılar birbiriyle iletişim kuramaz, konum paylaşılmaz. Uygulama içi satın alma: **var** (abonelik) |
 | Haber, sağlık, finans, devlet uygulaması | Hayır |
 
-Abonelik eklenince IARC ve veri güvenliği formları yenilenir (satın alma geçmişi).
+## Abonelikler
+
+Kimlikler App Store ile aynıdır ve değiştirilemez: `matematik_uyelik_haftalik`, `matematik_uyelik_aylik`, `matematik_uyelik_yillik`.
+Her birinin kendiliğinden yenilenen tek bir temel planı vardır. Ödeme ve doğrulama mağazadadır; satın alma bilgisi
+sunucumuza gitmez, bu yüzden veri güvenliği formunda "satın alma geçmişi" işaretlenmez.
+
+Mağaza paketi: `magaza-v*` etiketi gönderilince **Android → Google Play** akışı imzalı AAB üretir.

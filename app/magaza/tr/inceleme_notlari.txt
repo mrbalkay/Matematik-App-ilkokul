@@ -8,7 +8,10 @@ HOW TO TRY IT
 3. Other grades: tap the grade name at the top of the map, or swipe.
 
 WHAT IS FREE
-The first island of each of the four grades is free and complete. The other islands are shown as locked. This version sells nothing and has no code entry or link to buy elsewhere. A parent account that already has a membership from our Android app opens all islands after signing in.
+The first two islands of each of the four grades are free and complete. The other 28 islands are already in this build and open with an auto-renewable subscription (weekly, monthly or yearly, one subscription group). They then open in order: an island unlocks when the previous one has been finished once.
+
+HOW TO FIND THE SUBSCRIPTION
+Map > tap a locked island > "Büyükler için" (For grown-ups) > pass the parental gate > "Üyelik". Or: Map > "Ebeveyn" > parental gate > "Üyelikleri gör". Restore purchases, terms and privacy links are on the same screen. Children never see a price.
 
 PARENTAL GATE
 Map > "Ebeveyn" (Parent): press and hold the lock, then answer the multiplication question. Settings, reports, the daily time limit and anything meant for parents are only behind this gate.
@@ -16,4 +19,4 @@ Map > "Ebeveyn" (Parent): press and hold the lock, then answer the multiplicatio
 PARENT ACCOUNT (OPTIONAL)
 Only behind the parental gate. It belongs to the parent, backs up progress and can be deleted in the same place. Nothing in the app requires it, so no demo account is provided.
 
-There are no ads, no chat, no user-generated content, no third-party analytics or SDKs, and no purchases in this version.
+There are no ads, no chat, no user-generated content, and no third-party analytics or SDKs. Purchases use StoreKit only and are not sent to our server.

@@ -15,6 +15,7 @@ import '../cekirdek/hesap.dart';
 import '../cekirdek/kullanim.dart';
 import '../cekirdek/tema.dart';
 import '../karakterler/karakter.dart';
+import '../uygulama.dart';
 import 'ebeveyn_grafik.dart';
 import 'ebeveyn_hatirlatma.dart';
 import 'ebeveyn_hesap.dart';
@@ -22,6 +23,7 @@ import 'ebeveyn_kapi.dart';
 import 'ebeveyn_konular.dart';
 import 'ebeveyn_parcalar.dart';
 import 'muzik_dugmesi.dart';
+import 'uyelik.dart';
 
 class EbeveynEkrani extends StatefulWidget {
   const EbeveynEkrani({super.key});
@@ -265,8 +267,7 @@ class _PanelState extends State<_Panel> with SingleTickerProviderStateMixin {
         ],
         [
           if (h != null) HesapKarti(h),
-          // Mağaza sürümünde satışı olmayan bir ürün tanıtılmaz
-          if (!Derleme.magaza || d.proEtkin) _ProKarti(d),
+          _UyelikKarti(d),
           if (!cift) _GizlilikKarti(kullanim),
           if (p != null)
             EbeveynKart(
@@ -464,31 +465,28 @@ class _SureKarti extends StatelessWidget {
   }
 }
 
-class _ProKarti extends StatelessWidget {
-  const _ProKarti(this.d);
+class _UyelikKarti extends StatelessWidget {
+  const _UyelikKarti(this.d);
   final Durum d;
 
   @override
   Widget build(BuildContext context) => EbeveynKart(
         renk: Renk.gunes,
-        baslik: d.proEtkin ? 'Pro açık' : 'Pro yakında',
+        baslik: d.proEtkin ? 'Üyelik açık' : 'Bütün adaları açın',
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (d.proEtkin) Text(d.proBitis == null ? 'Süresiz' : '${tarihYazi(d.proBitis!)} gününe kadar', style: yazi(16, kalinlik: FontWeight.w600)),
-            for (final (i, m) in const [(Icons.map_rounded, 'Tüm adalar'), (Icons.groups_rounded, '4 çocuk profili'), (Icons.insights_rounded, 'Ayrıntılı rapor')])
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Row(
-                  children: [
-                    Container(width: 38, height: 38, decoration: const BoxDecoration(color: Color(0xFFFFE08A), shape: BoxShape.circle), child: Icon(i, color: Renk.murekkep, size: 23)),
-                    const SizedBox(width: 12),
-                    Expanded(child: Text(m, style: yazi(17, kalinlik: FontWeight.w700))),
-                  ],
-                ),
-              ),
+            if (d.hesapPro) Text(d.proBitis == null ? 'Süresiz' : '${tarihYazi(d.proBitis!)} gününe kadar', style: yazi(16, kalinlik: FontWeight.w600)),
+            const UyelikMaddeleri(),
+            const SizedBox(height: 14),
+            SatirDugmesi(
+              key: const ValueKey('uyelik_ac'),
+              simge: Icons.workspace_premium_rounded,
+              metin: d.proEtkin ? 'Üyelik bilgileri' : 'Üyelikleri gör',
+              onTap: () => unawaited(Navigator.of(context).push(gecis<void>(const UyelikEkrani()))),
+            ),
             if (Derleme.kodGirisi && !d.proEtkin && context.watch<Hesap?>() != null) ...[
-              const SizedBox(height: 14),
+              const SizedBox(height: 10),
               SatirDugmesi(key: const ValueKey('hediye_kodu'), simge: Icons.card_giftcard_rounded, metin: 'Hediye kodu gir', onTap: () => hediyeKoduAc(context)),
             ],
           ],

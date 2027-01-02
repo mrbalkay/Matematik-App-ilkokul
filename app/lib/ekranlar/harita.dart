@@ -9,7 +9,6 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../cekirdek/derleme.dart';
 import '../cekirdek/durum.dart';
 import '../cekirdek/mufredat.dart';
 import '../cekirdek/ses.dart';
@@ -31,6 +30,7 @@ import 'harita_zemin.dart';
 import 'muzik_dugmesi.dart';
 import 'profiller.dart';
 import 'sure_doldu.dart';
+import 'uyelik.dart';
 
 const _gokBoy = 152.0, _navBoy = 80.0;
 
@@ -236,7 +236,8 @@ class DunyaSayfasiState extends State<DunyaSayfasi> with SingleTickerProviderSta
   bool _onde = true;
   bool _sevinc = false;
   Timer? _balonSure, _yolBekle;
-  (int, String, int)? _balon;
+  /// Durak, metin, sıra numarası, ebeveyn düğmesi var mı
+  (int, String, int, bool)? _balon;
   late List<Surpriz> _gokteki;
 
   @visibleForTesting
@@ -435,22 +436,23 @@ class DunyaSayfasiState extends State<DunyaSayfasi> with SingleTickerProviderSta
     Ses.cal(Efekt.dokun);
     final simdiki = d.siradaki(widget.sinif), durakAdi = const ['adasını', 'durağını', 'gezegenini', 'binasını'][widget.sinif - 1];
     final String metin;
-    if (d.proGerekli(_adalar[i])) {
-      metin = '${Derleme.magaza ? 'Burası şimdilik kilitli.' : 'Burası yakında açılacak!'} Şimdi ${simdiki.ad} oynayalım.';
+    final uyelik = d.proGerekli(_adalar[i]);
+    if (uyelik) {
+      metin = 'Burası şimdilik kilitli. Şimdi ${simdiki.ad} oynayalım.';
     } else {
       metin = 'Önce ${_adalar[max(0, i - 1)].ad} $durakAdi bitir!';
     }
     Ses.konus(metin);
-    _balonAc(i, metin);
+    _balonAc(i, metin, ebeveyn: uyelik);
     // Çıkmaz sokak olmasın: oynanabilecek durak da kıpırdar
     _motor!.durakTepki(_sira(simdiki));
   }
 
   int _balonNo = 0;
-  void _balonAc(int i, String metin) {
+  void _balonAc(int i, String metin, {bool ebeveyn = false}) {
     _balonSure?.cancel();
-    setState(() => _balon = (i, metin, ++_balonNo));
-    _balonSure = Timer(const Duration(milliseconds: 3600), _balonKapat);
+    setState(() => _balon = (i, metin, ++_balonNo, ebeveyn));
+    _balonSure = Timer(Duration(milliseconds: ebeveyn ? 7000 : 3600), _balonKapat);
   }
 
   void _balonKapat() {
@@ -536,7 +538,6 @@ class DunyaSayfasiState extends State<DunyaSayfasi> with SingleTickerProviderSta
                               motor: m,
                               yildiz: p.adalar[_adalar[i].id] ?? 0,
                               acik: _acik!.contains(_adalar[i].id),
-                              yakinda: !Derleme.magaza && d.proGerekli(_adalar[i]),
                               simdiki: i == simdiki && _acik!.contains(_adalar[i].id),
                               onTap: () => _durakDokun(i),
                             ),
@@ -578,7 +579,7 @@ class DunyaSayfasiState extends State<DunyaSayfasi> with SingleTickerProviderSta
                           child: RepaintBoundary(child: CustomPaint(painter: _PufCizer(m))),
                         ),
                       ),
-                      if (_balon case (final i, final metin, final no)) _balonYeri(yer, i, metin, no, k.maxWidth),
+                      if (_balon case (final i, final metin, final no, final ebeveyn)) _balonYeri(yer, i, metin, no, ebeveyn, k.maxWidth),
                     ],
                   ),
                 ),
@@ -593,7 +594,7 @@ class DunyaSayfasiState extends State<DunyaSayfasi> with SingleTickerProviderSta
 
   double _etiketYari(Yerlesim y, int i) => min(130.0, min(y.duraklar[i].dx, y.w - y.duraklar[i].dx) - 5) * y.s;
 
-  Widget _balonYeri(Yerlesim yer, int i, String metin, int no, double w) {
+  Widget _balonYeri(Yerlesim yer, int i, String metin, int no, bool ebeveyn, double w) {
     final s = yer.s, en = min(236.0 * max(1.0, s * .9), w - 24);
     final x = yer.duraklar[i].dx * s, sol = (x - en / 2).clamp(12.0, w - 12 - en);
     return Positioned(
@@ -601,7 +602,34 @@ class DunyaSayfasiState extends State<DunyaSayfasi> with SingleTickerProviderSta
       width: en,
       bottom: (yer.h - yer.duraklar[i].dy + (i == _motor!.durak ? 104 : 46)) * s,
       child: IgnorePointer(
-        child: Center(child: KonusmaBalonu(metin, key: ValueKey('balon_$no'), kuyruk: .5)),
+        ignoring: !ebeveyn,
+        child: Center(
+          child: KonusmaBalonu(
+            metin,
+            key: ValueKey('balon_$no'),
+            kuyruk: .5,
+            // Çocuğa fiyat ya da satın alma sözü gösterilmez; düğme ebeveyn kapısına gider
+            alt: ebeveyn
+                ? ZiplayanDugme(
+                    key: const ValueKey('kilitli_ebeveyn'),
+                    renk: const Color(0xFFDDF1F6),
+                    altRenk: const Color(0xFFA9D3DE),
+                    kalinlik: 4,
+                    yaricap: 20,
+                    dolgu: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    onTap: () {
+                      _balonKapat();
+                      Ses.sus();
+                      unawaited(uyelikKapidanAc(context));
+                    },
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [const Icon(Icons.lock_rounded, size: 18, color: Renk.murekkep), const SizedBox(width: 6), Text('Büyükler için', style: yazi(16))],
+                    ),
+                  )
+                : null,
+          ),
+        ),
       ),
     );
   }
@@ -881,17 +909,17 @@ class _GokCizer extends CustomPainter {
 // ------------------------------------------------------------------ Durak etiketi
 
 class _Etiket extends StatelessWidget {
-  const _Etiket({super.key, required this.ada, required this.sira, required this.motor, required this.yildiz, required this.acik, required this.yakinda, required this.simdiki, required this.onTap});
+  const _Etiket({super.key, required this.ada, required this.sira, required this.motor, required this.yildiz, required this.acik, required this.simdiki, required this.onTap});
   final Ada ada;
   final int sira, yildiz;
   final Motor motor;
-  final bool acik, yakinda, simdiki;
+  final bool acik, simdiki;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final s = motor.yer.s, k = s > 1 ? 1 + (s - 1) * .8 : 1.0;
-    final durum = acik ? (yildiz > 0 ? '3 yıldızdan $yildiz yıldız. Oyna' : 'Oyna') : (yakinda ? 'Yakında açılacak' : 'Kilitli');
+    final durum = acik ? (yildiz > 0 ? '3 yıldızdan $yildiz yıldız. Oyna' : 'Oyna') : 'Kilitli';
     final ad = simdiki ? '${ada.ad}: oyna' : ada.ad;
     return AnimatedBuilder(
       animation: motor,
@@ -936,10 +964,10 @@ class _Etiket extends StatelessWidget {
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(yakinda ? Icons.schedule_rounded : Icons.lock_rounded, size: 14 * k, color: const Color(0xFF5B678C)),
+                        Icon(Icons.lock_rounded, size: 14 * k, color: const Color(0xFF5B678C)),
                         SizedBox(width: 3 * k),
                         Text(
-                          yakinda ? 'Yakında' : 'Kilitli',
+                          'Kilitli',
                           style: yazi(13.5 * k, kalinlik: FontWeight.w700, renk: const Color(0xFF5B678C), satir: 1.15),
                         ),
                       ],

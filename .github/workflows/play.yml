@@ -1,0 +1,43 @@
+name: Android → Google Play paketi
+
+# Mağaza sürümü: magaza-v* etiketi gönderilince imzalı AAB üretir. Play Console'a yüklemez, yayımlamaz.
+on:
+  push:
+    tags: ['magaza-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: '3.50.2'
+
+jobs:
+  paket:
+    name: İmzalı AAB
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults: { run: { working-directory: app } }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Yükleme imzası
+        env:
+          ANAHTAR: ${{ secrets.PLAY_IMZA_ANAHTARI }}
+          SIFRE: ${{ secrets.PLAY_IMZA_SIFRESI }}
+        run: |
+          if [ -z "$ANAHTAR" ] || [ -z "$SIFRE" ]; then echo "::error::PLAY_IMZA_ANAHTARI ve PLAY_IMZA_SIFRESI gerekli"; exit 1; fi
+          echo "$ANAHTAR" | base64 -d > "$RUNNER_TEMP/play.jks"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=yukleme\nkeyPassword=%s\n' "$RUNNER_TEMP/play.jks" "$SIFRE" "$SIFRE" > android/key.properties
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build appbundle --release --build-number ${{ github.run_number }} --dart-define=MAGAZA=true
+      - uses: actions/upload-artifact@v4
+        with: { name: play-aab, path: app/build/app/outputs/bundle/release/app-release.aab, if-no-files-found: error, retention-days: 30 }
+      - name: Temizlik
+        if: always()
+        run: rm -f "$RUNNER_TEMP/play.jks" android/key.properties

@@ -378,14 +378,14 @@ void main() {
     test('Pro kodla açılır, internetsiz sürer, günü gelince biter', () async {
       final d = await Duzenek.kur();
       d.durum.profilEkle('Ela', 1, KarakterTuru.kedi);
-      final ada = adaBul('1-toplama');
+      final ada = adaBul('1-cikarma');
       expect(d.durum.proGerekli(ada), isTrue);
       await d.hesap.kayitOl('veli@example.com', 'gizli-sifre');
       expect((await hataBekle(d.hesap.kodGir('YANLIS'))).mesaj, contains('geçerli değil'));
       await d.hesap.kodGir(' mmab-2345 ');
       expect(d.durum.proGerekli(ada), isFalse);
       expect(d.durum.acikMi(ada), isFalse, reason: 'Pro sırayı atlatmaz');
-      d.durum.profil!.adalar['1-sayma'] = 3;
+      d.durum.profil!.adalar['1-toplama'] = 3;
       expect(d.durum.acikMi(ada), isTrue);
       d.sunucu.cevrimdisi = true;
       d.yeniden();

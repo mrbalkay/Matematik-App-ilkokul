@@ -149,7 +149,15 @@ class Durum extends ChangeNotifier {
   /// Ebeveyn hesabından gelen Pro. Bitiş tarihine kadar internetsiz de geçerlidir; null süresizdir.
   bool _pro = false;
   DateTime? proBitis;
-  bool get proEtkin => _pro && (proBitis == null || _saat().isBefore(proBitis!));
+  bool get hesapPro => _pro && (proBitis == null || _saat().isBefore(proBitis!));
+
+  /// Mağazadan alınan üyeliğin süren olarak son görüldüğü an. Mağazaya ulaşılamazsa [_magazaGuven] kadar geçerlidir.
+  DateTime? _magazaGorulme;
+  static const _magazaGuven = Duration(days: 30);
+  bool get magazaUyesi => _magazaGorulme != null && _saat().difference(_magazaGorulme!) < _magazaGuven;
+
+  /// Hesaptaki ya da mağazadaki üyelik bütün adaları açar
+  bool get proEtkin => hesapPro || magazaUyesi;
 
   Profil? get profil => profiller.where((p) => p.id == _secili).firstOrNull;
 
@@ -167,6 +175,7 @@ class Durum extends ChangeNotifier {
       demoAcik = !Derleme.magaza && (j['demoAcik'] as bool? ?? false);
       _pro = j['pro'] as bool? ?? false;
       proBitis = DateTime.tryParse(j['proBitis'] as String? ?? '');
+      _magazaGorulme = DateTime.tryParse(j['magaza'] as String? ?? '');
     } catch (e) {
       // Bozuk kayıt uygulamayı kilitlemesin; ham metin yedeklenir, baştan başlanır
       debugPrint('Kayıt okunamadı: $e');
@@ -186,6 +195,7 @@ class Durum extends ChangeNotifier {
           'sesAcik': sesAcik,
           'muzikAcik': muzikAcik,
           'demoAcik': demoAcik,
+          'magaza': ?_magazaGorulme?.toIso8601String(),
           if (_pro) ...{'pro': true, 'proBitis': proBitis?.toIso8601String()},
         })));
     notifyListeners();
@@ -228,14 +238,14 @@ class Durum extends ChangeNotifier {
   }
 
   // --- Adalar
-  /// Ücretsiz değilse Pro gerekir (satış henüz yok: "yakında"; üyelik koduyla açılır)
+  /// Ücretsiz değilse üyelik gerekir
   bool proGerekli(Ada ada) => !ada.ucretsiz && !demoAcik && !proEtkin;
 
-  /// Önceki ada bitirilmeden sıradaki açılmaz
+  /// Ücretsiz adalar baştan açıktır; ötekiler önceki ada bitirilmeden açılmaz
   bool sirasiGeldi(Ada ada) {
     final l = dunyaBul(ada.sinif).adalar;
     final i = l.indexWhere((a) => a.id == ada.id);
-    return i == 0 || (profil?.adalar.containsKey(l[i - 1].id) ?? false);
+    return ada.ucretsiz || i == 0 || (profil?.adalar.containsKey(l[i - 1].id) ?? false);
   }
 
   /// Demoda bütün adalar sıra beklemeden açılır
@@ -347,11 +357,17 @@ class Durum extends ChangeNotifier {
     _kaydet();
   }
 
+  void magazaUyeligiAyarla(bool etkin) {
+    if (!etkin && _magazaGorulme == null) return;
+    _magazaGorulme = etkin ? _saat() : null;
+    _kaydet();
+  }
+
   // --- Yedek
   /// Bugün herhangi bir çocuk bir dakikadan uzun oynadıysa o profiller
   Iterable<Profil> get bugunOynayanlar => profiller.where((p) => (p.saniyeler[gunAnahtari()] ?? 0) >= 60);
 
-  /// Hesaba yedeklenen kısım: profiller ve süre sınırı. Ses, müzik, demo ve Pro cihazda kalır. Dakikaların son 60 günü yeter.
+  /// Hesaba yedeklenen kısım: profiller ve süre sınırı. Ses, müzik, demo ve üyelik cihazda kalır. Dakikaların son 60 günü yeter.
   Map<String, dynamic> disaAktar() {
     final sinir = gunAnahtari(_saat().subtract(const Duration(days: 60)));
     return {
