@@ -16,7 +16,7 @@ use Matematik\Panel\Panel;
 
 final class Uyeler
 {
-    private const KAYNAK = ['kod' => 'üyelik koduyla', 'yonetici' => 'yönetici verdi', 'apple' => 'App Store', 'google' => 'Google Play'];
+    private const KAYNAK = ['kod' => 'hediye koduyla', 'yonetici' => 'yönetici verdi', 'apple' => 'App Store', 'google' => 'Google Play'];
 
     public static function goster(): void
     {
@@ -77,9 +77,9 @@ final class Uyeler
         $h .= Gorunum::bolum('Bağlı cihazlar', $c === [] ? Gorunum::bos('Bağlı cihaz yok.') : Gorunum::tablo(['Kurulum', 'Cihaz', 'Sürüm', '#Oyun', 'Son görülme'], array_map(static fn (array $r): array => [
             Gorunum::kurulum($r['id'], $r['uuid']), Gorunum::cihaz($r), Gorunum::e($r['surum']), Gorunum::n($r['oyun']), Zaman::goster($r['son']),
         ], $c)));
-        $k = Vt::hepsi('SELECT k.kod, k.gun, x.zaman FROM kod_kullanimlari x JOIN uyelik_kodlari k ON k.id = x.kod_id WHERE x.uye_id = ? ORDER BY x.zaman DESC', [$id]);
+        $k = Vt::hepsi('SELECT k.id, k.kod, k.gun, x.zaman FROM kod_kullanimlari x JOIN uyelik_kodlari k ON k.id = x.kod_id WHERE x.uye_id = ? ORDER BY x.zaman DESC', [$id]);
         if ($k !== []) {
-            $h .= Gorunum::bolum('Kullandığı kodlar', Gorunum::tablo(['Kod', '#Gün', 'Zaman'], array_map(static fn (array $r): array => ['<code>' . Uyelik::kodGoster($r['kod']) . '</code>', (string) $r['gun'], Zaman::goster($r['zaman'])], $k)));
+            $h .= Gorunum::bolum('Kullandığı kodlar', Gorunum::tablo(['Kod', '#Gün', 'Zaman'], array_map(static fn (array $r): array => ['<a class="kod" href="' . Panel::KOK . '/kodlar/' . $r['id'] . '">' . Uyelik::kodGoster($r['kod']) . '</a>', (string) $r['gun'], Zaman::goster($r['zaman'])], $k)));
         }
         $h .= Gorunum::bolum('Son kullanım', Kurulumlar::cizelge('uye_id', $id), '<span class="soluk">Girişliyken, son 200 olay</span>')
             . Gorunum::bolum('Hesap işlemleri', '<div class="islemler">' . Form::post("/uyeler/$id/oturumlar", '', 'Oturumlarını kapat', 'sade')

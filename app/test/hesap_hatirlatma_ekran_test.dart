@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matematik/cekirdek/bildirim_plan.dart';
 import 'package:matematik/cekirdek/bildirimler.dart';
+import 'package:matematik/cekirdek/derleme.dart';
 import 'package:matematik/cekirdek/durum.dart';
 import 'package:matematik/cekirdek/kullanim.dart';
 import 'package:matematik/cekirdek/mufredat.dart';
@@ -259,7 +260,9 @@ void main() {
     await bitir(t, d);
   });
 
-  testWidgets('iOS: üyelik kodu girişi ve kod sözü yok', (t) async {
+  testWidgets('App Store sürümü: kod girişi ve kod sözü yok', (t) async {
+    Derleme.magaza = true;
+    addTearDown(() => Derleme.magaza = false);
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     final d = await duzenek(t);
     await kur(t, const EbeveynEkrani(), durum: d.durum, yasam: d.yasam);
@@ -272,6 +275,31 @@ void main() {
     expect(find.text('Ücretsiz üyelik'), findsOneWidget);
     expect(k('kod_gir'), findsNothing);
     expect(find.textContaining(RegExp('kod', caseSensitive: false)), findsNothing);
+    await bitir(t, d);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('hediye kodu: hesapsız ebeveyn hesap açar, kodu yazar, adalar açılır (iOS deneme sürümü)', (t) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    final d = await duzenek(t);
+    await kur(t, const EbeveynEkrani(), durum: d.durum, yasam: d.yasam);
+    await kapidanGec(t);
+    final kilitli = dunyalar.expand((x) => x.adalar).firstWhere(d.durum.proGerekli);
+    await dokun(t, 'hediye_kodu');
+    expect(find.text('Hediye kodunuz için'), findsOneWidget);
+    await goruntuAl(t, 'hediye_form');
+    await t.enterText(k('form_eposta'), 'veli@example.com');
+    await t.enterText(k('form_sifre'), 'gizli-sifre');
+    await dokun(t, 'form_onay');
+    await dokun(t, 'form_gonder');
+    await bekle(t);
+    expect(k('kod_alani'), findsOneWidget, reason: 'kod penceresi kendiliğinden gelir');
+    await t.enterText(k('kod_alani'), 'mmab-2345');
+    await dokun(t, 'kod_gonder');
+    await bekle(t);
+    expect(find.textContaining('Hediyeniz açıldı!'), findsOneWidget);
+    await goruntuAl(t, 'hediye_acildi');
+    expect(d.durum.proGerekli(kilitli), isFalse);
     await bitir(t, d);
     debugDefaultTargetPlatformOverride = null;
   });

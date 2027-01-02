@@ -57,7 +57,7 @@ TestFlight'ı etkilemez; App Store'a göndermeden önce çözülmelidir:
   Elle derlerken: `--dart-define=MAGAZA=true`. Hangisi olduğu akışın özet sayfasında yazar.
 - Mağaza sürümünde satış yoktur ve ücretsiz olmayan adalar kilitli görünür. Apple bunu yine eksik içerik sayabilir; kesin
   çözüm bütün adaları açmak ya da uygulama içi satın alma eklemektir.
-- iOS'ta üyelik kodu girilemez ve koddan söz edilmez (Kural 3.1.1). Kodu Android'de kullanan ebeveyn iOS'ta giriş yapınca
+- App Store sürümünde hediye kodu girilemez ve koddan söz edilmez (Kural 3.1.1); TestFlight deneme sürümünde girilir. Kodu Android'de kullanan ebeveyn iOS'ta giriş yapınca
   Pro yine açılır. Kural 3.1.3(b) bunun için aynı üyeliğin iOS'ta da satılmasını ister; Apple itiraz edebilir.
 - Sürüm numarası: App Store Connect'teki ile `app/pubspec.yaml` içindeki aynı olmalıdır.
 - `/gizlilik` ve `/destek` sayfaları yayında olmalıdır.

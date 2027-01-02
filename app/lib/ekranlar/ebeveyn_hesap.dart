@@ -34,6 +34,9 @@ Future<void> gizlilikAc(BuildContext context) async {
 
 void _ac(BuildContext c, Widget e) => unawaited(Navigator.of(c).push(gecis<void>(e)));
 
+/// Pro hesaba işlenir: hesabı olmayan önce açar ya da giriş yapar, kod penceresi ardından gelir
+void hediyeKoduAc(BuildContext c) => _ac(c, c.read<Hesap?>()?.acik ?? false ? const HesapEkrani(kodAc: true) : const HesapFormu(kayit: true, kodIcin: true));
+
 /// Ebeveyn bölümündeki özet kart
 class HesapKarti extends StatelessWidget {
   const HesapKarti(this.h, {super.key});
@@ -50,7 +53,7 @@ class HesapKarti extends StatelessWidget {
           if (!h.acik || u == null) ...[
             if (h.oturumDustu) const Padding(padding: EdgeInsets.only(bottom: 10), child: BilgiKutusu(ust: 0, baslik: 'Oturumunuz kapandı', metin: 'Yedeklemenin sürmesi için yeniden giriş yapın. Bu cihazdaki ilerleme duruyor.')),
             Text('İsteğe bağlıdır; oyunlar hesapsız da oynanır.', style: yazi(16, kalinlik: FontWeight.w600, satir: 1.3)),
-            for (final (s, m) in [(Icons.cloud_done_rounded, 'İlerlemeyi yedekleyin'), (Icons.phonelink_rounded, 'Yeni telefona ya da tablete taşıyın'), if (Derleme.kodGirisi) (Icons.card_membership_rounded, 'Üyelik koduyla Pro’yu açın')]) _Madde(s, m),
+            for (final (s, m) in [(Icons.cloud_done_rounded, 'İlerlemeyi yedekleyin'), (Icons.phonelink_rounded, 'Yeni telefona ya da tablete taşıyın'), if (Derleme.kodGirisi) (Icons.card_membership_rounded, 'Hediye koduyla Pro’yu açın')]) _Madde(s, m),
             const SizedBox(height: 12),
             ZiplayanDugme(key: const ValueKey('hesap_ac'), renk: Renk.murekkep, altRenk: Colors.black, kalinlik: 4, yaricap: 22, onTap: () => _ac(context, const HesapFormu(kayit: true)), child: FittedBox(child: Text('Hesap aç', style: yazi(18, renk: Colors.white)))),
             const SizedBox(height: 8),
@@ -198,8 +201,11 @@ class _Gonder extends StatelessWidget {
 bool epostaGecerli(String s) => s.trim().length <= 190 && RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$').hasMatch(s.trim());
 
 class HesapFormu extends StatefulWidget {
-  const HesapFormu({super.key, required this.kayit});
+  const HesapFormu({super.key, required this.kayit, this.kodIcin = false});
   final bool kayit;
+
+  /// Hediye kodu için gelindi: giriş bitince kod penceresi açılır
+  final bool kodIcin;
 
   @override
   State<HesapFormu> createState() => _HesapFormuState();
@@ -231,13 +237,14 @@ class _HesapFormuState extends State<HesapFormu> with _Istek {
     final h = context.read<Hesap?>()!;
     if (!await calistir(() => _kayit ? h.kayitOl(_eposta.text, _sifre.text) : h.girisYap(_eposta.text, _sifre.text)) || !mounted) return;
     TextInput.finishAutofillContext();
-    unawaited(Navigator.of(context).pushReplacement(gecis<void>(const HesapEkrani())));
+    unawaited(Navigator.of(context).pushReplacement(gecis<void>(HesapEkrani(kodAc: widget.kodIcin))));
   }
 
   @override
   Widget build(BuildContext context) => EbeveynSayfasi(
         baslik: _kayit ? 'Hesap aç' : 'Giriş yap',
         kartlar: [
+          if (widget.kodIcin) const BilgiKutusu(ust: 0, baslik: 'Hediye kodunuz için', metin: 'Pro hesabınıza işlenir; telefon değişse de kalır. Hesap açın ya da giriş yapın, ardından kodu yazın.'),
           EbeveynKart(
             child: AutofillGroup(
               child: Column(
@@ -379,7 +386,10 @@ class _SifreUnuttumEkraniState extends State<SifreUnuttumEkrani> with _Istek {
 // ------------------------------------------------------------------ Hesap ekranı
 
 class HesapEkrani extends StatefulWidget {
-  const HesapEkrani({super.key});
+  const HesapEkrani({super.key, this.kodAc = false});
+
+  /// Açılınca hediye kodu sorulur
+  final bool kodAc;
 
   @override
   State<HesapEkrani> createState() => _HesapEkraniState();
@@ -388,6 +398,18 @@ class HesapEkrani extends StatefulWidget {
 class _HesapEkraniState extends State<HesapEkrani> with _Istek {
   bool _cikiliyor = false;
   String? _bilgi;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.kodAc && Derleme.kodGirisi) WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_kodGir()));
+  }
+
+  Future<void> _kodGir() async {
+    if (!mounted || !await _formAc(context, const _KodFormu()) || !mounted) return;
+    final b = context.read<Durum>().proBitis;
+    setState(() => _bilgi = 'Hediyeniz açıldı! Pro${b == null ? '' : ' ${tarihYazi(b)} gününe kadar'} sizin.');
+  }
 
   Future<bool> _yap(Future<void> Function() is_, String bilgi) async {
     setState(() => _bilgi = null);
@@ -509,17 +531,15 @@ class _HesapEkraniState extends State<HesapEkrani> with _Istek {
               Text(
                   d.proEtkin
                       ? (d.proBitis == null ? 'Bütün adalar açık.' : 'Bütün adalar ${tarihYazi(d.proBitis!)} gününe kadar açık. İnternet olmadan da çalışır.')
-                      : 'Her sınıfın ilk adası ücretsizdir.${Derleme.kodGirisi ? ' Üyelik kodunuz varsa bütün adaları açabilirsiniz.' : ''}',
+                      : 'Her sınıfın ilk adası ücretsizdir.${Derleme.kodGirisi ? ' Hediye kodunuz varsa bütün adaları açabilirsiniz.' : ''}',
                   style: yazi(16, kalinlik: FontWeight.w600, satir: 1.3)),
               if (Derleme.kodGirisi) ...[
                 const SizedBox(height: 12),
                 SatirDugmesi(
                   key: const ValueKey('kod_gir'),
-                  simge: Icons.confirmation_number_rounded,
-                  metin: 'Üyelik kodu gir',
-                  onTap: () async {
-                    if (await _formAc(context, const _KodFormu())) setState(() => _bilgi = 'Kod kullanıldı, Pro açıldı.');
-                  },
+                  simge: Icons.card_giftcard_rounded,
+                  metin: 'Hediye kodu gir',
+                  onTap: () => unawaited(_kodGir()),
                 ),
               ],
             ],
@@ -686,8 +706,8 @@ class _KodFormuState extends State<_KodFormu> with _Istek {
 
   @override
   Widget build(BuildContext context) => _Pencere(
-        simge: Icons.confirmation_number_rounded,
-        baslik: 'Üyelik kodu',
+        simge: Icons.card_giftcard_rounded,
+        baslik: 'Hediye Pro kodu',
         children: [
           EbeveynAlani(key: const ValueKey('kod_alani'), etiket: 'Kod', denetci: _kod, buyukHarf: true, sonIslem: TextInputAction.done, onBitti: () => unawaited(_gonder())),
           _hataYazisi(hata),

@@ -483,6 +483,10 @@ class _ProKarti extends StatelessWidget {
                   ],
                 ),
               ),
+            if (Derleme.kodGirisi && !d.proEtkin && context.watch<Hesap?>() != null) ...[
+              const SizedBox(height: 14),
+              SatirDugmesi(key: const ValueKey('hediye_kodu'), simge: Icons.card_giftcard_rounded, metin: 'Hediye kodu gir', onTap: () => hediyeKoduAc(context)),
+            ],
           ],
         ),
       );
@@ -506,7 +510,7 @@ class _GizlilikKarti extends StatelessWidget {
                 Expanded(
                   child: Text(
                     'Takma ad ve ilerleme bu cihazda tutulur; yalnızca siz hesap açıp yedeklerseniz sunucumuza şifreli olarak kopyalanır. '
-                    'Reklam ve üçüncü taraf izleme yoktur. Soruları cihazın kendi metin okuma hizmeti seslendirir.'
+                    'Reklam ve üçüncü taraf izleme yoktur. Öğretmenin sesi uygulamanın içinde kayıtlıdır.'
                     '${defaultTargetPlatform == TargetPlatform.iOS ? ' iCloud yedeği açıksa kayıtlar sizin yedeğinizde de yer alır.' : ''}',
                     style: yazi(16, kalinlik: FontWeight.w600, satir: 1.32),
                   ),

@@ -5,6 +5,7 @@ require __DIR__ . '/ortak.php';
 
 use Matematik\Cekirdek\Vt;
 use Matematik\Cekirdek\Zaman;
+use Matematik\Hizmet\Uyelik;
 use Matematik\Panel\Totp;
 
 $t = Tarayici::yonetici();
@@ -103,8 +104,15 @@ $t->git('/mathx/kodlar');
 $t->yolla('/mathx/kodlar/ekle', ['gun' => '90', 'hak' => '2', 'adet' => '3', 'son_tarih' => Zaman::gun(), 'aciklama' => '<b>okul</b>']);
 esit(3, (int) Vt::deger('SELECT COUNT(DISTINCT kod) FROM uyelik_kodlari'), 'üç kod');
 icerir('&lt;b&gt;okul', $t->git('/mathx/kodlar')['govde'], 'HTML kaçırılır');
-$c = Vt::satir('SELECT id, kod FROM uyelik_kodlari LIMIT 1');
+$c = Vt::satir('SELECT id, kod FROM uyelik_kodlari ORDER BY id LIMIT 1');
+icerir(Uyelik::kodGoster($c['kod']) . "\n", $t->git("/mathx/kodlar?m=eklendi&ilk={$c['id']}")['govde'], 'yeni kodlar toplu kopyalanır');
+icerir('Bu kodu henüz kimse kullanmadı', $t->git("/mathx/kodlar/{$c['id']}")['govde'], 'kullanılmamış kodun ayrıntısı');
 esit(90, api('POST', '/uye/kod', ['kod' => $c['kod']], $uye)['json']['gun'], 'bugün sona eren kod gün boyu geçerli');
+$g = $t->git("/mathx/kodlar/{$c['id']}")['govde'];
+icerir($e, $g, 'kodu kullanan üye görünür');
+icerir('90 günlük Pro hediyeniz var', $g, 'gönderilecek mesaj hazır');
+icerir('en geç ' . date('d.m.Y', strtotime(Zaman::gun())) . ' günü', $g, 'mesajda son geçerli gün yazar');
+esit(404, $t->git('/mathx/kodlar/99999')['durum'], 'olmayan kod');
 $t->yolla("/mathx/kodlar/{$c['id']}/kapat", []);
 esit(1, (int) Vt::deger('SELECT devre_disi FROM uyelik_kodlari WHERE id = ?', [$c['id']]), 'kod kapandı');
 

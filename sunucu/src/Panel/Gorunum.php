@@ -17,7 +17,7 @@ final class Gorunum
         'oyunlar' => ['/oyunlar', 'Oyunlar', 'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.2 6.1L12 16.700l-5.500 3 1.200-6.100L3.200 9.400l6.100-.8z'],
         'kurulumlar' => ['/kurulumlar', 'Kurulumlar', 'M7 3h10v18H7zM11 18h2'],
         'uyeler' => ['/uyeler', 'Üyeler', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c0-3.500 3.500-5.500 8-5.500s8 2 8 5.500z'],
-        'kodlar' => ['/kodlar', 'Üyelik kodları', 'M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4zM14 8v8'],
+        'kodlar' => ['/kodlar', 'Hediye Pro kodları', 'M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4zM14 8v8'],
         'ziyaretler' => ['/ziyaretler', 'Ziyaretler', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18'],
         'bildirimler' => ['/bildirimler', 'Bildirimler', 'M6 17V11a6 6 0 0 1 12 0v6l1.500 1.500h-15zM10 21h4'],
         'ayarlar' => ['/ayarlar', 'Ayarlar', 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4'],
