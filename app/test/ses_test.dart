@@ -170,7 +170,7 @@ void main() {
 
   testWidgets('açılış müziği çalar, söz sırasında kısılır, ekrandan çıkınca söner', (t) async {
     final c = await ac(t);
-    await c.gercekte(() => Ses.muzik(Parca.acilis), 300);
+    await c.gercekte(() => Ses.muzik(Muzik.acilis), 300);
     expect(c.muzik, contains('resume'));
     c.muzik.clear();
     await c.gercekte(() => Ses.konus('Merhaba!'), 600);
@@ -184,7 +184,7 @@ void main() {
   testWidgets('müzik yüklenirken başlayan söz de müziği kısar', (t) async {
     final c = await ac(t), tut = Completer<void>();
     c.bekle = tut.future;
-    await c.gercekte(() => Ses.muzik(Parca.acilis));
+    await c.gercekte(() => Ses.muzik(Muzik.acilis));
     await c.gercekte(() => Ses.konus('Merhaba!'));
     c.muzik.clear();
     await c.gercekte(tut.complete, 600);
@@ -199,7 +199,7 @@ void main() {
     final c = await ac(t);
     void asama(List<AppLifecycleState> l) => l.forEach(t.binding.handleAppLifecycleStateChanged);
     addTearDown(() => asama(const [AppLifecycleState.resumed]));
-    await c.gercekte(() => Ses.muzik(Parca.acilis), 300);
+    await c.gercekte(() => Ses.muzik(Muzik.acilis), 300);
     await c.gercekte(() => asama(const [AppLifecycleState.inactive]));
     expect(c.muzik.last, 'pause');
     await c.gercekte(() => asama(const [AppLifecycleState.resumed]));
@@ -211,7 +211,7 @@ void main() {
   testWidgets('müzik düğmesi müziği duraklatıp sürdürür, sözü susturmaz', (t) async {
     final c = await ac(t);
     addTearDown(() => Ses.muzikAcik = true);
-    await c.gercekte(() => Ses.muzik(Parca.oyun), 300);
+    await c.gercekte(() => Ses.muzik(Muzik.oyun), 300);
     await c.gercekte(() => Ses.muzikAcik = false, 700);
     expect(c.muzik.last, 'pause');
     c.muzik.clear();
@@ -226,9 +226,9 @@ void main() {
 
   testWidgets('parça değişince eskisi söner, yenisi yüklenip çalar', (t) async {
     final c = await ac(t);
-    await c.gercekte(() => Ses.muzik(Parca.acilis), 300);
+    await c.gercekte(() => Ses.muzik(Muzik.acilis), 300);
     c.muzik.clear();
-    await c.gercekte(() => Ses.muzik(Parca.oyun), 1000);
+    await c.gercekte(() => Ses.muzik(Muzik.oyun), 1000);
     expect(c.muzik.where((m) => m != 'setVolume'), ['stop', 'setSourceUrl', 'resume']);
   });
 
@@ -236,7 +236,7 @@ void main() {
     final c = await ac(t);
     Ses.acik = false;
     addTearDown(() => Ses.acik = true);
-    await c.gercekte(() => Ses.muzik(Parca.acilis), 300);
+    await c.gercekte(() => Ses.muzik(Muzik.acilis), 300);
     expect(c.muzik, isEmpty);
   });
 

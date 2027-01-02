@@ -63,15 +63,15 @@ void main() {
     final d = (await t.runAsync(testDurumu))!;
     d.profilEkle('Ela', 1, KarakterTuru.kedi);
     await kur(t, const ProfillerEkrani(), durum: d);
-    expect(Ses.istenenParca, Parca.acilis);
+    expect(Ses.istenenParca, Muzik.acilis);
     await t.tap(find.text('Ela'));
     await t.pump(const Duration(seconds: 1));
     await t.pump(const Duration(seconds: 1));
     expect(find.byType(HaritaEkrani), findsOneWidget);
-    expect(Ses.istenenParca, Parca.oyun);
+    expect(Ses.istenenParca, Muzik.oyun);
     t.state<NavigatorState>(find.byType(Navigator)).pop();
     await t.pump(const Duration(seconds: 1));
-    expect(Ses.istenenParca, Parca.acilis);
+    expect(Ses.istenenParca, Muzik.acilis);
     await kapat(t);
     expect(Ses.istenenParca, isNull);
   });

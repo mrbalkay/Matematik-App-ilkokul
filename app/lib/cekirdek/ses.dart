@@ -14,11 +14,11 @@ import 'ses_kaynagi_web.dart' if (dart.library.io) 'ses_kaynagi_dosya.dart';
 enum Efekt { dokun, dogru, yanlis, pat, hop, dus, yildiz, tren, roket, para, miyav, hav, cikcik, yut, kutlama }
 
 /// Arka plan müziği. Dosyalar: assets/ses/ altında, adıyla .mp3. Oyunda soru çözülürken geride kalması için daha kısıktır.
-enum Parca {
+enum Muzik {
   acilis(.4),
   oyun(.24);
 
-  const Parca(this.ses);
+  const Muzik(this.ses);
   final double ses;
 }
 
@@ -73,7 +73,7 @@ abstract final class Ses {
 
   /// Müzik ayrı oynatıcıdan çıkar; söz başlayınca kısılır
   static AudioPlayer? _muzikci;
-  static Parca? _istenenParca, _calanParca;
+  static Muzik? _istenenParca, _calanParca;
   static double _muzikSes = 0;
   static Timer? _kisma;
   static Future<void> _muzikKuyrugu = Future.value();
@@ -146,14 +146,14 @@ abstract final class Ses {
   }
 
   /// Ekranın müziği; sürekli döner. Parça değişince eskisi yumuşakça söner, null susturur.
-  static void muzik(Parca? p) {
+  static void muzik(Muzik? p) {
     if (p == _istenenParca) return;
     _istenenParca = p;
     _muzikGecir();
   }
 
   @visibleForTesting
-  static Parca? get istenenParca => _istenenParca;
+  static Muzik? get istenenParca => _istenenParca;
 
   static bool get _muzikCaliyor => _muzikci?.state == PlayerState.playing;
   static bool get _muzikSurer => _muzikAcik && _istenenParca != null && _istenenParca == _calanParca;

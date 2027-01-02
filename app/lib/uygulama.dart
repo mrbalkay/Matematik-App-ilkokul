@@ -131,8 +131,8 @@ class _GecisIzci extends NavigatorObserver {
   /// Müzik en üstteki oyun ekranına uyar. Ebeveyn bölümü ve pencereler alttakinin müziğini sürdürür.
   void _muzik() => Ses.muzik(_yigin.reversed
       .map((r) => switch (_ekran(r) ?? (r == _yigin.first ? ilk : null)) {
-            ProfillerEkrani() || CocukEkleEkrani() => Parca.acilis,
-            HaritaEkrani() || OyunEkrani() || OdulEkrani() || CikartmalarEkrani() || DolapEkrani() || BulmacaEkrani() || SureDolduEkrani() => Parca.oyun,
+            ProfillerEkrani() || CocukEkleEkrani() => Muzik.acilis,
+            HaritaEkrani() || OyunEkrani() || OdulEkrani() || CikartmalarEkrani() || DolapEkrani() || BulmacaEkrani() || SureDolduEkrani() => Muzik.oyun,
             _ => null,
           })
       .nonNulls
