@@ -20,6 +20,9 @@ concurrency:
 jobs:
   denetim:
     name: Analiz ve test
+    strategy:
+      fail-fast: false
+      matrix: { parca: [0, 1, 2, 3] }
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults: { run: { working-directory: app } }
@@ -28,12 +31,14 @@ jobs:
       - uses: subosito/flutter-action@v2
         with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
       - run: flutter pub get
-      - run: flutter analyze
-      - run: flutter test
+      # Test dosyaları dört işe bölünür, birlikte koşar; her dosya tam bir işte çalışır
+      - if: matrix.parca == 0
+        run: flutter analyze
+      - run: flutter test $(find test -name '*_test.dart' | sort | awk 'NR % 4 == ${{ matrix.parca }}')
       - name: Ekran görüntüleri
         if: always()
         uses: actions/upload-artifact@v4
-        with: { name: ekran-goruntuleri, path: app/build/goruntu, if-no-files-found: ignore, retention-days: 7 }
+        with: { name: "ekran-goruntuleri-${{ matrix.parca }}", path: app/build/goruntu, if-no-files-found: ignore, retention-days: 7 }
 
   android:
     name: Android (demo APK)

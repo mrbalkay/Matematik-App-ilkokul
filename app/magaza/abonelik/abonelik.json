@@ -1,0 +1,11 @@
+{
+  "grup": "Matematik Maceram Üyelik",
+  "grup_gorunen": "Üyelik",
+  "ana_bolge": "TUR",
+  "inceleme_notu": "Map > tap a locked island > \"Büyükler için\" > parental gate (hold the lock, then answer the multiplication) > choose a period. Opens all islands.",
+  "urunler": [
+    {"kimlik": "matematik_uyelik_yillik", "referans": "Yıllık üyelik", "sure": "ONE_YEAR", "duzey": 1, "fiyat": "799.99", "ad": "Yıllık üyelik", "aciklama": "Bütün adalar bir yıl boyunca açık"},
+    {"kimlik": "matematik_uyelik_aylik", "referans": "Aylık üyelik", "sure": "ONE_MONTH", "duzey": 2, "fiyat": "129.99", "ad": "Aylık üyelik", "aciklama": "Bütün adalar bir ay boyunca açık"},
+    {"kimlik": "matematik_uyelik_haftalik", "referans": "Haftalık üyelik", "sure": "ONE_WEEK", "duzey": 3, "fiyat": "49.99", "ad": "Haftalık üyelik", "aciklama": "Bütün adalar bir hafta boyunca açık"}
+  ]
+}

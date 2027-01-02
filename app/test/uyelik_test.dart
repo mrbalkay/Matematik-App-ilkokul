@@ -1,6 +1,8 @@
 // Mağaza üyeliği: sahte mağazayla. Gerçek ödeme yalnızca App Store ve Google Play deneme hesaplarında denenir.
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show SingleChildScrollView, Size;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matematik/cekirdek/durum.dart';
 import 'package:matematik/cekirdek/mufredat.dart';
@@ -167,6 +169,22 @@ void main() {
       u.dispose();
     });
   }
+
+  // App Store Connect'teki abonelik inceleme görseli bundan hazırlanır
+  testWidgets('üyelik ekranı iOS: Apple koşulları ve bağlantılar', (t) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    final (d, _, u) = (await t.runAsync(kurulum))!;
+    await kur(t, const UyelikEkrani(), durum: d.durum, boyut: const Size(430, 932), yasam: d.yasam);
+    await akit(t, 500);
+    await goruntuAl(t, 'uyelik_ios');
+    expect(find.textContaining('Apple hesabınızdan'), findsOneWidget);
+    expect(find.textContaining('Google'), findsNothing);
+    expect(k('kosullar'), findsOneWidget);
+    expect(k('geri_yukle'), findsOneWidget);
+    await kapat(t);
+    u.dispose();
+    debugDefaultTargetPlatformOverride = null;
+  });
 
   testWidgets('mağazaya ulaşılamazsa yeniden denenir', (t) async {
     final (d, m, u) = (await t.runAsync(kurulum))!;

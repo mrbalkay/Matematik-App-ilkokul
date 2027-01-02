@@ -1,0 +1,34 @@
+name: Abonelikler (App Store Connect)
+
+# Üyelik aboneliklerini app/magaza/abonelik/ içindekilerle kurar. İncelemeye göndermez.
+on:
+  push:
+    branches: ['**']
+    paths: ['app/magaza/abonelik/**', '.github/scripts/asc_abonelik.py', '.github/workflows/abonelik.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: { group: magaza, cancel-in-progress: false }
+
+jobs:
+  kur:
+    name: Abonelikleri kur
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apple anahtarları
+        env:
+          APPLE_DEVELOPER: ${{ secrets.APPLE_DEVELOPER }}
+          S_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          S_ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          S_ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          S_ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: python3 .github/scripts/apple-anahtar.py
+      - run: python3 -m venv "$RUNNER_TEMP/v" && "$RUNNER_TEMP/v/bin/pip" install --quiet 'pyjwt[crypto]' requests
+      - run: '"$RUNNER_TEMP/v/bin/python" .github/scripts/asc_abonelik.py'
+      - name: Temizlik
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc"
