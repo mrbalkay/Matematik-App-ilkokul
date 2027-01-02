@@ -7,6 +7,12 @@
 5. Uygulamayı kapatıp açınca ilerlemenin yerinde durması
 6. Ses, konuşma ve sessiz kullanım
 
+Bu sürümde yeni:
+• Tahterevalli: sayıları karşılaştırma ve sıralama
+• Şekil Bahçesi: şekiller, cisimler, açılar ve çevre
+• Saat Kulesi: saati okuma ve kolları çevirerek kurma
+• Bütün oyun Elif Öğretmen'in sesiyle konuşur; anlaşılmayan bir söz duyarsanız hangi oyunda olduğunu yazın
+
 Bütün adaları görmek için: Ebeveyn bölümü > Demo: tüm adaları aç. Bu anahtar yalnızca deneme sürümlerinde vardır.
 
 Sorun bildirirken telefon modelini ve hangi oyunda olduğunu yazın. Ekran görüntüsü alıp TestFlight'tan doğrudan da gönderebilirsiniz.
