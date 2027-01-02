@@ -13,6 +13,7 @@ import '../cekirdek/tema.dart';
 import '../karakterler/karakter.dart';
 import '../uygulama.dart';
 import 'ebeveyn_parcalar.dart';
+import 'muzik_dugmesi.dart';
 
 /// Kapıyı ayrı ekranda açar. Yalnızca ebeveyn geçerse true döner.
 Future<bool> ebeveynKapisiAc(BuildContext context) async {
@@ -159,11 +160,11 @@ class _EbeveynKapisiState extends State<EbeveynKapisi> with TickerProviderStateM
                 final boy = kisa ? 92.0 : 128.0;
                 return Column(
                   children: [
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                        child: GeriDugmesi('Geri dön', key: const ValueKey('kapi_geri'), onTap: widget.onVazgec),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [GeriDugmesi('Geri dön', key: const ValueKey('kapi_geri'), onTap: widget.onVazgec), const MuzikDugmesi()],
                       ),
                     ),
                     Expanded(

@@ -21,6 +21,7 @@ import 'ebeveyn_hesap.dart';
 import 'ebeveyn_kapi.dart';
 import 'ebeveyn_konular.dart';
 import 'ebeveyn_parcalar.dart';
+import 'muzik_dugmesi.dart';
 
 class EbeveynEkrani extends StatefulWidget {
   const EbeveynEkrani({super.key});
@@ -336,7 +337,10 @@ class _Baslik extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                GeriDugmesi(durum.profil == null ? 'Profillere dön' : 'Haritaya dön', key: const ValueKey('ebeveyn_geri'), onTap: onCik),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [GeriDugmesi(durum.profil == null ? 'Profillere dön' : 'Haritaya dön', key: const ValueKey('ebeveyn_geri'), onTap: onCik), const MuzikDugmesi()],
+                ),
                 if (durum.profiller.length > 1) ...[
                   const SizedBox(height: 10),
                   Wrap(

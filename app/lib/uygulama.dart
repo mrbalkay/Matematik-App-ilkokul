@@ -17,7 +17,9 @@ import 'ekranlar/ebeveyn.dart';
 import 'ekranlar/harita.dart';
 import 'ekranlar/odul.dart';
 import 'ekranlar/profiller.dart';
+import 'ekranlar/profiller_ekle.dart';
 import 'ekranlar/sure_doldu.dart';
+import 'oyunlar/oyun_ekrani.dart';
 
 class Uygulama extends StatefulWidget {
   const Uygulama({super.key, this.ilkEkran = const ProfillerEkrani()});
@@ -29,7 +31,7 @@ class Uygulama extends StatefulWidget {
 
 /// Sistemin geri tuşuna art arda basılınca yalnızca bir ekran kapanır: ekran değişirken gelen ikinci basış yutulur.
 class _UygulamaState extends State<Uygulama> with WidgetsBindingObserver {
-  late final _izci = _GecisIzci(_kilitle, acildi: _ekranAcildi, donuldu: _ekranaDonuldu);
+  late final _izci = _GecisIzci(_kilitle, acildi: _ekranAcildi, donuldu: _ekranaDonuldu, ilk: widget.ilkEkran);
   final _gezgin = GlobalKey<NavigatorState>();
   Timer? _kilit, _davet;
   Bildirimler? _bildirimler;
@@ -49,6 +51,7 @@ class _UygulamaState extends State<Uygulama> with WidgetsBindingObserver {
     _bildirimler?.dokunulan.removeListener(_hatirlatma);
     _kilit?.cancel();
     _davet?.cancel();
+    Ses.muzik(null);
     super.dispose();
   }
 
@@ -118,11 +121,22 @@ class _UygulamaState extends State<Uygulama> with WidgetsBindingObserver {
 Widget? _ekran(Route<dynamic>? r) => r?.settings.arguments is Widget ? r!.settings.arguments! as Widget : null;
 
 class _GecisIzci extends NavigatorObserver {
-  _GecisIzci(this.degisti, {required this.acildi, required this.donuldu});
+  _GecisIzci(this.degisti, {required this.acildi, required this.donuldu, required this.ilk});
   final VoidCallback degisti;
   final void Function(Widget? ekran) acildi;
   final void Function(Widget? kapanan, Widget? ustteki) donuldu;
+  final Widget ilk;
   final _yigin = <Route<dynamic>>[];
+
+  /// Müzik en üstteki oyun ekranına uyar. Ebeveyn bölümü ve pencereler alttakinin müziğini sürdürür.
+  void _muzik() => Ses.muzik(_yigin.reversed
+      .map((r) => switch (_ekran(r) ?? (r == _yigin.first ? ilk : null)) {
+            ProfillerEkrani() || CocukEkleEkrani() => Parca.acilis,
+            HaritaEkrani() || OyunEkrani() || OdulEkrani() || CikartmalarEkrani() || DolapEkrani() || BulmacaEkrani() || SureDolduEkrani() => Parca.oyun,
+            _ => null,
+          })
+      .nonNulls
+      .firstOrNull);
 
   Widget? get ustteki => _ekran(_yigin.lastOrNull);
 
@@ -132,6 +146,7 @@ class _GecisIzci extends NavigatorObserver {
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
     _yigin.add(route);
+    _muzik();
     acildi(_ekran(route));
     if (previousRoute != null) degisti();
   }
@@ -139,6 +154,7 @@ class _GecisIzci extends NavigatorObserver {
   @override
   void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
     _yigin.remove(route);
+    _muzik();
     donuldu(_ekran(route), _ekran(previousRoute));
     degisti();
     // Pencere kapanınca çocuk aynı ekranda kalır, beklemesi gerekmez
@@ -146,12 +162,16 @@ class _GecisIzci extends NavigatorObserver {
   }
 
   @override
-  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) => _yigin.remove(route);
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _yigin.remove(route);
+    _muzik();
+  }
 
   @override
   void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
     final i = oldRoute == null ? -1 : _yigin.indexOf(oldRoute);
     if (newRoute != null) i < 0 ? _yigin.add(newRoute) : _yigin[i] = newRoute;
+    _muzik();
     acildi(_ekran(newRoute));
     degisti();
   }

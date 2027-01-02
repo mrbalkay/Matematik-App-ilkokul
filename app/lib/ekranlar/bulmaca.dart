@@ -15,6 +15,7 @@ import '../cekirdek/tema.dart';
 import '../karakterler/efektler.dart';
 import '../karakterler/karakter.dart';
 import 'harita_balon.dart';
+import 'muzik_dugmesi.dart';
 
 /// Doğru cevap ve yakınındaki iki sayı, karışık sırada. Aynı bulmaca hep aynı seçenekleri verir.
 List<int> bulmacaSecenekleri(PlanliBildirim b) {
@@ -144,7 +145,8 @@ class _BulmacaEkraniState extends State<BulmacaEkrani> with TickerProviderStateM
                         ZiplayanDugme(key: const ValueKey('bulmaca_geri'), etiket: 'Haritaya dön', kalinlik: 4, dolgu: EdgeInsets.zero, onTap: _don, child: const Icon(Icons.arrow_back_ios_new_rounded, color: Renk.murekkep)),
                         const SizedBox(width: 12),
                         Expanded(child: FittedBox(fit: BoxFit.scaleDown, child: Text('Mini bulmaca', style: yazi(30 * (o > 1 ? 1.2 : 1))))),
-                        const SizedBox(width: 60),
+                        const SizedBox(width: 12),
+                        const MuzikDugmesi(),
                       ],
                     ),
                   ),

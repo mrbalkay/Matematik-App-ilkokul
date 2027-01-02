@@ -1,20 +1,23 @@
-"""Açılış müziğini üretir (özgün ezgi, hepsi hesapla; telif sorunu yok). numpy ve ffmpeg gerekir.
+"""Arka plan müziklerini üretir: açılış ve oyun (özgün ezgi, hepsi hesapla; telif sorunu yok). numpy ve ffmpeg gerekir.
 Çalıştırma: python3 arac/muzik.py"""
 import os, subprocess
 import numpy as np
 
 SR = 44100
-VURUS = 60 / 108
 SALLAN = .06  # ikinci yarım vuruşlar hafif gecikir
-OLCU = 20
 rng = np.random.default_rng(7)
-CIKTI = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'ses', 'acilis.mp3')
+CIKTI = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'ses')
 
 NOTA = dict(C=0, D=2, E=4, F=5, G=7, A=9, B=11)
 def hz(n): return 440 * 2 ** ((NOTA[n[0]] + 12 * (int(n[1]) + 1) - 69) / 12)
+
+def basla(tempo, olcu):
+    global VURUS, OLCU, karisim
+    VURUS, OLCU = 60 / tempo, olcu
+    karisim = np.zeros((int(SR * (OLCU * 4 * VURUS + 3)), 2))
+
 def zaman(v): return (v + (SALLAN if v % 1 == .5 else 0)) * VURUS
 
-karisim = np.zeros((int(SR * (OLCU * 4 * VURUS + 3)), 2))
 def ekle(v, ses, guc, yan=0., kayma=0.):
     i = int(SR * (zaman(v) + kayma)); n = min(len(ses), len(karisim) - i)
     karisim[i:i + n, 0] += ses[:n] * guc * np.sqrt((1 - yan) / 2)
@@ -52,6 +55,23 @@ def celik(sn=.06):
     n = int(SR * sn); g = rng.uniform(-1, 1, n); g = g - np.convolve(g, np.ones(6) / 6, 'same')
     return g * np.exp(-70 * np.arange(n) / SR)
 
+def bitir(ad, oran):
+    yol = os.path.join(CIKTI, ad + '.mp3')
+    # Küçük oda yankısı
+    n = int(SR * 1.1); t = np.arange(n) / SR
+    for c in (0, 1):
+        y = rng.normal(0, 1, n) * np.exp(-6.5 * t); y = np.convolve(y, np.ones(8) / 8, 'same'); y /= np.sqrt((y ** 2).sum())
+        N = len(karisim) + n
+        karisim[:, c] += .16 * np.fft.irfft(np.fft.rfft(karisim[:, c], N) * np.fft.rfft(y, N), N)[:len(karisim)]
+    s = int(SR * 1.2); karisim[-s:] *= np.linspace(1, 0, s)[:, None] ** 2
+    k = np.tanh(karisim / np.abs(karisim).max() * 1.5)
+    k *= .85 / np.abs(k).max()
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 's16le', '-ar', str(SR), '-ac', '2', '-i', '-', '-map_metadata', '-1', '-c:a', 'libmp3lame', '-b:a', oran, yol],
+                   input=(k * 32767).astype('<i2').tobytes(), check=True)
+    print(f'{ad}: {len(karisim) / SR:.1f} sn, {os.path.getsize(yol) // 1024} KB')
+
+# ---- Açılış: neşeli, tıngır mıngır
+basla(108, 20)
 AKOR = dict(C=('C3', 'G4 C4 E4 C5'), G=('G2', 'G4 D4 G4 B4'), Am=('A2', 'A4 C4 E4 A4'), F=('F2', 'A4 C4 F4 A4'), Dm=('D3', 'A4 D4 F4 A4'))
 A = ['C', 'G', 'Am', 'F', 'C', 'G', 'F/G', 'C']
 B = ['F', 'C', 'Dm', 'G']
@@ -85,15 +105,30 @@ for o, (ak, ez) in enumerate(zip(duzen, ezgi)):
         v += float(u)
 for k, n in enumerate(('C5', 'E5', 'G5', 'C6', 'E6')): ekle((OLCU - 1) * 4, zil(hz(n), 2.5), .12, .3, .07 * k)
 
-# Küçük oda yankısı
-n = int(SR * 1.1); t = np.arange(n) / SR
-for c in (0, 1):
-    y = rng.normal(0, 1, n) * np.exp(-6.5 * t); y = np.convolve(y, np.ones(8) / 8, 'same'); y /= np.sqrt((y ** 2).sum())
-    N = len(karisim) + n
-    karisim[:, c] += .16 * np.fft.irfft(np.fft.rfft(karisim[:, c], N) * np.fft.rfft(y, N), N)[:len(karisim)]
-s = int(SR * 1.2); karisim[-s:] *= np.linspace(1, 0, s)[:, None] ** 2
-karisim = np.tanh(karisim / np.abs(karisim).max() * 1.5)
-karisim *= .85 / np.abs(karisim).max()
-subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 's16le', '-ar', str(SR), '-ac', '2', '-i', '-', '-map_metadata', '-1', '-c:a', 'libmp3lame', '-b:a', '128k', CIKTI],
-               input=(karisim * 32767).astype('<i2').tobytes(), check=True)
-print(f'{len(karisim) / SR:.1f} sn, {os.path.getsize(CIKTI) // 1024} KB')
+bitir('acilis', '128k')
+
+# ---- Oyun: sakin ve seyrek, soru düşünürken geride kalır. Sonu sessizliğe iner, başa dönüş duyulmaz.
+basla(88, 28)
+AKOR.update(Em=('E2', 'G4 B3 E4 G4'))
+A = ['C', 'Am', 'F', 'G', 'C', 'Am', 'Dm', 'G']
+duzen = ['C', 'F'] + A + ['F', 'G', 'Em', 'Am', 'F', 'C', 'Dm', 'G'] + A + ['F', 'C']
+ezA = ['G4:1.5 E4:.5 G4:2', 'C5:1.5 A4:.5 E4:2', 'F4:1 A4:1 C5:2', 'B4:1.5 A4:.5 G4:2',
+       'G4:1.5 E4:.5 C5:2', 'E5:1.5 C5:.5 A4:2', 'F4:1 A4:1 D5:1 C5:1', 'B4:2 -:2']
+ezB = ['A4:1 C5:1 F5:2', 'D5:1.5 B4:.5 G4:2', 'E5:1 D5:1 B4:2', 'C5:1.5 B4:.5 A4:2', 'A4:1 C5:1 F5:1 E5:1', 'E5:1.5 D5:.5 C5:2', 'D5:1 F5:1 E5:1 D5:1', 'D5:2 -:2']
+ezgi = ['-:4', '-:4'] + ezA + ezB + ezA[:7] + ['B4:1 D5:1 -:2'] + ['C5:1 A4:1 F4:2', 'E4:1 G4:1 C5:2']
+for o, (ad, ez) in enumerate(zip(duzen, ezgi)):
+    v0, son = o * 4, o == OLCU - 1
+    kok, tl = AKOR[ad]; teller = sorted(tl.split(), key=hz)
+    for n in teller[:3]: ekle(v0, yastik(hz(n), 4 * VURUS + .6), .045)
+    ekle(v0, bas(hz(kok), 2.2), .26)
+    # Tek tek çekilen teller
+    for d, k in ((0, 0), (1, 1), (1.5, 2), (2, 3), (3, 2), (3.5, 1)) if not son else ((0, 0), (1, 1), (2, 2), (3, 3)):
+        ekle(v0 + d, tel(hz(teller[k]), 1.4), .17, -.3)
+    v = v0
+    for p in ez.split():
+        n, u = p.split(':')
+        if n != '-':
+            ekle(v, tahta(hz(n), 1.2), .36 * rng.uniform(.9, 1.05), .15)
+            if 10 <= o < 18: ekle(v, zil(2 * hz(n)), .045, .5)
+        v += float(u)
+bitir('oyun', '96k')

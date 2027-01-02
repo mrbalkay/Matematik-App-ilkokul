@@ -16,6 +16,7 @@ import '../karakterler/karakter.dart';
 import '../uygulama.dart';
 import 'ebeveyn_kapi.dart';
 import 'harita.dart';
+import 'muzik_dugmesi.dart';
 
 const _gokUst = Color(0xFF1B1560), _gokAlt = Color(0xFF5243B8), _tepe = Color(0xFF17124C);
 
@@ -177,12 +178,20 @@ class _SureDolduEkraniState extends State<SureDolduEkrani> with SingleTickerProv
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            ZiplayanDugme(
-                              key: const ValueKey('gece_harita'),
-                              renk: Renk.gunes,
-                              altRenk: Renk.gunesKoyu,
-                              onTap: _haritaya,
-                              child: Text('Haritaya dön', style: yazi(22)),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: ZiplayanDugme(
+                                    key: const ValueKey('gece_harita'),
+                                    renk: Renk.gunes,
+                                    altRenk: Renk.gunesKoyu,
+                                    onTap: _haritaya,
+                                    child: Text('Haritaya dön', style: yazi(22)),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                const MuzikDugmesi(),
+                              ],
                             ),
                             const SizedBox(height: 10),
                             ZiplayanDugme(

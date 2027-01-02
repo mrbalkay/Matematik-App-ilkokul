@@ -17,6 +17,7 @@ import '../karakterler/efektler.dart';
 import '../karakterler/karakter.dart';
 import '../oyunlar/oyun_ekrani.dart';
 import 'dolap_cizim.dart';
+import 'muzik_dugmesi.dart';
 
 class DolapEkrani extends StatefulWidget {
   const DolapEkrani({super.key});
@@ -228,10 +229,12 @@ class _DolapEkraniState extends State<DolapEkrani> with TickerProviderStateMixin
               right: 16,
               top: b.top + 8,
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   ZiplayanDugme(etiket: 'Haritaya dön', kalinlik: 4, dolgu: EdgeInsets.zero, onTap: () => Navigator.of(context).maybePop(), child: const Icon(Icons.arrow_back_ios_new_rounded, color: Renk.murekkep)),
+                  const Spacer(),
+                  const MuzikDugmesi(),
+                  const SizedBox(width: 8),
                   AnimatedBuilder(
                     animation: _hayir,
                     builder: (_, c) => Transform.scale(scale: 1 + .16 * tumsek(_hayir.value, 0, 1), child: c),

@@ -11,6 +11,7 @@ import '../cekirdek/mufredat.dart';
 import '../cekirdek/ses.dart';
 import '../cekirdek/sorular.dart';
 import '../cekirdek/tema.dart';
+import '../ekranlar/muzik_dugmesi.dart';
 import '../ekranlar/odul.dart';
 import '../karakterler/karakter.dart';
 import '../uygulama.dart';
@@ -266,7 +267,9 @@ class _OyunEkraniState extends State<OyunEkrani> with WidgetsBindingObserver {
                               ),
                               const SizedBox(width: 12),
                               Expanded(child: _Ilerleme(oran: (_sira + (_dogruOldu ? 1 : 0)) / turSorusu)),
-                              const SizedBox(width: 12),
+                              const SizedBox(width: 10),
+                              const MuzikDugmesi(),
+                              const SizedBox(width: 8),
                               YildizRozeti(yildiz),
                             ],
                           ),

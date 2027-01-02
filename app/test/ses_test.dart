@@ -60,7 +60,7 @@ KonusmaPaketi _paket() {
 void main() {
   setUp(() => Ses.devreDisi = false);
   tearDown(() {
-    Ses.muzik(false);
+    Ses.muzik(null);
     Ses.devreDisi = true;
     Ses.dinleyici = null;
   });
@@ -170,28 +170,28 @@ void main() {
 
   testWidgets('açılış müziği çalar, söz sırasında kısılır, ekrandan çıkınca söner', (t) async {
     final c = await ac(t);
-    await c.gercekte(() => Ses.muzik(true), 300);
+    await c.gercekte(() => Ses.muzik(Parca.acilis), 300);
     expect(c.muzik, contains('resume'));
     c.muzik.clear();
     await c.gercekte(() => Ses.konus('Merhaba!'), 600);
     expect(c.muzik, isNotEmpty);
     expect(c.muzik.toSet(), {'setVolume'});
     await c.gercekte(Ses.sus, 600);
-    await c.gercekte(() => Ses.muzik(false), 900);
+    await c.gercekte(() => Ses.muzik(null), 900);
     expect(c.muzik.last, 'stop');
   });
 
   testWidgets('müzik yüklenirken başlayan söz de müziği kısar', (t) async {
     final c = await ac(t), tut = Completer<void>();
     c.bekle = tut.future;
-    await c.gercekte(() => Ses.muzik(true));
+    await c.gercekte(() => Ses.muzik(Parca.acilis));
     await c.gercekte(() => Ses.konus('Merhaba!'));
     c.muzik.clear();
     await c.gercekte(tut.complete, 600);
     expect(c.muzik, contains('resume'));
     expect(c.muzik.last, 'setVolume');
     await c.gercekte(Ses.sus, 600);
-    await c.gercekte(() => Ses.muzik(false), 900);
+    await c.gercekte(() => Ses.muzik(null), 900);
     expect(c.muzik.last, 'stop');
   });
 
@@ -199,20 +199,44 @@ void main() {
     final c = await ac(t);
     void asama(List<AppLifecycleState> l) => l.forEach(t.binding.handleAppLifecycleStateChanged);
     addTearDown(() => asama(const [AppLifecycleState.resumed]));
-    await c.gercekte(() => Ses.muzik(true), 300);
+    await c.gercekte(() => Ses.muzik(Parca.acilis), 300);
     await c.gercekte(() => asama(const [AppLifecycleState.inactive]));
     expect(c.muzik.last, 'pause');
     await c.gercekte(() => asama(const [AppLifecycleState.resumed]));
     expect(c.muzik.last, 'resume');
-    await c.gercekte(() => Ses.muzik(false), 900);
+    await c.gercekte(() => Ses.muzik(null), 900);
     expect(c.muzik.last, 'stop');
+  });
+
+  testWidgets('müzik düğmesi müziği duraklatıp sürdürür, sözü susturmaz', (t) async {
+    final c = await ac(t);
+    addTearDown(() => Ses.muzikAcik = true);
+    await c.gercekte(() => Ses.muzik(Parca.oyun), 300);
+    await c.gercekte(() => Ses.muzikAcik = false, 700);
+    expect(c.muzik.last, 'pause');
+    c.muzik.clear();
+    await c.gercekte(() => Ses.konus('Merhaba!'));
+    expect(c.calinan, 1);
+    expect(c.muzik, isEmpty);
+    await c.gercekte(Ses.sus);
+    await c.gercekte(() => Ses.muzikAcik = true, 300);
+    expect(c.muzik, contains('resume'));
+    expect(c.muzik, isNot(contains('setSourceUrl')));
+  });
+
+  testWidgets('parça değişince eskisi söner, yenisi yüklenip çalar', (t) async {
+    final c = await ac(t);
+    await c.gercekte(() => Ses.muzik(Parca.acilis), 300);
+    c.muzik.clear();
+    await c.gercekte(() => Ses.muzik(Parca.oyun), 1000);
+    expect(c.muzik.where((m) => m != 'setVolume'), ['stop', 'setSourceUrl', 'resume']);
   });
 
   testWidgets('ses kapalıyken açılış müziği çalmaz', (t) async {
     final c = await ac(t);
     Ses.acik = false;
     addTearDown(() => Ses.acik = true);
-    await c.gercekte(() => Ses.muzik(true), 300);
+    await c.gercekte(() => Ses.muzik(Parca.acilis), 300);
     expect(c.muzik, isEmpty);
   });
 

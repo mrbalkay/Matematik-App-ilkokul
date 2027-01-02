@@ -12,6 +12,7 @@ import '../cekirdek/bildirimler.dart';
 import '../cekirdek/tema.dart';
 import '../uygulama.dart';
 import 'ebeveyn_parcalar.dart';
+import 'muzik_dugmesi.dart';
 
 class HatirlatmaKarti extends StatelessWidget {
   const HatirlatmaKarti(this.b, {super.key});
@@ -181,7 +182,10 @@ class EbeveynSayfasi extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                GeriDugmesi('Geri', key: const ValueKey('sayfa_geri'), onTap: () => unawaited(Navigator.of(context).maybePop())),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [GeriDugmesi('Geri', key: const ValueKey('sayfa_geri'), onTap: () => unawaited(Navigator.of(context).maybePop())), const MuzikDugmesi()],
+                                ),
                                 const SizedBox(height: 12),
                                 Semantics(header: true, child: FittedBox(fit: BoxFit.scaleDown, child: Text(baslik, style: yazi(30, renk: Colors.white)))),
                               ],

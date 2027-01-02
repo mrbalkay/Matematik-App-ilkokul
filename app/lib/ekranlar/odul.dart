@@ -17,6 +17,7 @@ import '../karakterler/karakter.dart';
 import '../oyunlar/oyun_ekrani.dart' show YildizRozeti;
 import '../uygulama.dart';
 import 'gunluk_sure.dart';
+import 'muzik_dugmesi.dart';
 import 'odul_cizim.dart';
 
 class OdulEkrani extends StatefulWidget {
@@ -187,6 +188,7 @@ class _OdulEkraniState extends State<OdulEkrani> with TickerProviderStateMixin {
                     child: GestureDetector(key: ValueKey('yildiz_$i'), behavior: HitTestBehavior.opaque, excludeFromSemantics: true, onTap: () => _yildizaDokun(i)),
                   ),
                 ),
+              Positioned(top: bosluk.top + 8, left: 16, child: const MuzikDugmesi()),
               Positioned(top: bosluk.top + 8, right: 16, child: ValueListenableBuilder(valueListenable: _sayac, builder: (_, n, _) => YildizRozeti(n))),
             ],
           );

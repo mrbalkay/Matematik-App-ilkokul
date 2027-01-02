@@ -13,6 +13,7 @@ import '../cekirdek/tema.dart';
 import '../karakterler/cikartma.dart';
 import '../karakterler/cikartma_cizim.dart';
 import '../karakterler/karakter.dart';
+import 'muzik_dugmesi.dart';
 
 class CikartmalarEkrani extends StatefulWidget {
   const CikartmalarEkrani({super.key});
@@ -130,7 +131,13 @@ class _CikartmalarEkraniState extends State<CikartmalarEkrani> with TickerProvid
                     child: _album(kazanilan, sutun, sayfalik, kisa, genis),
                   ),
                 ),
-                _gezinti(kisa),
+                Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    _gezinti(kisa),
+                    Positioned(right: 16, top: kisa ? 12 : 18, child: const MuzikDugmesi()),
+                  ],
+                ),
                 _altBolum(profil, kisa, genis),
               ],
             ),

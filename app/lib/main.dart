@@ -22,8 +22,13 @@ Future<void> main() async {
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   final kayit = await SharedPreferences.getInstance();
   final durum = Durum(kayit);
-  Ses.acik = durum.sesAcik;
-  durum.addListener(() => Ses.acik = durum.sesAcik);
+  void sesler() {
+    Ses.acik = durum.sesAcik;
+    Ses.muzikAcik = durum.muzikAcik;
+  }
+
+  sesler();
+  durum.addListener(sesler);
   unawaited(Ses.hazirla());
   final yasam = await Yasam.kur(kayit, durum);
   runApp(MultiProvider(providers: yasam.saglayicilar, child: const Uygulama()));

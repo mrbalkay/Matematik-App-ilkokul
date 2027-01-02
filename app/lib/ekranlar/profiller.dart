@@ -16,6 +16,7 @@ import 'ebeveyn_kapi.dart';
 import 'harita.dart';
 import 'harita_balon.dart';
 import 'harita_cizim.dart';
+import 'muzik_dugmesi.dart';
 import 'profiller_ekle.dart';
 import 'profiller_zemin.dart';
 
@@ -47,7 +48,6 @@ class _ProfillerEkraniState extends State<ProfillerEkrani> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final onde = ModalRoute.isCurrentOf(context) ?? true, calis = !hareketAz(context) && onde;
-    Ses.muzik(onde);
     if (!onde) {
       _selam?.cancel();
       _selam = null;
@@ -70,7 +70,6 @@ class _ProfillerEkraniState extends State<ProfillerEkrani> {
     _gecis?.cancel();
     _canlandir?.cancel();
     _selam?.cancel();
-    Ses.muzik(false);
     super.dispose();
   }
 
@@ -138,17 +137,22 @@ class _ProfillerEkraniState extends State<ProfillerEkrani> {
                   Expanded(child: l.isEmpty ? _karsilama(saat, w, h - 84 * o, o) : _kartlar(l, saat, w, h - 84 * o, o)),
                   SizedBox(
                     height: 84 * o,
-                    child: Align(
-                      alignment: const Alignment(0, -.1),
-                      child: ZiplayanDugme(
-                        key: const ValueKey('ebeveyn_bolumu'),
-                        yaricap: 28,
-                        kalinlik: 5,
-                        altRenk: const Color(0xFF1B6634),
-                        dolgu: const EdgeInsets.symmetric(horizontal: 26, vertical: 10),
-                        onTap: () => _ac(const EbeveynEkrani()),
-                        child: Text('Ebeveyn bölümü', style: yazi(19)),
-                      ),
+                    child: Stack(
+                      children: [
+                        Align(
+                          alignment: const Alignment(0, -.1),
+                          child: ZiplayanDugme(
+                            key: const ValueKey('ebeveyn_bolumu'),
+                            yaricap: 28,
+                            kalinlik: 5,
+                            altRenk: const Color(0xFF1B6634),
+                            dolgu: const EdgeInsets.symmetric(horizontal: 26, vertical: 10),
+                            onTap: () => _ac(const EbeveynEkrani()),
+                            child: Text('Ebeveyn bölümü', style: yazi(19)),
+                          ),
+                        ),
+                        const Positioned(right: 16, top: 0, bottom: 0, child: Align(alignment: Alignment(0, -.1), child: MuzikDugmesi())),
+                      ],
                     ),
                   ),
                 ],

@@ -140,6 +140,9 @@ class Durum extends ChangeNotifier {
   int sureSiniri = 0;
   bool sesAcik = true;
 
+  /// Arka plan müziği; her ekrandaki düğmeyle açılıp kapanır
+  bool muzikAcik = true;
+
   /// Yalnızca deneme sürümünde: ebeveyn bütün adaları açabilir. Mağaza sürümünde yoktur ([Derleme.magaza]).
   bool demoAcik = false;
 
@@ -159,6 +162,7 @@ class Durum extends ChangeNotifier {
       _secili = j['secili'] as String?;
       sureSiniri = j['sureSiniri'] as int? ?? 0;
       sesAcik = j['sesAcik'] as bool? ?? true;
+      muzikAcik = j['muzikAcik'] as bool? ?? true;
       // Deneme sürümünden mağaza sürümüne geçen telefonda da kapalıdır
       demoAcik = !Derleme.magaza && (j['demoAcik'] as bool? ?? false);
       _pro = j['pro'] as bool? ?? false;
@@ -180,6 +184,7 @@ class Durum extends ChangeNotifier {
           'secili': _secili,
           'sureSiniri': sureSiniri,
           'sesAcik': sesAcik,
+          'muzikAcik': muzikAcik,
           'demoAcik': demoAcik,
           if (_pro) ...{'pro': true, 'proBitis': proBitis?.toIso8601String()},
         })));
@@ -325,6 +330,11 @@ class Durum extends ChangeNotifier {
     _kaydet();
   }
 
+  void muzikAyarla(bool v) {
+    muzikAcik = v;
+    _kaydet();
+  }
+
   void demoAyarla(bool v) {
     demoAcik = v;
     _kaydet();
@@ -341,7 +351,7 @@ class Durum extends ChangeNotifier {
   /// Bugün herhangi bir çocuk bir dakikadan uzun oynadıysa o profiller
   Iterable<Profil> get bugunOynayanlar => profiller.where((p) => (p.saniyeler[gunAnahtari()] ?? 0) >= 60);
 
-  /// Hesaba yedeklenen kısım: profiller ve süre sınırı. Ses, demo ve Pro cihazda kalır. Dakikaların son 60 günü yeter.
+  /// Hesaba yedeklenen kısım: profiller ve süre sınırı. Ses, müzik, demo ve Pro cihazda kalır. Dakikaların son 60 günü yeter.
   Map<String, dynamic> disaAktar() {
     final sinir = gunAnahtari(_saat().subtract(const Duration(days: 60)));
     return {

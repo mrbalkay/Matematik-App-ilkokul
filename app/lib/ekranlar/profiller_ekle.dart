@@ -17,6 +17,7 @@ import '../uygulama.dart';
 import 'harita.dart';
 import 'harita_balon.dart';
 import 'harita_cizim.dart';
+import 'muzik_dugmesi.dart';
 import 'profiller.dart';
 import 'profiller_zemin.dart';
 
@@ -195,7 +196,7 @@ class _CocukEkleEkraniState extends State<CocukEkleEkrani> with SingleTickerProv
               ),
             ),
           ),
-          const SizedBox(width: 48),
+          const MuzikDugmesi(),
         ],
       ),
     ),

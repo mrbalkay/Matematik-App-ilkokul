@@ -28,6 +28,7 @@ import 'harita_motor.dart';
 import 'harita_secici.dart';
 import 'harita_surprizler.dart';
 import 'harita_zemin.dart';
+import 'muzik_dugmesi.dart';
 import 'profiller.dart';
 import 'sure_doldu.dart';
 
@@ -150,7 +151,9 @@ class _HaritaEkraniState extends State<HaritaEkrani> {
                 Expanded(
                   child: Align(alignment: Alignment.centerLeft, child: _ProfilRozeti(p, _profillere)),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 8),
+                const MuzikDugmesi(),
+                const SizedBox(width: 8),
                 YildizRozeti(p.yildiz),
               ],
             ),
