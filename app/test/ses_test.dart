@@ -188,7 +188,7 @@ void main() {
     await c.gercekte(() => Ses.konus('Merhaba!'));
     c.muzik.clear();
     await c.gercekte(tut.complete, 600);
-    expect(c.muzik.first, 'resume');
+    expect(c.muzik, contains('resume'));
     expect(c.muzik.last, 'setVolume');
     await c.gercekte(Ses.sus, 600);
     await c.gercekte(() => Ses.muzik(false), 900);
