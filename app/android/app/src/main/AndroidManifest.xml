@@ -61,10 +61,6 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
-        <!-- Türkçe seslendirme (flutter_tts), Android 11 ve sonrası -->
-        <intent>
-            <action android:name="android.intent.action.TTS_SERVICE"/>
-        </intent>
         <!-- Ebeveyn bölümündeki gizlilik ve koşullar bağlantıları (url_launcher) -->
         <intent>
             <action android:name="android.intent.action.VIEW"/>

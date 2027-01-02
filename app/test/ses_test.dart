@@ -2,122 +2,130 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:matematik/cekirdek/konusma_paketi.dart';
 import 'package:matematik/cekirdek/ses.dart';
 import 'package:matematik/cekirdek/tema.dart';
 import 'package:material_ui/material_ui.dart';
 
-const _tts = MethodChannel('flutter_tts'), _genelSes = MethodChannel('xyz.luan/audioplayers.global'), _genelOlay = MethodChannel('xyz.luan/audioplayers.global/events'), _oynatici = MethodChannel('xyz.luan/audioplayers');
+const _genelSes = MethodChannel('xyz.luan/audioplayers.global'), _genelOlay = MethodChannel('xyz.luan/audioplayers.global/events'), _oynatici = MethodChannel('xyz.luan/audioplayers');
 
-/// Taklit metin okuma motoru
-class _Motor {
-  _Motor(this.t, {this.sesler, this.dil = 1}) {
+/// Taklit oynatıcı. Efektler ilk dört oynatıcıdan, konuşma beşinciden çıkar.
+class _Calar {
+  _Calar(this.t) {
     final m = t.binding.defaultBinaryMessenger;
     m.setMockMethodCallHandler(_genelSes, (c) async {
       genel.add(c);
       return null;
     });
-    m.setMockMethodCallHandler(_genelOlay, (c) async => null);
-    // Testte oynatıcı açılmaz; seslendirme bundan etkilenmez
-    m.setMockMethodCallHandler(_oynatici, (c) async => throw PlatformException(code: 'yok'));
-    m.setMockMethodCallHandler(_tts, (c) async {
-      cagri.add(c);
-      if (c.method == 'getVoices') await bekle;
-      return switch (c.method) { 'getVoices' => sesler, 'setLanguage' => dil, _ => 1 };
-    });
-    addTearDown(() {
-      for (final k in const [_tts, _genelSes, _genelOlay, _oynatici]) {
-        m.setMockMethodCallHandler(k, null);
+    m.setMockMethodCallHandler(_genelOlay, (_) async => null);
+    m.setMockMethodCallHandler(_oynatici, (c) async {
+      final id = (c.arguments as Map)['playerId'] as String, olay = 'xyz.luan/audioplayers/events/$id';
+      if (c.method == 'create') {
+        idler.add(id);
+        m.setMockMethodCallHandler(MethodChannel(olay), (_) async => null);
       }
+      if (c.method == 'setSourceUrl') {
+        await bekle;
+        unawaited(m.handlePlatformMessage(olay, const StandardMethodCodec().encodeSuccessEnvelope({'event': 'audio.onPrepared', 'value': true}), (_) {}));
+      }
+      (idler.length >= 5 && id == idler.last ? konusma : efekt).add(c.method);
+      return null;
     });
+    Ses.dinleyici = (m) => m == null ? null : istenen.add(m);
   }
   final WidgetTester t;
-  final List<Map<String, String>>? sesler;
-  final int dil;
+  final genel = <MethodCall>[], konusma = <String>[], efekt = <String>[], istenen = <String>[], idler = <String>[];
 
-  /// Ses listesi bu bitince gelir
+  /// Kaynak bu bitince hazır olur
   Future<void>? bekle;
-  final genel = <MethodCall>[], cagri = <MethodCall>[];
 
-  List<Object?> get soylenen => [for (final c in cagri) if (c.method == 'speak') c.arguments is Map ? (c.arguments as Map)['text'] : c.arguments];
+  int get calinan => konusma.where((m) => m == 'resume').length;
 
-  Future<void> bildir(String olay) => t.binding.defaultBinaryMessenger.handlePlatformMessage('flutter_tts', const StandardMethodCodec().encodeMethodCall(MethodCall(olay, true)), (_) {});
+  /// Dosya ve eklenti işleri gerçek zamanda yürür
+  Future<void> gercekte([void Function()? f, int ms = 120]) => t.runAsync(() async {
+        f?.call();
+        await Future<void>.delayed(Duration(milliseconds: ms));
+      });
 }
 
-Map<String, String> _ses(String ad, String dil, {String ag = '0', String ozellik = ''}) => {'name': ad, 'locale': dil, 'network_required': ag, 'features': ozellik};
+/// Parçaları 50 kare (1,2 sn) süren paket
+KonusmaPaketi _paket() {
+  const parca = ['Merhaba!', 'Bravo!', 'Kim oynuyor?', '_'], boy = 50 * KonusmaPaketi.kareBayt;
+  return KonusmaPaketi(ByteData(boy * parca.length), {for (final (i, p) in parca.indexed) p: (i * boy, boy)});
+}
 
 void main() {
-  setUp(() {
-    Ses.devreDisi = false;
-    Ses.turkceSesYok.value = false;
+  setUp(() => Ses.devreDisi = false);
+  tearDown(() {
+    Ses.devreDisi = true;
+    Ses.dinleyici = null;
   });
-  tearDown(() => Ses.devreDisi = true);
 
-  testWidgets('kesilen konuşmanın bildirimi yeni konuşmayı bitmiş göstermez', (t) async {
-    final m = _Motor(t, sesler: [_ses('tr-yerel', 'tr-TR')]);
-    await t.runAsync(Ses.hazirla);
-    Ses.konus('soru');
-    await t.pump();
-    await m.bildir('speak.onStart');
-    expect(Ses.konusuyor.value, isTrue);
+  Future<_Calar> ac(WidgetTester t) async {
+    final c = _Calar(t);
+    await t.runAsync(() => Ses.hazirla(yukle: () async => _paket()));
+    c.konusma.clear();
+    c.efekt.clear();
+    return c;
+  }
 
-    Ses.konus('ipucu');
-    await t.pump();
-    // Motor susana kadar yenisi verilmez (web verilirse hiç söylemez)
-    expect(m.soylenen, ['soru']);
-    await m.bildir('speak.onCancel');
-    await t.pump();
-    expect(m.soylenen, ['soru', 'ipucu']);
+  testWidgets('kayıt çalınır; ağız tam kayıt süresince oynar', (t) async {
+    final c = await ac(t);
+    await c.gercekte(() => Ses.konus('Merhaba!'), 700);
+    expect(c.konusma, ['stop', 'setSourceUrl', 'resume']);
     expect(Ses.konusuyor.value, isTrue);
-    await m.bildir('speak.onStart');
-    await t.pump(const Duration(milliseconds: 300));
+    await c.gercekte(null, 900);
+    expect(Ses.konusuyor.value, isFalse);
+    // İki cümle: arasında kısa sessizlik
+    await c.gercekte(() => Ses.konus('Merhaba! Kim oynuyor?'), 2100);
     expect(Ses.konusuyor.value, isTrue);
-    await m.bildir('speak.onComplete');
+    await c.gercekte(null, 1000);
     expect(Ses.konusuyor.value, isFalse);
   });
 
-  testWidgets('bildirim hiç gelmezse de yeni konuşma söylenir, ağız açık kalmaz', (t) async {
-    final m = _Motor(t, sesler: null);
-    await t.runAsync(Ses.hazirla);
-    Ses.konus('bir');
-    await t.pump();
-    await m.bildir('speak.onStart');
-    Ses.konus('iki');
-    Ses.konus('üç');
-    await t.pump(const Duration(milliseconds: 450));
-    expect(m.soylenen, ['bir', 'üç']);
-    await t.pump(const Duration(seconds: 3));
+  testWidgets('sözler üst üste binmez: yenisi eskisini keser, yalnızca sonuncusu çalar', (t) async {
+    final c = await ac(t), tut = Completer<void>();
+    c.bekle = tut.future;
+    await c.gercekte(() => Ses.konus('Merhaba!'));
+    await c.gercekte(() {
+      Ses.konus('Bravo!');
+      Ses.konus('Kim oynuyor?');
+      tut.complete();
+    });
+    await c.gercekte();
+    expect(c.calinan, 1);
+    expect(c.konusma.last, 'resume');
+    await c.gercekte(Ses.sus);
+    expect(c.konusma.last, 'stop');
     expect(Ses.konusuyor.value, isFalse);
-    Ses.sus();
-    await m.bildir('speak.onStart');
-    expect(Ses.konusuyor.value, isFalse, reason: 'susturulduktan sonra gelen başlangıç');
-    await m.bildir('speak.onComplete');
+  });
+
+  testWidgets('yüklenirken susturulan söz sonradan duyulmaz', (t) async {
+    final c = await ac(t), tut = Completer<void>();
+    c.bekle = tut.future;
+    await c.gercekte(() => Ses.konus('Merhaba!'));
+    await c.gercekte(() {
+      Ses.sus();
+      tut.complete();
+    });
+    await c.gercekte();
+    expect(c.calinan, 0);
+    expect(c.konusma.last, 'stop');
+  });
+
+  testWidgets('kaydı olmayan söz söylenmez, önceki sözü keser', (t) async {
+    final c = await ac(t);
+    await c.gercekte(() => Ses.konus('Merhaba!'));
+    await c.gercekte(() => Ses.konus('Kaydı olmayan söz.'));
+    expect(c.calinan, 1);
+    expect(c.konusma.last, 'stop');
+    expect(Ses.konusuyor.value, isFalse);
   });
 
   testWidgets('efektler ses odağı istemez: birbirini ve müziği susturmaz', (t) async {
-    final m = _Motor(t);
-    await t.runAsync(Ses.hazirla);
-    final c = m.genel.firstWhere((c) => c.method == 'setAudioContext');
-    expect((c.arguments as Map)['audioFocus'], 0);
+    final c = await ac(t);
+    expect((c.genel.firstWhere((c) => c.method == 'setAudioContext').arguments as Map)['audioFocus'], 0);
   });
-
-  testWidgets('yalnızca cihazdaki Türkçe ses kullanılır', (t) async {
-    final m = _Motor(t, sesler: [_ses('en', 'en-US'), _ses('tr-ag', 'tr-TR', ag: '1'), _ses('tr-inmemis', 'tr-TR', ozellik: 'notInstalled'), _ses('tr-yerel', 'tr-TR')]);
-    await t.runAsync(Ses.hazirla);
-    expect((m.cagri.firstWhere((c) => c.method == 'setVoice').arguments as Map)['name'], 'tr-yerel');
-    expect(Ses.turkceSesYok.value, isFalse);
-  });
-
-  for (final (ad, sesler, dil) in [
-    ('dil desteklenmiyor', null, 0),
-    ('yalnızca İngilizce', [_ses('en', 'en-US')], 1),
-    ('yalnızca ağ sesi', [_ses('tr-ag', 'tr-TR', ag: '1')], 1),
-  ]) {
-    testWidgets('Türkçe ses yoksa bildirilir: $ad', (t) async {
-      _Motor(t, sesler: sesler, dil: dil);
-      await t.runAsync(Ses.hazirla);
-      expect(Ses.turkceSesYok.value, isTrue);
-    });
-  }
 
   for (final (ad, veri, beklenen) in [
     ('Android', const MediaQueryData(disableAnimations: true), true),
@@ -137,74 +145,46 @@ void main() {
     });
   }
 
-  testWidgets('motor hazır olmadan istenen konuşmalardan sonuncusu söylenir, bayatlayan söylenmez', (t) async {
-    final m = _Motor(t, sesler: [_ses('tr-yerel', 'tr-TR')]);
-    // Ses eklentisi gerçek zamanda açılır
-    Future<void> gercekte(void Function() f) => t.runAsync(() async {
-          f();
-          await Future<void>.delayed(const Duration(milliseconds: 50));
-        });
-
-    final tut = Completer<void>();
-    m.bekle = tut.future;
-    await gercekte(() => unawaited(Ses.hazirla()));
-    Ses.konus('bir');
-    await t.pump(const Duration(seconds: 3));
-    Ses.konus('iki');
-    await t.pump(const Duration(seconds: 3));
-    expect(m.soylenen, isEmpty);
-    await gercekte(tut.complete);
-    expect(m.soylenen, ['iki']);
-
-    for (final sustur in [false, true]) {
-      final tut = Completer<void>();
-      m.bekle = tut.future;
-      await gercekte(() => unawaited(Ses.hazirla()));
-      Ses.konus('eski');
-      sustur ? Ses.sus() : await t.pump(const Duration(milliseconds: 4100));
-      await gercekte(tut.complete);
-      expect(m.soylenen, ['iki'], reason: 'sustur: $sustur');
+  testWidgets('ses hazır olmadan istenenlerden sonuncusu söylenir, bayatlayan söylenmez', (t) async {
+    for (final son in ['söylenir', 'bayatlar', 'susturulur']) {
+      final c = _Calar(t), tut = Completer<KonusmaPaketi>();
+      await c.gercekte(() => unawaited(Ses.hazirla(yukle: () => tut.future)));
+      c.konusma.clear();
+      Ses.konus('Merhaba!');
+      await t.pump(const Duration(seconds: 3));
+      Ses.konus('Bravo!');
+      await t.pump(const Duration(seconds: 3));
+      if (son == 'bayatlar') await t.pump(const Duration(milliseconds: 1100));
+      if (son == 'susturulur') Ses.sus();
+      await c.gercekte(() => tut.complete(_paket()));
+      await c.gercekte();
+      expect(c.calinan, son == 'söylenir' ? 1 : 0, reason: son);
+      await c.gercekte(Ses.sus);
     }
-    Ses.sus();
   });
 
   testWidgets('uygulama önde değilken konuşma da efekt de çıkmaz', (t) async {
-    final m = _Motor(t, sesler: [_ses('tr-yerel', 'tr-TR')]);
-    final efekt = <String>[];
-    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(_oynatici, (c) async {
-      efekt.add(c.method);
-      final id = (c.arguments as Map)['playerId'];
-      if (c.method == 'create') t.binding.defaultBinaryMessenger.setMockMethodCallHandler(MethodChannel('xyz.luan/audioplayers/events/$id'), (_) async => null);
-      return null;
-    });
-    await t.runAsync(Ses.hazirla);
+    final c = await ac(t);
     void asama(List<AppLifecycleState> l) => l.forEach(t.binding.handleAppLifecycleStateChanged);
     addTearDown(() => asama(const [AppLifecycleState.resumed]));
-    Ses.konus('önde');
-    await t.pump();
-    asama(const [AppLifecycleState.inactive]);
-    await t.pump();
+    await c.gercekte(() => Ses.konus('Merhaba!'));
+    await c.gercekte(() => asama(const [AppLifecycleState.inactive]));
     expect(Ses.konusuyor.value, isFalse);
-    expect(m.cagri.last.method, 'stop');
-    asama(const [AppLifecycleState.hidden, AppLifecycleState.paused]);
-    efekt.clear();
-    Ses.konus('arkada');
-    await t.runAsync(() async {
+    expect(c.konusma.last, 'stop');
+    await c.gercekte(() => asama(const [AppLifecycleState.hidden, AppLifecycleState.paused]));
+    await c.gercekte(() {
+      Ses.konus('Bravo!');
       Ses.cal(Efekt.pat);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
     });
-    await t.pump(const Duration(seconds: 1));
-    expect(m.soylenen, ['önde']);
-    expect(efekt, isEmpty);
-    asama(const [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]);
-    Ses.konus('döndü');
-    await t.pump(const Duration(seconds: 1));
-    expect(m.soylenen, ['önde', 'döndü']);
-    await t.runAsync(() async {
+    expect(c.calinan, 1);
+    expect(c.efekt, isEmpty);
+    await c.gercekte(() => asama(const [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]));
+    await c.gercekte(() {
+      Ses.konus('Bravo!');
       Ses.cal(Efekt.pat);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
     });
-    expect(efekt, isNotEmpty);
-    await t.pump(const Duration(seconds: 3));
+    expect(c.calinan, 2);
+    expect(c.efekt, isNotEmpty);
+    await c.gercekte(Ses.sus);
   });
 }

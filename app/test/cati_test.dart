@@ -63,18 +63,19 @@ Future<void> turuBitir(WidgetTester t) async {
 /// Seslendirmeyi açar, metinleri sırasıyla [soylenen] listesine yazar. [kur] sesi kapattığından ondan sonra çağrılır
 Future<void> sesiDinle(WidgetTester t, List<String> soylenen, [List<String>? cagri]) async {
   final m = t.binding.defaultBinaryMessenger;
-  m.setMockMethodCallHandler(const MethodChannel('flutter_tts'), (c) async {
-    cagri?.add(c.method);
-    if (c.method == 'speak') soylenen.add(c.arguments is Map ? '${(c.arguments as Map)['text']}' : '${c.arguments}');
-    if (c.method == 'getVoices') return [{'name': 'tr', 'locale': 'tr-TR'}];
-    return 1;
-  });
+  Ses.dinleyici = (metin) {
+    cagri?.add(metin == null ? 'stop' : 'speak');
+    if (metin != null) soylenen.add(metin);
+  };
   m.setMockMethodCallHandler(const MethodChannel('xyz.luan/audioplayers.global'), (_) async => null);
   m.setMockMethodCallHandler(const MethodChannel('xyz.luan/audioplayers.global/events'), (_) async => null);
   // Testte oynatıcı açılmaz; seslendirme bundan etkilenmez
   m.setMockMethodCallHandler(const MethodChannel('xyz.luan/audioplayers'), (_) async => throw PlatformException(code: 'yok'));
   Ses.devreDisi = false;
-  addTearDown(() => Ses.devreDisi = true);
+  addTearDown(() {
+    Ses.devreDisi = true;
+    Ses.dinleyici = null;
+  });
   await t.runAsync(Ses.hazirla);
   soylenen.clear();
 }
@@ -246,8 +247,12 @@ void main() {
       await akis(t, 1000);
       soylenen.clear();
       await t.tap(k('secenek_0'));
+      await t.pump();
+      // Testte oynatıcı yoktur: ipucunun okunduğu elle bildirilir
+      Ses.konusuyor.value = true;
       await akis(t, 4000);
       expect(soylenen, [uzun.ipucu]);
+      Ses.konusuyor.value = false;
       // Çocuğun kendi dokunuşu sayıyı söyler
       await t.tap(k(s.bolme ? 'yildiz_yigini' : 'sira_1'));
       await akis(t, 1500);

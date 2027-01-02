@@ -52,22 +52,17 @@ Offset ekranda(WidgetTester t, Offset sanal) {
 /// Seslendirilen metinleri toplar. Efekt eklentisi testte yoktur, yalnızca konuşma açılır.
 Future<List<String>> sesiDinle(WidgetTester t) async {
   final l = <String>[], m = t.binding.defaultBinaryMessenger;
-  const tts = MethodChannel('flutter_tts');
-  m.setMockMethodCallHandler(tts, (c) async {
-    if (c.method == 'speak') l.add((c.arguments is Map ? (c.arguments as Map)['text'] : c.arguments) as String);
-    if (c.method == 'getVoices') return [{'name': 'tr', 'locale': 'tr-TR'}];
-    return 1;
-  });
-  for (final k in ['xyz.luan/audioplayers', 'xyz.luan/audioplayers.global']) {
-    m.setMockMethodCallHandler(MethodChannel(k), (_) async => null);
-  }
+  Ses.dinleyici = (metin) => metin == null ? null : l.add(metin);
+  m.setMockMethodCallHandler(const MethodChannel('xyz.luan/audioplayers.global'), (_) async => null);
+  // Testte oynatıcı açılmaz; istenen sözler yine dinlenir
+  m.setMockMethodCallHandler(const MethodChannel('xyz.luan/audioplayers'), (_) async => throw PlatformException(code: 'yok'));
   await t.runAsync(yaziYukle);
   Ses.devreDisi = false;
   await t.runAsync(Ses.hazirla);
   addTearDown(() {
     Ses.sus();
     Ses.devreDisi = true;
-    m.setMockMethodCallHandler(tts, null);
+    Ses.dinleyici = null;
   });
   return l;
 }

@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../cekirdek/bildirim_plan.dart';
+import '../cekirdek/konusma.dart';
 import '../cekirdek/durum.dart';
 import '../cekirdek/ses.dart';
 import '../cekirdek/tema.dart';
@@ -53,7 +54,7 @@ class _BulmacaEkraniState extends State<BulmacaEkrani> with TickerProviderStateM
   @override
   void initState() {
     super.initState();
-    Ses.konus(b.metin);
+    Ses.konus(_okunus);
     _ruhSure = Timer(const Duration(milliseconds: 2600), () => _ruhAyarla(Ruh.bosta));
   }
 
@@ -75,6 +76,8 @@ class _BulmacaEkraniState extends State<BulmacaEkrani> with TickerProviderStateM
   void _ruhAyarla(Ruh r) {
     if (mounted) setState(() => _ruh = r);
   }
+
+  String get _okunus => bulmacaSoylenisi(b.metin, b.a!, b.b!, b.islem!);
 
   String get _ipucu => switch (b.islem) {
         '+' => '${b.a} sayısından başla, ${b.b} tane daha say.',
@@ -162,7 +165,7 @@ class _BulmacaEkraniState extends State<BulmacaEkrani> with TickerProviderStateM
                     alignment: Alignment.center,
                     children: [
                       if (_dogru) Positioned.fill(child: OverflowBox(maxWidth: kar * 2, maxHeight: kar * 2, child: Patlama(boyut: kar * 1.9, adet: 26, tohum: b.cevap!))),
-                      Karakter(tur: b.karakter, kiyafet: p?.tur == b.karakter ? p!.kiyafet : Kiyafet.yok, ruh: _ruh, boyut: kar, onDokun: () => Ses.konus(_dogru ? 'Harika gidiyorsun!' : b.metin)),
+                      Karakter(tur: b.karakter, kiyafet: p?.tur == b.karakter ? p!.kiyafet : Kiyafet.yok, ruh: _ruh, boyut: kar, onDokun: () => Ses.konus(_dogru ? 'Harika gidiyorsun!' : _okunus)),
                     ],
                   ),
                   const Spacer(),

@@ -6,7 +6,7 @@ use Matematik\Site\Duzen;
 
 $eposta = Duzen::e(Ayar::metin('yasal.eposta'));
 $sorular = [
-    'Oyun konuşmuyor, soruları okumuyor' => 'Uygulama yalnızca cihaza indirilmiş Türkçe sesi kullanır. Cihaz ayarlarında metin okuma bölümünden Türkçe ses paketini indirip uygulamayı yeniden açın. Sessiz mod ve ses düzeyini de denetleyin.',
+    'Oyun konuşmuyor, soruları okumuyor' => 'Ebeveyn bölümünde “Ses ve seslendirme” açık olmalı. Cihazın sessiz modunu ve medya ses düzeyini de denetleyin, sonra uygulamayı kapatıp yeniden açın.',
     'Ebeveyn bölümüne nasıl girilir?' => 'Haritanın altındaki kilit simgesine dokunun, kilidi basılı tutun ve sorulan işlemi cevaplayın.',
     'Şifremi unuttum' => 'Giriş ekranında “Şifremi unuttum”a dokunun. Bir saat geçerli bir bağlantı e-postanıza gelir; gelmezse istenmeyen klasörüne bakın.',
     'Telefon değiştirdim, ilerleme nerede?' => 'Eski cihazda ebeveyn hesabıyla yedekleme açıksa yeni cihazda aynı hesapla giriş yapın. Yedek alınmadıysa ilerleme eski cihazda kalır.',

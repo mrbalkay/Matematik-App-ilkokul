@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matematik/cekirdek/durum.dart';
 import 'package:matematik/cekirdek/mufredat.dart';
-import 'package:matematik/cekirdek/ses.dart';
 import 'package:matematik/ekranlar/ebeveyn.dart';
 import 'package:matematik/ekranlar/ebeveyn_grafik.dart';
 import 'package:matematik/ekranlar/ebeveyn_kapi.dart';
@@ -441,19 +440,11 @@ void main() {
     }
   });
 
-  testWidgets('Türkçe ses yoksa ebeveyne söylenir; lisanslar kapının ardındadır', (t) async {
-    addTearDown(() => Ses.turkceSesYok.value = false);
+  testWidgets('lisanslar kapının ardındadır', (t) async {
     await kur(t, const EbeveynEkrani(), durum: veri(await durum(t)));
     expect(k('lisanslar'), findsNothing);
     await kapidanGec(t);
     await t.pump(const Duration(seconds: 1));
-    expect(find.text('Türkçe ses paketi yüklü değil'), findsNothing);
-    Ses.turkceSesYok.value = true;
-    await t.pump();
-    await gorunur(t, 'ses_paketi_yok');
-    expect(find.text('Türkçe ses paketi yüklü değil'), findsOneWidget);
-    expect(find.textContaining('metin okuma hizmeti'), findsOneWidget);
-    await goruntuAl(t, 'panel_ses_yok');
     await gorunur(t, 'lisanslar');
     await goruntuAl(t, 'panel_lisanslar');
     await t.tap(k('lisanslar'));

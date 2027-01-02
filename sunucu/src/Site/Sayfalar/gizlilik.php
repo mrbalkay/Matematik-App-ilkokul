@@ -22,7 +22,7 @@ $govde = <<<HTML
 <p>$ad<br>$adres<br><a href="mailto:$eposta">$eposta</a></p>
 
 <h2>Cihazda kalan bilgiler</h2>
-<p>Çocuğun takma adı, seçtiği karakter, sınıfı, yıldızları, çıkartmaları ve ilerlemesi cihazda tutulur. Takma ad gerçek ad olmak zorunda değildir. Hesap açıp yedeklemeyi kullanmadığınız sürece bu bilgiler sunucumuza gelmez. Soruları cihazınızın kendi metin okuma hizmeti seslendirir; hatırlatma bildirimlerini cihazın kendisi planlar.</p>
+<p>Çocuğun takma adı, seçtiği karakter, sınıfı, yıldızları, çıkartmaları ve ilerlemesi cihazda tutulur. Takma ad gerçek ad olmak zorunda değildir. Hesap açıp yedeklemeyi kullanmadığınız sürece bu bilgiler sunucumuza gelmez. Sorular uygulamanın içindeki hazır kayıtlarla seslendirilir, seslendirme için hiçbir bilgi cihazdan çıkmaz; hatırlatma bildirimlerini cihazın kendisi planlar.</p>
 
 <h2>Uygulamadan sunucuya gelen kullanım kayıtları</h2>
 <div class="tablo-kap"><table>

@@ -11,7 +11,7 @@ Hazırlayan: Mehmet BALKAY
 
 Android 7 ve üzeri gerekir. "Uygulama yüklenmedi" hatası çıkarsa önce eski demoyu kaldırın; kaldırınca o telefondaki ilerleme silinir.
 
-Uygulama yalnızca telefona indirilmiş Türkçe sesi kullanır. Konuşma yoksa telefonun ayarlarında metin okuma bölümünden Türkçe ses paketini indirip uygulamayı yeniden açın.
+Elif Öğretmen’in kayıtları uygulamanın içindedir, internet gerekmez. Konuşma yoksa telefonun medya ses düzeyini ve ebeveyn bölümündeki “Ses ve seslendirme” anahtarını denetleyin.
 
 ## Demoda bilinmesi gerekenler
 
