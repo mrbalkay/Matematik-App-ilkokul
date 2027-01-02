@@ -8,7 +8,8 @@
 6. Ses, konuşma ve sessiz kullanım
 
 Bu sürümde yeni:
-• Açılışta ve "Kim oynuyor?" ekranında karşılama müziği; konuşurken kısılır, oyuna girince söner
+• Bütün ekranlarda arka plan müziği; konuşma sırasında kısılır
+• Her ekranda nota düğmesi: yalnızca müziği açıp kapatır, öğretmenin sesi sürer
 • Tahterevalli: sayıları karşılaştırma ve sıralama
 • Şekil Bahçesi: şekiller, cisimler, açılar ve çevre
 • Saat Kulesi: saati okuma ve kolları çevirerek kurma
