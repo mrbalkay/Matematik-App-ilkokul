@@ -58,7 +58,7 @@ TestFlight'ı etkilemez; App Store'a göndermeden önce çözülmelidir:
 - Her sınıfın ilk iki adası ücretsizdir; ötekiler haftalık, aylık ya da yıllık üyelikle açılır (`app/lib/cekirdek/uyelik.dart`).
   Apple'ın ilk incelemesine abonelikler sürümle birlikte eklenir.
 - Mağaza derlemesi `magaza-v*` etiketiyle de başlar: `git tag magaza-v1.0.0 && git push origin magaza-v1.0.0`.
-- Mağaza metni her hafta yeni ada sözü verir; tutulmazsa metin ve üyelik ekranı değiştirilmelidir.
+- Mağaza metni düzenli olarak yeni ada sözü verir; tutulmazsa metin ve üyelik ekranı değiştirilmelidir.
 - App Store sürümünde hediye kodu girilemez ve koddan söz edilmez (Kural 3.1.1); TestFlight deneme sürümünde girilir. Kodu Android'de kullanan ebeveyn iOS'ta giriş yapınca
   Pro yine açılır. Kural 3.1.3(b) bunun için aynı üyeliğin iOS'ta da satılmasını ister; Apple itiraz edebilir.
 - Sürüm numarası: App Store Connect'teki ile `app/pubspec.yaml` içindeki aynı olmalıdır.

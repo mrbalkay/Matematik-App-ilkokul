@@ -6,7 +6,7 @@ OYUNLAR
 • Yıldız Üssü (3. sınıf): çarpar, roketin yakıtını doldurur.
 • Buluş Şehri (4. sınıf): büyük sayıları toplar, doğru balonu patlatır.
 
-Her dünyanın ilk iki adası ücretsizdir. Her hafta yeni ada eklenir.
+Her dünyanın ilk iki adası ücretsizdir. Düzenli olarak yeni adalar eklenir.
 
 ÜYELİK
 • Haftalık, aylık ya da yıllık üyelikle bütün adalar açılır.

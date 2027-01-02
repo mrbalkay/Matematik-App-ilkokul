@@ -335,11 +335,11 @@ void main() {
 
   testWidgets('sarı etikette kazanılan yıldızlar beyaz şerit üstünde', (t) async {
     final d = await _durum(t);
-    d.profil!.adalar['1-sayma'] = 2;
+    d.profil!.adalar.addAll({'1-sayma': 2, '1-toplama': 2});
     await kur(t, const HaritaEkrani(), durum: d);
     await akit(t, 800);
     await goruntuAl(t, 'harita_sari_yildiz');
-    final l = find.descendant(of: ada('1-sayma'), matching: find.byType(CustomPaint)).evaluate().map((e) => e.renderObject);
+    final l = find.descendant(of: ada('1-toplama'), matching: find.byType(CustomPaint)).evaluate().map((e) => e.renderObject);
     expect(l, contains(paints..rrect(color: Colors.white)));
     await kapat(t);
   });

@@ -30,8 +30,8 @@ class SahteMagaza implements Magaza {
       ? const []
       : const [
           Urun(Donem.haftalik, fiyat: '₺49,99', tutar: 49.99),
-          Urun(Donem.aylik, fiyat: '₺99,99', tutar: 99.99),
-          Urun(Donem.yillik, fiyat: '₺599,99', tutar: 599.99),
+          Urun(Donem.aylik, fiyat: '₺129,99', tutar: 129.99),
+          Urun(Donem.yillik, fiyat: '₺799,99', tutar: 799.99),
         ];
   @override
   Future<void> satinAl(Urun u) async => alinan.add(u.donem);
@@ -74,7 +74,8 @@ void main() {
     await u.urunleriGetir();
     expect(u.urunler.length, 3);
     await u.al(u.urunler[1]);
-    expect((m.alinan, u.mesgul), ([Donem.aylik], true));
+    expect(m.alinan, [Donem.aylik]);
+    expect(u.mesgul, isTrue);
     m.surer = true;
     m.bildir(SatinAlma.tamam);
     await sira();
@@ -139,13 +140,12 @@ void main() {
       await kur(t, const UyelikEkrani(), durum: d.durum, boyut: boyut, yasam: d.yasam);
       await akit(t, 500);
       await goruntuAl(t, 'uyelik_$ad');
-      expect(find.textContaining('Her hafta yeni ada'), findsOneWidget);
-      expect(find.text('Aylığa göre %50 uygun'), findsNothing);
-      expect(find.text('Aylığa göre %49 uygun'), findsOneWidget);
+      expect(find.textContaining('Düzenli olarak yeni adalar'), findsOneWidget);
+      expect(find.text('Aylığa göre %48 uygun'), findsOneWidget);
       await t.ensureVisible(k('donem_yillik'));
       await t.tap(k('donem_yillik'));
       await akit(t, 300);
-      expect(find.text('Yıllık üye ol: ₺599,99'), findsOneWidget);
+      expect(find.text('Yıllık üye ol: ₺799,99'), findsOneWidget);
       expect(find.textContaining('kendiliğinden yenilenir'), findsOneWidget);
       await t.ensureVisible(k('uye_ol'));
       await t.tap(k('uye_ol'));
@@ -153,7 +153,10 @@ void main() {
       expect(m.alinan, [Donem.yillik]);
       await goruntuAl(t, 'uyelik_bekliyor_$ad');
       m.surer = true;
-      m.bildir(SatinAlma.tamam);
+      await t.runAsync(() async {
+        m.bildir(SatinAlma.tamam);
+        await sira();
+      });
       await akit(t, 300);
       expect(find.text('Üyeliğiniz açık'), findsOneWidget);
       expect(k('uyelik_yonet'), findsOneWidget);
@@ -180,21 +183,28 @@ void main() {
     u.dispose();
   });
 
-  testWidgets('haritadaki kilitli ada: fiyat çocuğa görünmez, üyelik ebeveyn kapısının ardında', (t) async {
-    final (d, _, u) = (await t.runAsync(kurulum))!;
-    await kur(t, const HaritaEkrani(), durum: d.durum, boyut: iphoneSe, yasam: d.yasam);
-    await akit(t, 1200);
-    await t.tap(k('ada_1-cikarma'));
-    await akit(t, 600);
-    await goruntuAl(t, 'harita_uyelik_balonu');
-    expect(find.textContaining('₺'), findsNothing);
-    await t.tap(k('kilitli_ebeveyn'));
-    await akit(t, 900);
-    expect(find.byType(EbeveynKapisi), findsOneWidget);
-    expect(find.byType(UyelikEkrani), findsNothing);
-    await kapidanGec(t);
-    expect(find.byType(UyelikEkrani), findsOneWidget);
-    await kapat(t);
-    u.dispose();
-  });
+  for (final no in ['1-cikarma', '1-saat']) {
+    testWidgets('haritadaki kilitli ada: fiyat çocuğa görünmez, üyelik ebeveyn kapısının ardında ($no)', (t) async {
+      final (d, _, u) = (await t.runAsync(kurulum))!;
+      await kur(t, const HaritaEkrani(), durum: d.durum, boyut: iphoneSe, yasam: d.yasam);
+      await akit(t, 1000);
+      if (no == '1-saat') {
+        await t.drag(find.byType(SingleChildScrollView).first, const Offset(0, 3000));
+        await akit(t, 300);
+      }
+      await t.tap(k('ada_$no'));
+      await akit(t, 1400);
+      await goruntuAl(t, 'harita_uyelik_balonu_$no');
+      expect(find.textContaining('₺'), findsNothing);
+      expect(k('kilitli_ebeveyn').hitTestable(), findsOneWidget);
+      await t.tap(k('kilitli_ebeveyn'));
+      await akit(t, 900);
+      expect(find.byType(EbeveynKapisi), findsOneWidget);
+      expect(find.byType(UyelikEkrani), findsNothing);
+      await kapidanGec(t);
+      expect(find.byType(UyelikEkrani), findsOneWidget);
+      await kapat(t);
+      u.dispose();
+    });
+  }
 }

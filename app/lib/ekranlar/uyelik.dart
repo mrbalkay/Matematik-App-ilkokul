@@ -34,7 +34,7 @@ class UyelikMaddeleri extends StatelessWidget {
         children: [
           for (final (simge, metin) in [
             (Icons.map_rounded, 'Bütün adalar: $ucretliAda ada daha'),
-            (Icons.auto_awesome_rounded, 'Her hafta yeni ada'),
+            (Icons.auto_awesome_rounded, 'Düzenli olarak yeni adalar'),
             (Icons.groups_rounded, 'Tek üyelik, dört çocuk'),
           ])
             Padding(
@@ -218,7 +218,7 @@ class _Secenek extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(u.fiyat, style: yazi(20)))),
+                ConstrainedBox(constraints: const BoxConstraints(maxWidth: 130), child: FittedBox(fit: BoxFit.scaleDown, child: Text(u.fiyat, style: yazi(20)))),
               ],
             ),
           ),

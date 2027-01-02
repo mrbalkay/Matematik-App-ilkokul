@@ -444,6 +444,8 @@ class DunyaSayfasiState extends State<DunyaSayfasi> with SingleTickerProviderSta
     }
     Ses.konus(metin);
     _balonAc(i, metin, ebeveyn: uyelik);
+    // Düğmeli balon yüksektir: küçük ekranda başlığın altında kalmasın
+    if (uyelik) _kaydir(i);
     // Çıkmaz sokak olmasın: oynanabilecek durak da kıpırdar
     _motor!.durakTepki(_sira(simdiki));
   }
@@ -600,7 +602,8 @@ class DunyaSayfasiState extends State<DunyaSayfasi> with SingleTickerProviderSta
     return Positioned(
       left: sol,
       width: en,
-      bottom: (yer.h - yer.duraklar[i].dy + (i == _motor!.durak ? 104 : 46)) * s,
+      // En üstteki adada düğmeli balon haritanın dışına taşmaz, adanın üstüne iner
+      bottom: min((yer.h - yer.duraklar[i].dy + (i == _motor!.durak ? 104 : 46)) * s, ebeveyn ? yer.h * s - 170 : double.infinity),
       child: IgnorePointer(
         ignoring: !ebeveyn,
         child: Center(

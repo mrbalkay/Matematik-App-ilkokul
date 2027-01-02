@@ -42,7 +42,7 @@ $govde = '<section class="giris"><div class="gokyuzu" aria-hidden="true">' . Duz
     . '<dl><div><dt>Nerede zorlandığını görün</dt><dd>Ebeveyn bölümü konu konu başarıyı gösterir, evde yapılacak küçük öneriler verir.</dd></div>'
     . '<div><dt>Süreyi siz belirleyin</dt><dd>Günlük sınır dolunca Mırnav uykuya dalar. İsterseniz ek süre verirsiniz.</dd></div>'
     . '<div><dt>Reklam yok, sohbet yok</dt><dd>Üçüncü taraf izleme aracı da yok. Çocuğunuzun takma adı kullanım kayıtlarına yazılmaz. <a href="/gizlilik">Ayrıntılar</a></dd></div>'
-    . '<div><dt>Hesap açmadan başlayın</dt><dd>Her sınıfın ilk iki adası ücretsizdir, internetsiz de oynanır. Öteki adalar üyelikle açılır; her hafta yeni ada eklenir. Hesabı isterseniz siz açarsınız; ilerlemeyi yedeklemek içindir.</dd></div></dl></div>'
+    . '<div><dt>Hesap açmadan başlayın</dt><dd>Her sınıfın ilk iki adası ücretsizdir, internetsiz de oynanır. Öteki adalar üyelikle açılır; düzenli olarak yeni adalar eklenir. Hesabı isterseniz siz açarsınız; ilerlemeyi yedeklemek içindir.</dd></div></dl></div>'
     . '<img src="/assets/ekran/ebeveyn.webp" width="480" height="1039" alt="Ebeveyn bölümü: günlük dakika grafiği ve konulara göre başarı" loading="lazy"></div></section>';
 
 return ['baslik' => 'Matematik Maceram', 'tanim' => 'İlkokul 1-4. sınıf çocukları için Türkçe, reklamsız matematik oyunları: sayma, toplama, çıkarma, çarpma, bölme, kesirler, örüntüler, paralarımız, şekiller ve saatler.', 'govde' => $govde, 'genis' => true];
