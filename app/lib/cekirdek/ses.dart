@@ -158,6 +158,8 @@ abstract final class Ses {
       } else if (p.state == PlayerState.stopped) {
         _muzikSes = _muzikHedefi;
         await p.play(AssetSource('ses/acilis.mp3'), volume: _muzikSes);
+        // Yüklenirken söz başlamış ya da bitmiş olabilir
+        _muzikAyarla();
       } else if (p.state == PlayerState.paused) {
         await p.resume();
       }

@@ -181,6 +181,20 @@ void main() {
     expect(c.muzik.last, 'stop');
   });
 
+  testWidgets('müzik yüklenirken başlayan söz de müziği kısar', (t) async {
+    final c = await ac(t), tut = Completer<void>();
+    c.bekle = tut.future;
+    await c.gercekte(() => Ses.muzik(true));
+    await c.gercekte(() => Ses.konus('Merhaba!'));
+    c.muzik.clear();
+    await c.gercekte(tut.complete, 600);
+    expect(c.muzik.first, 'resume');
+    expect(c.muzik.last, 'setVolume');
+    await c.gercekte(Ses.sus, 600);
+    await c.gercekte(() => Ses.muzik(false), 900);
+    expect(c.muzik.last, 'stop');
+  });
+
   testWidgets('açılış müziği: uygulama arkadayken duraklar, dönünce sürer', (t) async {
     final c = await ac(t);
     void asama(List<AppLifecycleState> l) => l.forEach(t.binding.handleAppLifecycleStateChanged);
