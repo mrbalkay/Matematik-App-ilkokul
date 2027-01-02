@@ -8,6 +8,7 @@
 6. Ses, konuşma ve sessiz kullanım
 
 Bu sürümde yeni:
+• Açılışta ve "Kim oynuyor?" ekranında karşılama müziği; konuşurken kısılır, oyuna girince söner
 • Tahterevalli: sayıları karşılaştırma ve sıralama
 • Şekil Bahçesi: şekiller, cisimler, açılar ve çevre
 • Saat Kulesi: saati okuma ve kolları çevirerek kurma
