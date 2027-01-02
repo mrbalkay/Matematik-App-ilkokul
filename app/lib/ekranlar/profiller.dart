@@ -47,6 +47,7 @@ class _ProfillerEkraniState extends State<ProfillerEkrani> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final onde = ModalRoute.isCurrentOf(context) ?? true, calis = !hareketAz(context) && onde;
+    Ses.muzik(onde);
     if (!onde) {
       _selam?.cancel();
       _selam = null;
@@ -69,6 +70,7 @@ class _ProfillerEkraniState extends State<ProfillerEkrani> {
     _gecis?.cancel();
     _canlandir?.cancel();
     _selam?.cancel();
+    Ses.muzik(false);
     super.dispose();
   }
 

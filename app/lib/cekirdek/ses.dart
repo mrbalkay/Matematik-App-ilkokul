@@ -1,4 +1,4 @@
-// Ses efektleri ve Türkçe seslendirme. Ses açılamazsa oyun sessizce sürer.
+// Ses efektleri, açılış müziği ve Türkçe seslendirme. Ses açılamazsa oyun sessizce sürer.
 
 import 'dart:async';
 
@@ -47,6 +47,14 @@ abstract final class Ses {
   static String? _bekleyen;
   static Timer? _bayatla;
 
+  /// Açılış müziği ayrı oynatıcıdan çıkar; söz başlayınca kısılır
+  static AudioPlayer? _muzikci;
+  static bool _muzikIstendi = false;
+  static double _muzikSes = 0;
+  static Timer? _kisma;
+  static Future<void> _muzikKuyrugu = Future.value();
+  static double get _muzikHedefi => konusuyor.value ? .12 : .4;
+
   static AppLifecycleListener? _yasam;
 
   /// Uygulama önde değilken hiçbir ses çıkmaz
@@ -58,9 +66,15 @@ abstract final class Ses {
     _kuyruk = Future.value();
     _paket = null;
     _konusan = null;
+    _muzikci = null;
+    _muzikKuyrugu = Future.value();
     _yasam ??= AppLifecycleListener(onStateChange: (_) {
       if (!_onde) sus();
+      _muzikEsitle();
     });
+    konusuyor
+      ..removeListener(_muzikAyarla)
+      ..addListener(_muzikAyarla);
     try {
       // Efektler birbirini ve arka plandaki müziği susturmasın
       await AudioPlayer.global.setAudioContext(AudioContextConfig(focus: AudioContextConfigFocus.mixWithOthers).build());
@@ -69,6 +83,10 @@ abstract final class Ses {
         await p.setReleaseMode(ReleaseMode.stop);
         _havuz.add(p);
       }
+      final m = AudioPlayer()..positionUpdater = null;
+      await m.setReleaseMode(ReleaseMode.stop);
+      _muzikci = m;
+      _muzikEsitle();
     } catch (e) {
       debugPrint('Ses efektleri açılamadı: $e');
     }
@@ -100,6 +118,50 @@ abstract final class Ses {
     unawaited(p.stop().then((_) => p.play(AssetSource('ses/${e.name}.wav'), volume: ses)).catchError((Object h) {
       debugPrint('Ses çalınamadı: $h');
     }));
+  }
+
+  /// Açılış ekranının müziği: bir kez baştan sona çalar. [cal] false olunca yumuşakça söner.
+  static void muzik(bool cal) {
+    if (cal == _muzikIstendi) return;
+    _muzikIstendi = cal;
+    if (_muzikci?.state == PlayerState.playing) {
+      _muzikKis(cal ? _muzikHedefi : 0, sonra: _muzikEsitle);
+    } else {
+      _muzikEsitle();
+    }
+  }
+
+  static void _muzikAyarla() {
+    if (_muzikIstendi && _muzikci?.state == PlayerState.playing) _muzikKis(_muzikHedefi);
+  }
+
+  static void _muzikKis(double hedef, {void Function()? sonra}) {
+    _kisma?.cancel();
+    _kisma = Timer.periodic(const Duration(milliseconds: 40), (z) {
+      final fark = hedef - _muzikSes, bitti = fark.abs() <= .03;
+      _muzikSes = bitti ? hedef : _muzikSes + .03 * fark.sign;
+      if (bitti) z.cancel();
+      unawaited(_muzikci?.setVolume(_muzikSes).catchError((Object h) => debugPrint('Müzik kısılamadı: $h')));
+      if (bitti) sonra?.call();
+    });
+  }
+
+  /// Oynatıcıyı istenen duruma getirir: çalar, duraklatır ya da durdurur. Biten müzik yeniden başlamaz.
+  static void _muzikEsitle() {
+    final p = _muzikci;
+    if (devreDisi || p == null) return;
+    _muzikKuyrugu = _muzikKuyrugu.then((_) async {
+      if (!_muzikIstendi || !acik) {
+        if (p.state != PlayerState.stopped) await p.stop();
+      } else if (!_onde) {
+        if (p.state == PlayerState.playing) await p.pause();
+      } else if (p.state == PlayerState.stopped) {
+        _muzikSes = _muzikHedefi;
+        await p.play(AssetSource('ses/acilis.mp3'), volume: _muzikSes);
+      } else if (p.state == PlayerState.paused) {
+        await p.resume();
+      }
+    }).catchError((Object h) => debugPrint('Müzik çalınamadı: $h'));
   }
 
   static void konus(String metin) {

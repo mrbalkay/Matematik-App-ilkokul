@@ -9,7 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 const _genelSes = MethodChannel('xyz.luan/audioplayers.global'), _genelOlay = MethodChannel('xyz.luan/audioplayers.global/events'), _oynatici = MethodChannel('xyz.luan/audioplayers');
 
-/// Taklit oynatıcı. Efektler ilk dört oynatıcıdan, konuşma beşinciden çıkar.
+/// Taklit oynatıcı. Efektler ilk dört oynatıcıdan, müzik beşinciden, konuşma altıncıdan çıkar.
 class _Calar {
   _Calar(this.t) {
     final m = t.binding.defaultBinaryMessenger;
@@ -28,13 +28,13 @@ class _Calar {
         await bekle;
         unawaited(m.handlePlatformMessage(olay, const StandardMethodCodec().encodeSuccessEnvelope({'event': 'audio.onPrepared', 'value': true}), (_) {}));
       }
-      (idler.length >= 5 && id == idler.last ? konusma : efekt).add(c.method);
+      (idler.length < 6 || id == idler[5] ? konusma : id == idler[4] ? muzik : efekt).add(c.method);
       return null;
     });
     Ses.dinleyici = (m) => m == null ? null : istenen.add(m);
   }
   final WidgetTester t;
-  final genel = <MethodCall>[], konusma = <String>[], efekt = <String>[], istenen = <String>[], idler = <String>[];
+  final genel = <MethodCall>[], konusma = <String>[], muzik = <String>[], efekt = <String>[], istenen = <String>[], idler = <String>[];
 
   /// Kaynak bu bitince hazır olur
   Future<void>? bekle;
@@ -57,6 +57,7 @@ KonusmaPaketi _paket() {
 void main() {
   setUp(() => Ses.devreDisi = false);
   tearDown(() {
+    Ses.muzik(false);
     Ses.devreDisi = true;
     Ses.dinleyici = null;
   });
@@ -66,6 +67,7 @@ void main() {
     await t.runAsync(() => Ses.hazirla(yukle: () async => _paket()));
     c.konusma.clear();
     c.efekt.clear();
+    c.muzik.clear();
     return c;
   }
 
@@ -161,6 +163,40 @@ void main() {
       expect(c.calinan, son == 'söylenir' ? 1 : 0, reason: son);
       await c.gercekte(Ses.sus);
     }
+  });
+
+  testWidgets('açılış müziği çalar, söz sırasında kısılır, ekrandan çıkınca söner', (t) async {
+    final c = await ac(t);
+    await c.gercekte(() => Ses.muzik(true), 300);
+    expect(c.muzik, contains('resume'));
+    c.muzik.clear();
+    await c.gercekte(() => Ses.konus('Merhaba!'), 600);
+    expect(c.muzik, isNotEmpty);
+    expect(c.muzik.toSet(), {'setVolume'});
+    await c.gercekte(Ses.sus, 600);
+    await c.gercekte(() => Ses.muzik(false), 900);
+    expect(c.muzik.last, 'stop');
+  });
+
+  testWidgets('açılış müziği: uygulama arkadayken duraklar, dönünce sürer', (t) async {
+    final c = await ac(t);
+    void asama(List<AppLifecycleState> l) => l.forEach(t.binding.handleAppLifecycleStateChanged);
+    addTearDown(() => asama(const [AppLifecycleState.resumed]));
+    await c.gercekte(() => Ses.muzik(true), 300);
+    await c.gercekte(() => asama(const [AppLifecycleState.inactive]));
+    expect(c.muzik.last, 'pause');
+    await c.gercekte(() => asama(const [AppLifecycleState.resumed]));
+    expect(c.muzik.last, 'resume');
+    await c.gercekte(() => Ses.muzik(false), 900);
+    expect(c.muzik.last, 'stop');
+  });
+
+  testWidgets('ses kapalıyken açılış müziği çalmaz', (t) async {
+    final c = await ac(t);
+    Ses.acik = false;
+    addTearDown(() => Ses.acik = true);
+    await c.gercekte(() => Ses.muzik(true), 300);
+    expect(c.muzik, isEmpty);
   });
 
   testWidgets('uygulama önde değilken konuşma da efekt de çıkmaz', (t) async {
