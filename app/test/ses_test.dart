@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,6 +19,8 @@ class _Calar {
       return null;
     });
     m.setMockMethodCallHandler(_genelOlay, (_) async => null);
+    // Paketteki ses dosyaları çalınmadan önce geçici klasöre yazılır
+    m.setMockMethodCallHandler(const MethodChannel('plugins.flutter.io/path_provider'), (_) async => Directory.systemTemp.path);
     m.setMockMethodCallHandler(_oynatici, (c) async {
       final id = (c.arguments as Map)['playerId'] as String, olay = 'xyz.luan/audioplayers/events/$id';
       if (c.method == 'create') {
